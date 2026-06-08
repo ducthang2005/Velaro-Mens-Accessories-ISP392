@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package utils;
+package util;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -14,7 +14,7 @@ import java.util.logging.Logger;
  *
  * @author HOANG KHANG PC
  */
-public class DbiUtils {
+public class DbUtils {
 
     private static final String DB_NAME = "VELARO_Men_Accessories";
     private static final String DB_USER_NAME = "sa";

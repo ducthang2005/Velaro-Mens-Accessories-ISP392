@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 public class mainController {
 
-    @GetMapping("/")
+    @GetMapping("home")
     public String home() {
         return "redirect:/home";
     }

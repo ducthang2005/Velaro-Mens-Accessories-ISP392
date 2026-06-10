@@ -1,10 +1,20 @@
 import axios from 'axios'
 
+
 const API = axios.create({
-  baseURL: '/api'
+  baseURL: 'http://localhost:8080'
 })
 
 export const login = async (email, password) => {
-  const response = await API.post('/auth/login', { email, password })
-  return response.data
+  try {
+    const response = await API.post('/api/auth/login', {
+      email,
+      password
+    })
+
+    return response.data
+  } catch (error) {
+    console.error('Login error:', error.response?.data || error.message)
+    throw error
+  }
 }

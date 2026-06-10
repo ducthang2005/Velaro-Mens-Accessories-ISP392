@@ -1,15 +1,16 @@
 package com.velaro.velaro_backend.dto.request;
 
 import lombok.Data;
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @Data
 public class AccountRequest {
-    private String full_name;
+
+    private String fullName;
     private String email;
     private String password;
     private String phone;
     private String gender;
-    private Timestamp date_of_birth;
+    private LocalDate dateOfBirth;
     private String address;
 }

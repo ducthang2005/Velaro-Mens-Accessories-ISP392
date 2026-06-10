@@ -1,20 +1,22 @@
 package com.velaro.velaro_backend.dto.response;
 
 import lombok.Data;
-import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Data
 public class AccountResponse {
-    private int accountId;
-    private String full_name;
+
+    private Integer accountId;
+    private String fullName;
     private String email;
     private String phone;
     private String gender;
-    private Timestamp date_of_birth;
-    private String avatar_url;
+    private LocalDate dateOfBirth;
+    private String avatarUrl;
     private String status;
-    private Timestamp created_at;
-    private Timestamp updated_at;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private String address;
     private String role;
 }

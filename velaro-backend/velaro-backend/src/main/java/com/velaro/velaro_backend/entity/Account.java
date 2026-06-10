@@ -5,14 +5,17 @@ import lombok.Data;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 @Data
 @Entity
-@Table(name = "Account")
+@Table(name = "account")
 public class Account {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "AccountID")
-    private int accountId;
+    private Integer accountId;
 
     @Column(name = "full_name", nullable = false, length = 255)
     private String fullName;
@@ -38,13 +41,15 @@ public class Account {
     @Column(name = "status", length = 50)
     private String status = "active";
 
-    @Column(name = "created_at")
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
+    @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Column(name = "address", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "address", columnDefinition = "TEXT")
     private String address;
 
     @Column(name = "role", length = 50)

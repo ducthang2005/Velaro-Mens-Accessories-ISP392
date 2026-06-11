@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 
-import HomePage from '../pages/HomePage'
-import Login from '../pages/Login'
+import HomePage from '../pages/public/HomePage'
+import Login from '../pages/auth/Login'
 import Register from '../pages/Register'
 
 import MainLayout from '../layouts/MainLayout'

@@ -17,7 +17,7 @@ export default function Login() {
       const data = await login(email, password)
       localStorage.setItem('token', data.token)
       localStorage.setItem('role', data.role)
-      navigate('/home')
+      navigate('/')
     } catch (err) {
       setError(err.response?.data?.message || 'Email hoặc mật khẩu không đúng')
     } finally {

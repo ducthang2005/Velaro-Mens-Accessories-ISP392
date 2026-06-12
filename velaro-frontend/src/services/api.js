@@ -1,8 +1,8 @@
-// src/services/api.js
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "http://localhost:8080",
+    // Thêm /api vào đây để các service con gọi /auth/login sẽ thành /api/auth/login
+    baseURL: "http://localhost:8080/api",
     headers: {
         "Content-Type": "application/json",
     },
@@ -11,25 +11,21 @@ const api = axios.create({
 // 🔥 Tự động attach token vào mọi request
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem("token");
-
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
-
     return config;
 });
 
-// 🔥 Optional: xử lý lỗi global (401, 403)
+// 🔥 Xử lý lỗi global (401, 403)
 api.interceptors.response.use(
     (response) => response,
     (error) => {
+        // Chỉ logout nếu thực sự bị 401 (Hết hạn hoặc chưa đăng nhập)
         if (error.response?.status === 401) {
-            console.log("Unauthorized - token invalid");
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
+            localStorage.clear(); // Xóa sạch thông tin cũ
             window.location.href = "/login";
         }
-
         return Promise.reject(error);
     }
 );

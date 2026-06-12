@@ -1,29 +1,27 @@
-import axios from "axios";
+// src/services/authService.js
+import api from './api'; // Import instance api đã cấu hình ở bước trước
+import { API_ENDPOINTS } from '../constants/apiEndpoints';
 
-const API = axios.create({
-  baseURL: "http://localhost:8080",
-});
-
+/**
+ * Hàm đăng nhập
+ * @param {string} email 
+ * @param {string} password 
+ */
 export const login = async (email, password) => {
-  try {
-    const response = await API.post("/api/auth/login", {
-      email,
-      password,
-    });
-
-    return response.data;
-  } catch (error) {
-    console.error("Login error:", error.response?.data || error.message);
-    throw error;
-  }
+  // Không cần try-catch ở đây nếu bạn muốn xử lý lỗi tập trung tại Page (Login.jsx)
+  // api đã có baseURL là localhost:8080/api nên endpoint chỉ cần '/auth/login'
+  const response = await api.post(API_ENDPOINTS.LOGIN, {
+    email,
+    password,
+  });
+  return response.data;
 };
 
+/**
+ * Hàm đăng ký
+ * @param {Object} formData 
+ */
 export const register = async (formData) => {
-  try {
-    const response = await API.post("/api/auth/register", formData);
-    return response.data;
-  } catch (error) {
-    console.error("Register error:", error.response?.data || error.message);
-    throw error;
-  }
+  const response = await api.post(API_ENDPOINTS.REGISTER, formData);
+  return response.data;
 };

@@ -11,26 +11,26 @@ import java.time.LocalDateTime;
 public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "PaymentID")
+    @Column(name = "paymentId")
     private int paymentId;
 
     @ManyToOne
-    @JoinColumn(name = "OrderID", nullable = false)
+    @JoinColumn(name = "orderId", nullable = false)
     private Order order;
 
     @ManyToOne
-    @JoinColumn(name = "PaymentMethodID", nullable = false)
+    @JoinColumn(name = "paymentMethodId", nullable = false)
     private PaymentMethod paymentMethod;
 
-    @Column(name = "transaction_code", length = 200)
+    @Column(name = "transactionCode", length = 200)
     private String transactionCode;
 
     @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
 
-    @Column(name = "payment_status", length = 50)
+    @Column(name = "paymentStatus", length = 50)
     private String paymentStatus = "pending";
 
-    @Column(name = "paid_at")
+    @Column(name = "paidAt")
     private LocalDateTime paidAt;
 }

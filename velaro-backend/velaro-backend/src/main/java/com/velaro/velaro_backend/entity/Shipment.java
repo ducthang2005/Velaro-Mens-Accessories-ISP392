@@ -10,22 +10,22 @@ import java.time.LocalDateTime;
 public class Shipment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ShipmentID")
+    @Column(name = "shipmentId")
     private int shipmentId;
 
     @OneToOne
-    @JoinColumn(name = "OrderID", nullable = false, unique = true)
+    @JoinColumn(name = "orderId", nullable = false, unique = true)
     private Order order;
 
-    @Column(name = "tracking_code", length = 200)
+    @Column(name = "trackingCode", length = 200)
     private String trackingCode;
 
-    @Column(name = "shipment_status", length = 50)
+    @Column(name = "shipmentStatus", length = 50)
     private String shipmentStatus = "pending";
 
-    @Column(name = "shipped_at")
+    @Column(name = "shippedAt")
     private LocalDateTime shippedAt;
 
-    @Column(name = "delivered_at")
+    @Column(name = "deliveredAt")
     private LocalDateTime deliveredAt;
 }

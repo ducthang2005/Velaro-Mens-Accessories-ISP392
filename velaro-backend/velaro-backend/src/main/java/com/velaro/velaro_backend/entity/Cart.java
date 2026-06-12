@@ -10,16 +10,16 @@ import java.time.LocalDateTime;
 public class Cart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "CartID")
+    @Column(name = "cartId")
     private int cartId;
 
     @OneToOne
-    @JoinColumn(name = "AccountID", nullable = false, unique = true)
+    @JoinColumn(name = "accountId", nullable = false, unique = true)
     private Account account;
 
-    @Column(name = "created_at")
+    @Column(name = "createdAt")
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @Column(name = "updatedAt")
     private LocalDateTime updatedAt;
 }

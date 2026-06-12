@@ -10,29 +10,29 @@ import java.time.LocalDateTime;
 public class Product {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ProductID")
+    @Column(name = "productId")
     private int productId;
 
     @ManyToOne
-    @JoinColumn(name = "CategoryID", nullable = false)
+    @JoinColumn(name = "categoryId", nullable = false)
     private Category category;
 
     @ManyToOne
-    @JoinColumn(name = "BrandID", nullable = false)
+    @JoinColumn(name = "brandId", nullable = false)
     private Brand brand;
 
-    @Column(name = "product_name", nullable = false, length = 255)
+    @Column(name = "productName", nullable = false, length = 255)
     private String productName;
 
-    @Column(name = "description", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
     @Column(name = "status", length = 50)
     private String status = "active";
 
-    @Column(name = "created_at")
+    @Column(name = "createdAt")
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @Column(name = "updatedAt")
     private LocalDateTime updatedAt;
 }

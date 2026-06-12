@@ -10,18 +10,18 @@ import java.time.LocalDateTime;
 public class UserVoucher {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "UserVoucherID")
+    @Column(name = "userVoucherId")
     private int userVoucherId;
 
     @ManyToOne
-    @JoinColumn(name = "AccountID", nullable = false)
+    @JoinColumn(name = "accountId", nullable = false)
     private Account account;
 
     @ManyToOne
-    @JoinColumn(name = "VoucherID", nullable = false)
+    @JoinColumn(name = "voucherId", nullable = false)
     private Voucher voucher;
 
-    @Column(name = "used_at")
+    @Column(name = "usedAt")
     private LocalDateTime usedAt;
 
     @Column(name = "status", length = 50)

@@ -7,5 +7,5 @@ import java.math.BigDecimal;
 public class OrderRequest {
     private int accountId;
     private Integer voucherId;
-    private BigDecimal shipping_fee;
+    private BigDecimal shippingFee;
 }

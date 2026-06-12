@@ -10,20 +10,20 @@ import java.time.LocalDateTime;
 public class CartItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "CartItemID")
+    @Column(name = "cartItemId")
     private int cartItemId;
 
     @ManyToOne
-    @JoinColumn(name = "CartID", nullable = false)
+    @JoinColumn(name = "cartId", nullable = false)
     private Cart cart;
 
     @ManyToOne
-    @JoinColumn(name = "VariantID", nullable = false)
+    @JoinColumn(name = "variantId", nullable = false)
     private ProductVariant variant;
 
     @Column(name = "quantity", nullable = false)
     private int quantity = 1;
 
-    @Column(name = "added_at")
+    @Column(name = "addedAt")
     private LocalDateTime addedAt;
 }

@@ -10,23 +10,23 @@ import java.time.LocalDateTime;
 public class Review {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ReviewID")
+    @Column(name = "reviewId")
     private int reviewId;
 
     @ManyToOne
-    @JoinColumn(name = "AccountID", nullable = false)
+    @JoinColumn(name = "accountId", nullable = false)
     private Account account;
 
     @ManyToOne
-    @JoinColumn(name = "ProductID", nullable = false)
+    @JoinColumn(name = "productId", nullable = false)
     private Product product;
 
     @Column(name = "rating", nullable = false)
     private byte rating;
 
-    @Column(name = "comment", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "comment", columnDefinition = "TEXT")
     private String comment;
 
-    @Column(name = "created_at")
+    @Column(name = "createdAt")
     private LocalDateTime createdAt;
 }

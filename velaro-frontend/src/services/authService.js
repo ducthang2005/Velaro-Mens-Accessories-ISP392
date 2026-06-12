@@ -17,3 +17,13 @@ export const login = async (email, password) => {
     throw error;
   }
 };
+
+export const register = async (formData) => {
+  try {
+    const response = await API.post("/api/auth/register", formData);
+    return response.data;
+  } catch (error) {
+    console.error("Register error:", error.response?.data || error.message);
+    throw error;
+  }
+};

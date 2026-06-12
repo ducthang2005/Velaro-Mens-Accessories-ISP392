@@ -1,6 +1,7 @@
 package com.velaro.velaro_backend.service;
 
 import com.velaro.velaro_backend.dto.request.LoginRequest;
+import com.velaro.velaro_backend.dto.request.RegisterRequest;
 import com.velaro.velaro_backend.dto.response.LoginResponse;
 import com.velaro.velaro_backend.entity.Account;
 import com.velaro.velaro_backend.repository.AccountRepository;
@@ -31,5 +32,26 @@ public class AuthService {
 
         String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
         return new LoginResponse(token, account.getEmail(), account.getRole());
+    }
+    public void register(RegisterRequest request) {
+        if (accountRepository.existsByEmail(request.getEmail())) {
+            throw new RuntimeException("Email đã được sử dụng");
+        }
+        if (accountRepository.existsByPhone(request.getPhone())) {
+            throw new RuntimeException("Số điện thoại đã được sử dụng");
+        }
+
+        Account account = new Account();
+        account.setFullName(request.getFullName());
+        account.setEmail(request.getEmail());
+        account.setPhone(request.getPhone());
+        account.setDateOfBirth(request.getDateOfBirth());
+        account.setGender(request.getGender());
+        account.setAddress(request.getAddress());
+        account.setPasswordHash(passwordEncoder.encode(request.getPasswordHash()));
+        account.setStatus("active");
+        account.setRole("customer");
+
+        accountRepository.save(account);
     }
 }

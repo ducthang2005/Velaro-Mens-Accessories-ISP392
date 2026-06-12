@@ -9,15 +9,15 @@ import lombok.Data;
 public class PaymentMethod {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "PaymentMethodID")
+    @Column(name = "paymentMethodId")
     private int paymentMethodId;
 
-    @Column(name = "method_name", nullable = false, length = 100)
+    @Column(name = "methodName", nullable = false, length = 100)
     private String methodName;
 
-    @Column(name = "provider_name", length = 100)
+    @Column(name = "providerName", length = 100)
     private String providerName;
 
-    @Column(name = "description", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 }

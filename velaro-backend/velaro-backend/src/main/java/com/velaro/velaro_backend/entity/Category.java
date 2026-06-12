@@ -9,12 +9,12 @@ import lombok.Data;
 public class Category {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "CategoryID")
+    @Column(name = "categoryId")
     private int categoryId;
 
-    @Column(name = "category_name", nullable = false, length = 255)
+    @Column(name = "categoryName", nullable = false, length = 255)
     private String categoryName;
 
-    @Column(name = "description", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 }

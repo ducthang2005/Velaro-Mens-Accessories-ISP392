@@ -4,7 +4,7 @@ const RegisterForm = ({ onSubmit }) => {
     // ==========================================
     // LOGIC SECTION: State và Validation
     // ==========================================
-    
+
     const [formData, setFormData] = useState({
         phone: '',
         email: '',
@@ -121,15 +121,15 @@ const RegisterForm = ({ onSubmit }) => {
     // ==========================================
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
-            
+
             {/* Full Name */}
             <div>
                 <label className="text-sm text-on-surface-variant">Họ và tên</label>
-                <input 
-                    type="text" 
-                    name="fullName" 
-                    value={formData.fullName} 
-                    onChange={handleChange} 
+                <input
+                    type="text"
+                    name="fullName"
+                    value={formData.fullName}
+                    onChange={handleChange}
                     placeholder="VD: Nguyễn Văn A"
                     className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
                 />
@@ -139,11 +139,11 @@ const RegisterForm = ({ onSubmit }) => {
             {/* Phone */}
             <div>
                 <label className="text-sm text-on-surface-variant">Số điện thoại</label>
-                <input 
-                    type="tel" 
-                    name="phone" 
-                    value={formData.phone} 
-                    onChange={handleChange} 
+                <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
                     placeholder="09xxxxxxxx"
                     className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
                 />
@@ -153,11 +153,11 @@ const RegisterForm = ({ onSubmit }) => {
             {/* Date of Birth */}
             <div>
                 <label className="text-sm text-on-surface-variant">Ngày sinh</label>
-                <input 
-                    type="date" 
-                    name="dateOfBirth" 
-                    value={formData.dateOfBirth} 
-                    onChange={handleChange} 
+                <input
+                    type="date"
+                    name="dateOfBirth"
+                    value={formData.dateOfBirth}
+                    onChange={handleChange}
                     className="w-full h-12 border-b border-outline bg-transparent focus:border-secondary outline-none cursor-pointer flex items-center"
                 />
                 {errors.dateOfBirth && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.dateOfBirth}</p>}
@@ -166,11 +166,11 @@ const RegisterForm = ({ onSubmit }) => {
             {/* Email */}
             <div>
                 <label className="text-sm text-on-surface-variant">Email</label>
-                <input 
-                    type="email" 
-                    name="email" 
-                    value={formData.email} 
-                    onChange={handleChange} 
+                <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
                     placeholder="example@velaro.com"
                     className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
                 />
@@ -181,16 +181,16 @@ const RegisterForm = ({ onSubmit }) => {
             <div>
                 <label className="text-sm text-on-surface-variant">Mật khẩu</label>
                 <div className="relative">
-                    <input 
-                        type={showPassword ? "text" : "password"} 
-                        name="passwordHash" 
-                        value={formData.passwordHash} 
-                        onChange={handleChange} 
+                    <input
+                        type={showPassword ? "text" : "password"}
+                        name="passwordHash"
+                        value={formData.passwordHash}
+                        onChange={handleChange}
                         placeholder="••••••••"
                         className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none pr-12"
                     />
-                    <button 
-                        type="button" 
+                    <button
+                        type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-0 top-3 text-sm text-gray-500"
                     >
@@ -207,11 +207,11 @@ const RegisterForm = ({ onSubmit }) => {
             {/* Address */}
             <div>
                 <label className="text-sm text-on-surface-variant">Địa chỉ</label>
-                <input 
-                    type="text" 
-                    name="address" 
-                    value={formData.address} 
-                    onChange={handleChange} 
+                <input
+                    type="text"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
                     placeholder="VD: 123 Đường ABC, Quận X"
                     className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
                 />
@@ -223,34 +223,34 @@ const RegisterForm = ({ onSubmit }) => {
                 <label className="text-sm text-on-surface-variant block mb-3">Giới tính</label>
                 <div className="flex gap-6">
                     <label className="flex items-center space-x-2 cursor-pointer">
-                        <input 
-                            type="radio" 
-                            name="gender" 
-                            value="MALE" 
-                            checked={formData.gender === 'MALE'} 
-                            onChange={handleChange} 
+                        <input
+                            type="radio"
+                            name="gender"
+                            value="MALE"
+                            checked={formData.gender === 'MALE'}
+                            onChange={handleChange}
                             className="w-4 h-4 text-black border-gray-300 focus:ring-black"
                         />
                         <span className="text-sm text-gray-700">Nam</span>
                     </label>
                     <label className="flex items-center space-x-2 cursor-pointer">
-                        <input 
-                            type="radio" 
-                            name="gender" 
-                            value="FEMALE" 
-                            checked={formData.gender === 'FEMALE'} 
-                            onChange={handleChange} 
+                        <input
+                            type="radio"
+                            name="gender"
+                            value="FEMALE"
+                            checked={formData.gender === 'FEMALE'}
+                            onChange={handleChange}
                             className="w-4 h-4 text-black border-gray-300 focus:ring-black"
                         />
                         <span className="text-sm text-gray-700">Nữ</span>
                     </label>
                     <label className="flex items-center space-x-2 cursor-pointer">
-                        <input 
-                            type="radio" 
-                            name="gender" 
-                            value="OTHER" 
-                            checked={formData.gender === 'OTHER'} 
-                            onChange={handleChange} 
+                        <input
+                            type="radio"
+                            name="gender"
+                            value="OTHER"
+                            checked={formData.gender === 'OTHER'}
+                            onChange={handleChange}
                             className="w-4 h-4 text-black border-gray-300 focus:ring-black"
                         />
                         <span className="text-sm text-gray-700">Khác</span>
@@ -260,8 +260,8 @@ const RegisterForm = ({ onSubmit }) => {
             </div>
 
             {/* Submit Button */}
-            <button 
-                type="submit" 
+            <button
+                type="submit"
                 className="w-full py-3 mt-4 bg-black text-white uppercase tracking-widest hover:bg-secondary transition"
             >
                 Đăng ký

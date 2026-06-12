@@ -4,7 +4,7 @@ import lombok.Data;
 
 @Data
 public class BrandRequest {
-    private String brand_name;
+    private String brandName;
     private String description;
-    private String logo_url;
+    private String logoUrl;
 }

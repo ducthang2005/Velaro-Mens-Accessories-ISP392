@@ -10,11 +10,11 @@ import java.math.BigDecimal;
 public class ProductVariant {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "VariantID")
+    @Column(name = "variantId")
     private int variantId;
 
     @ManyToOne
-    @JoinColumn(name = "ProductID", nullable = false)
+    @JoinColumn(name = "productId", nullable = false)
     private Product product;
 
     @Column(name = "sku", unique = true, length = 100)

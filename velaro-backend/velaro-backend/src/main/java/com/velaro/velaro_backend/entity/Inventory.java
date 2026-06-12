@@ -10,16 +10,16 @@ import java.time.LocalDateTime;
 public class Inventory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "InventoryID")
+    @Column(name = "inventoryId")
     private int inventoryId;
 
     @OneToOne
-    @JoinColumn(name = "VariantID", nullable = false, unique = true)
+    @JoinColumn(name = "variantId", nullable = false, unique = true)
     private ProductVariant variant;
 
     @Column(name = "quantity", nullable = false)
     private int quantity = 0;
 
-    @Column(name = "last_updated")
+    @Column(name = "lastUpdated")
     private LocalDateTime lastUpdated;
 }

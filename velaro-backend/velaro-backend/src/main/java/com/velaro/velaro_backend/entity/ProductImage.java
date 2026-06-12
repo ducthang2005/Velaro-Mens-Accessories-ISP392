@@ -9,19 +9,19 @@ import lombok.Data;
 public class ProductImage {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ImageID")
+    @Column(name = "imageId")
     private int imageId;
 
     @ManyToOne
-    @JoinColumn(name = "ProductID", nullable = false)
+    @JoinColumn(name = "productId", nullable = false)
     private Product product;
 
-    @Column(name = "image_url", nullable = false, length = 500)
+    @Column(name = "imageUrl", nullable = false, length = 500)
     private String imageUrl;
 
-    @Column(name = "alt_text", length = 255)
+    @Column(name = "altText", length = 255)
     private String altText;
 
-    @Column(name = "is_thumbnail")
+    @Column(name = "isThumbnail")
     private byte isThumbnail = 0;
 }

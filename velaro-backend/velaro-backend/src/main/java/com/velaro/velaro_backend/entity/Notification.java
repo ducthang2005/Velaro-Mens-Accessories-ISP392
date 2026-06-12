@@ -10,25 +10,25 @@ import java.time.LocalDateTime;
 public class Notification {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "NotificationID")
+    @Column(name = "notificationId")
     private int notificationId;
 
     @ManyToOne
-    @JoinColumn(name = "AccountID", nullable = false)
+    @JoinColumn(name = "accountId", nullable = false)
     private Account account;
 
     @Column(name = "title", length = 255)
     private String title;
 
-    @Column(name = "message", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "message", columnDefinition = "TEXT")
     private String message;
 
     @Column(name = "type", length = 50)
     private String type;
 
-    @Column(name = "is_read")
+    @Column(name = "isRead")
     private byte isRead = 0;
 
-    @Column(name = "created_at")
+    @Column(name = "createdAt")
     private LocalDateTime createdAt;
 }

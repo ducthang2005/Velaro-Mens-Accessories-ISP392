@@ -1,68 +1,40 @@
-// 2. components/layout/ (Tầng trang trí/nội thất - Các mảnh ghép)
-// Đây là các thành phần nhỏ, độc lập nằm bên trong các /layouts.
-// Đặc điểm: Là các Component chi tiết. Chúng không bao bọc ai cả, mà là các "phần tử" đứng một mình.
-
-// Ví dụ: Navbar.jsx, Footer.jsx, SidebarItem.jsx, Breadcrumb.jsx.
-// Mục đích: Để bạn có thể tái sử dụng chúng ở bất kỳ đâu. 
-// Ví dụ: Navbar được dùng trong MainLayout, nhưng đôi khi bạn cũng muốn dùng một phần của nó trong một trang đặc biệt nào đó.
-import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from "../../context/AuthContext";
 
 export default function Navbar() {
-    const navigate = useNavigate()
-    const role = localStorage.getItem('role')
-    const token = localStorage.getItem('token')
-
-    const handleLogout = () => {
-        localStorage.clear()
-        navigate('/login')
-    }
+    const { user, logout } = useAuth();
 
     return (
-        <nav className="border-b shadow-sm bg-white">
-            <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+        <header className="fixed top-0 left-0 w-full z-50 backdrop-blur-md bg-primary/80 text-on-primary">
+            <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-4">
 
-                {/* Logo */}
-                <Link to="/" className="text-xl font-bold">
+                <h1 className="text-xl tracking-[0.3em] font-display uppercase">
                     Velaro
-                </Link>
+                </h1>
 
-                {/* Menu */}
-                <div className="flex items-center gap-6">
+                <nav className="flex items-center gap-6 text-sm uppercase tracking-widest">
 
-                    <Link to="/" className="hover:text-gray-600">
-                        Home
-                    </Link>
+                    <a href="/" className="hover:text-secondary transition">Home</a>
+                    <a href="/products" className="hover:text-secondary transition">Shop</a>
 
-                    {/* chỉ khi chưa login */}
-                    {!token && (
+                    {user ? (
                         <>
-                            <Link to="/login" className="hover:text-gray-600">
-                                Login
-                            </Link>
-                            <Link to="/register" className="hover:text-gray-600">
-                                Register
-                            </Link>
-                        </>
-                    )}
-
-                    {/* khi login */}
-                    {token && (
-                        <>
-                            <span className="text-sm text-gray-500">
-                                {role}
-                            </span>
-
+                            <span className="text-xs opacity-70">{user.role}</span>
                             <button
-                                onClick={handleLogout}
-                                className="bg-black text-white px-3 py-1 rounded"
+                                onClick={logout}
+                                className="border border-white px-3 py-1 hover:bg-secondary transition"
                             >
                                 Logout
                             </button>
                         </>
+                    ) : (
+                        <a href="/login" className="hover:text-secondary">
+                            Login
+                        </a>
                     )}
 
-                </div>
+                </nav>
+
             </div>
-        </nav>
-    )
+        </header>
+    );
 }

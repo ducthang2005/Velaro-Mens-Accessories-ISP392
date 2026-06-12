@@ -1,0 +1,59 @@
+import { createContext, useContext, useState } from "react";
+
+export const AuthContext = createContext();
+
+export const AuthProvider = ({ children }) => {
+    // AUTO LOAD khi F5
+    const [user, setUser] = useState(() => {
+        const saved = localStorage.getItem("user");
+
+        try {
+            return saved ? JSON.parse(saved) : null;
+        } catch (e) {
+            return null;
+        }
+    });
+
+    const [token, setToken] = useState(() => {
+        return localStorage.getItem("token");
+    });
+
+    // LOGIN
+    const login = (data) => {
+        const userData = {
+            email: data?.email,
+            role: data?.role
+        };
+
+        const tokenData = data?.token;
+
+        setUser(userData);
+        setToken(tokenData);
+
+        // tránh lưu undefined gây lỗi JSON.parse sau này
+        if (userData) {
+            localStorage.setItem("user", JSON.stringify(userData));
+        }
+
+        if (tokenData) {
+            localStorage.setItem("token", tokenData);
+        }
+    };
+
+    // LOGOUT
+    const logout = () => {
+        setUser(null);
+        setToken(null);
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+    };
+
+    return (
+        <AuthContext.Provider value={{ user, token, login, logout }}>
+            {children}
+        </AuthContext.Provider>
+    );
+};
+
+// hook tiện dùng
+export const useAuth = () => useContext(AuthContext);

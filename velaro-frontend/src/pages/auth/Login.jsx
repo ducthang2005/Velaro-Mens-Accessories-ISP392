@@ -1,138 +1,186 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { login } from '../../services/authService'
+import { useAuth } from '../../context/AuthContext'
+import { login as loginService } from '../../services/authService'
 
 export default function Login() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const { login: authLogin } = useAuth()
 
+  // ================= STATE =================
+  const [form, setForm] = useState({
+    email: '',
+    password: '',
+    remember: false,
+  })
+
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  // ================= HANDLE CHANGE =================
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }))
+  }
+
+  // ================= SUBMIT =================
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setError('')
     setLoading(true)
+    setError('')
+
     try {
-      const data = await login(email, password)
-      localStorage.setItem('token', data.token)
-      localStorage.setItem('role', data.role)
-      navigate('/')
+      const data = await loginService(form.email, form.password)
+
+      // data = { token, user: { role, name, ... } }
+      authLogin(data)
+
+      const role = data.role
+
+      if (role === 'admin') navigate('/admin/dashboard')
+      else if (role === 'manager') navigate('/manager/dashboard')
+      else if (role === 'staff') navigate('/staff/dashboard')
+      else navigate('/')
+
     } catch (err) {
-      setError(err.response?.data?.message || 'Email hoặc mật khẩu không đúng')
+      setError(err.response?.data?.message || 'Đăng nhập thất bại')
     } finally {
       setLoading(false)
     }
   }
 
+  // ================= UI =================
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h2 style={styles.title}>Velaro</h2>
-        <p style={styles.subtitle}>Đăng nhập vào tài khoản của bạn</p>
+    <main className="w-full h-screen grid grid-cols-1 md:grid-cols-2 overflow-hidden bg-surface">
 
-        {error && <div style={styles.error}>{error}</div>}
+      {/* ================= LEFT SIDE ================= */}
+      <section className="relative hidden md:block">
+        <img
+          src="/assets/images/login-bg.jpg"
+          alt="VELARO"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-black/30 luxury-gradient" />
 
-        <form onSubmit={handleSubmit}>
-          <div style={styles.field}>
-            <label style={styles.label}>Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@example.com"
-              style={styles.input}
-              required
-            />
+        <div className="absolute bottom-16 left-16 text-white">
+          <h1 className="text-[48px] tracking-[0.3em] uppercase font-bold">
+            VELARO
+          </h1>
+          <p className="italic opacity-80">
+            "Sự tinh tế trong từng đường nét."
+          </p>
+        </div>
+      </section>
+
+      {/* ================= RIGHT SIDE ================= */}
+      <section className="flex items-center justify-center px-8 md:px-16">
+
+        <div className="w-full max-w-sm">
+
+          {/* TITLE */}
+          <div className="mb-10">
+            <h1 className="text-3xl font-bold text-primary">
+              Đăng nhập
+            </h1>
+            <p className="text-sm text-on-surface-variant mt-2">
+              Vui lòng nhập thông tin để tiếp tục
+            </p>
           </div>
 
-          <div style={styles.field}>
-            <label style={styles.label}>Mật khẩu</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              style={styles.input}
-              required
-            />
-          </div>
+          {/* ERROR */}
+          {error && (
+            <div className="mb-4 text-red-600 bg-red-50 p-3 text-sm rounded">
+              {error}
+            </div>
+          )}
 
-          <button type="submit" style={styles.button} disabled={loading}>
-            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
-          </button>
-        </form>
-      </div>
-    </div>
+          {/* FORM */}
+          <form onSubmit={handleSubmit} className="space-y-6">
+
+            {/* EMAIL */}
+            <div>
+              <label className="text-sm text-on-surface-variant">
+                Email
+              </label>
+              <input
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handleChange}
+                className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
+                placeholder="example@velaro.com"
+                required
+              />
+            </div>
+
+            {/* PASSWORD */}
+            <div>
+              <label className="text-sm text-on-surface-variant">
+                Mật khẩu
+              </label>
+
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
+                  placeholder="••••••••"
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-0 top-3 text-sm text-gray-500"
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+
+            {/* REMEMBER */}
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                name="remember"
+                checked={form.remember}
+                onChange={handleChange}
+              />
+              <span className="text-sm text-gray-600">
+                Ghi nhớ tôi
+              </span>
+            </div>
+
+            {/* BUTTON */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 bg-black text-white uppercase tracking-widest hover:bg-secondary transition"
+            >
+              {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+            </button>
+          </form>
+
+          {/* REGISTER LINK */}
+          <p className="text-sm text-center mt-6 text-gray-500">
+            Chưa có tài khoản?{' '}
+            <span
+              onClick={() => navigate('/register')}
+              className="text-black cursor-pointer font-semibold"
+            >
+              Đăng ký
+            </span>
+          </p>
+
+        </div>
+      </section>
+    </main>
   )
-}
-
-const styles = {
-  container: {
-    minHeight: '100vh',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f5f5f5',
-  },
-  card: {
-    backgroundColor: '#fff',
-    padding: '2.5rem',
-    borderRadius: '12px',
-    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-    width: '100%',
-    maxWidth: '400px',
-  },
-  title: {
-    textAlign: 'center',
-    fontSize: '2rem',
-    fontWeight: '700',
-    marginBottom: '0.25rem',
-    color: '#1a1a1a',
-  },
-  subtitle: {
-    textAlign: 'center',
-    color: '#666',
-    marginBottom: '1.5rem',
-    fontSize: '0.9rem',
-  },
-  field: {
-    marginBottom: '1rem',
-  },
-  label: {
-    display: 'block',
-    marginBottom: '0.4rem',
-    fontSize: '0.9rem',
-    fontWeight: '500',
-    color: '#333',
-  },
-  input: {
-    width: '100%',
-    padding: '0.7rem 1rem',
-    borderRadius: '8px',
-    border: '1px solid #ddd',
-    fontSize: '0.95rem',
-    outline: 'none',
-    boxSizing: 'border-box',
-  },
-  button: {
-    width: '100%',
-    padding: '0.8rem',
-    marginTop: '0.5rem',
-    backgroundColor: '#1a1a1a',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '1rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-  },
-  error: {
-    backgroundColor: '#fee',
-    color: '#c00',
-    padding: '0.7rem 1rem',
-    borderRadius: '8px',
-    marginBottom: '1rem',
-    fontSize: '0.9rem',
-  },
 }

@@ -40,6 +40,43 @@ const adminService = {
     } catch (error) {
       throw error.response?.data || 'Không thể tải nhật ký bảo mật';
     }
+  },
+
+  // Khôi phục & Sao lưu
+  getBackups: async () => {
+    try {
+      const response = await api.get('/admin/backups');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || 'Không thể tải danh sách sao lưu';
+    }
+  },
+  
+  createBackup: async () => {
+    try {
+      const response = await api.post('/admin/backups');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || 'Không thể tạo sao lưu mới';
+    }
+  },
+
+  restoreBackup: async (fileName) => {
+    try {
+      const response = await api.post(`/admin/backups/restore/${fileName}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || 'Không thể khôi phục sao lưu';
+    }
+  },
+
+  deleteBackup: async (fileName) => {
+    try {
+      const response = await api.delete(`/admin/backups/${fileName}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || 'Không thể xóa bản sao lưu';
+    }
   }
 };
 

@@ -11,7 +11,7 @@ export default function AdminSidebar() {
     { name: 'Nhân sự nội bộ', path: '/admin/accounts', icon: Users },
     { name: 'Cấu hình tích hợp', path: '/admin/integrations', icon: LinkIcon },
     { name: 'Nhật ký bảo mật', path: '/admin/security-logs', icon: ShieldCheck },
-    { name: 'Sao lưu hệ thống', path: '/admin/backup', icon: Database },
+    { name: 'Sao lưu hệ thống', path: '/admin/backups', icon: Database },
   ];
 
   return (

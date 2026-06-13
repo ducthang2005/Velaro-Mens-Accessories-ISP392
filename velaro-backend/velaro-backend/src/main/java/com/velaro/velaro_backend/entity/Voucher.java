@@ -47,3 +47,4 @@ public class Voucher {
     @Column(name = "status", length = 50)
     private String status = "active";
 }
+

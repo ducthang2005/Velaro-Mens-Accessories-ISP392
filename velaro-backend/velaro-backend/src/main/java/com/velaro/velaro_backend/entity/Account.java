@@ -49,9 +49,10 @@ public class Account {
     @Column(name = "`updatedAt`")
     private LocalDateTime updatedAt;
 
-    @Column(name = "address", columnDefinition = "TEXT")
+    @Column(name = "address", columnDefinition = "text")
     private String address;
 
     @Column(name = "role", length = 50)
     private String role = "customer";
 }
+

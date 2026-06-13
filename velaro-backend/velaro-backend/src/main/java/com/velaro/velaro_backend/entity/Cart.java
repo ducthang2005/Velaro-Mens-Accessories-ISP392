@@ -23,3 +23,4 @@ public class Cart {
     @Column(name = "updatedAt")
     private LocalDateTime updatedAt;
 }
+

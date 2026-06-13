@@ -15,6 +15,7 @@ public class Category {
     @Column(name = "categoryName", nullable = false, length = 255)
     private String categoryName;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", columnDefinition = "text")
     private String description;
 }
+

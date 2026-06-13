@@ -29,3 +29,4 @@ public class Shipment {
     @Column(name = "deliveredAt")
     private LocalDateTime deliveredAt;
 }
+

@@ -35,3 +35,4 @@ public class ProductVariant {
     @Column(name = "status", length = 50)
     private String status = "active";
 }
+

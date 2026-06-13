@@ -24,9 +24,10 @@ public class Review {
     @Column(name = "rating", nullable = false)
     private byte rating;
 
-    @Column(name = "comment", columnDefinition = "TEXT")
+    @Column(name = "comment", columnDefinition = "text")
     private String comment;
 
     @Column(name = "createdAt")
     private LocalDateTime createdAt;
 }
+

@@ -27,3 +27,4 @@ public class UserVoucher {
     @Column(name = "status", length = 50)
     private String status = "available";
 }
+

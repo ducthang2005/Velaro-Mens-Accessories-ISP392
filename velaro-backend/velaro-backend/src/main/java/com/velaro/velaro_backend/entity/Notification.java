@@ -20,15 +20,16 @@ public class Notification {
     @Column(name = "title", length = 255)
     private String title;
 
-    @Column(name = "message", columnDefinition = "TEXT")
+    @Column(name = "message", columnDefinition = "text")
     private String message;
 
     @Column(name = "type", length = 50)
     private String type;
 
     @Column(name = "isRead")
-    private byte isRead = 0;
+    private Boolean isRead = false;
 
     @Column(name = "createdAt")
     private LocalDateTime createdAt;
 }
+

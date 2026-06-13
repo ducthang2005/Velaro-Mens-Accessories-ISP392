@@ -25,3 +25,4 @@ public class ProductImage {
     @Column(name = "isThumbnail")
     private byte isThumbnail = 0;
 }
+

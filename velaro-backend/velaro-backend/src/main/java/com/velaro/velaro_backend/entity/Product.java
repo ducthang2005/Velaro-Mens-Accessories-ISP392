@@ -24,7 +24,7 @@ public class Product {
     @Column(name = "productName", nullable = false, length = 255)
     private String productName;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", columnDefinition = "text")
     private String description;
 
     @Column(name = "status", length = 50)
@@ -36,3 +36,4 @@ public class Product {
     @Column(name = "updatedAt")
     private LocalDateTime updatedAt;
 }
+

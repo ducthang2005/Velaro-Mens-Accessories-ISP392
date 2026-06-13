@@ -18,6 +18,7 @@ public class PaymentMethod {
     @Column(name = "providerName", length = 100)
     private String providerName;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", columnDefinition = "text")
     private String description;
 }
+

@@ -17,19 +17,23 @@ public class AuthService {
     private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final SecurityLogService securityLogService;
 
     public LoginResponse login(LoginRequest request) {
         Account account = accountRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
 
         if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
+            securityLogService.logAction(request.getEmail(), "LOGIN_FAILED", "Sai mật khẩu");
             throw new RuntimeException("Sai mật khẩu");
         }
 
         if (!"active".equals(account.getStatus())) {
+            securityLogService.logAction(request.getEmail(), "LOGIN_FAILED", "Tài khoản bị khóa");
             throw new RuntimeException("Tài khoản đã bị khóa");
         }
 
+        securityLogService.logAction(request.getEmail(), "LOGIN_SUCCESS", "Đăng nhập thành công");
         String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
         return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
     }
@@ -53,5 +57,6 @@ public class AuthService {
         account.setRole("customer");
 
         accountRepository.save(account);
+        securityLogService.logAction(request.getEmail(), "REGISTER_SUCCESS", "Đăng ký tài khoản khách hàng");
     }
 }

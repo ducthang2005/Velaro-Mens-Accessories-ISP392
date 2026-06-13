@@ -34,3 +34,4 @@ public class Payment {
     @Column(name = "paidAt")
     private LocalDateTime paidAt;
 }
+

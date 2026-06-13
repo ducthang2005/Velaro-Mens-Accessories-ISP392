@@ -1,12 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import { ROLES } from '../constants/role';
 
-<<<<<<< Updated upstream
 // AUTH
-=======
-
-import HomePage from '../pages/public/HomePage'
->>>>>>> Stashed changes
 import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
 import ProductsPage from '../pages/public/ProductsPage'
@@ -25,12 +20,15 @@ import OrderDetail from '../pages/customer/OrderDetail'
 
 // DASHBOARDS
 import AdminDashboard from '../pages/admin/Dashboard'
+import InternalAccounts from '../pages/admin/InternalAccounts'
+import SecurityLogs from '../pages/admin/SecurityLogs'
 import StaffDashboard from '../pages/staff/Dashboard'
 import ManagerDashboard from '../pages/manager/Dashboard'
 
 // LAYOUTS
 import MainLayout from '../layouts/MainLayout'
 import AuthLayout from '../layouts/AuthLayout'
+import AdminLayout from '../layouts/AdminLayout'
 
 // GUARD
 import ProtectedRoute from '../guards/ProtectedRoute'
@@ -60,8 +58,6 @@ export default function AppRoutes() {
           </MainLayout>
         }
       />
-<<<<<<< Updated upstream
-
       <Route
         path="/products"
         element={
@@ -88,8 +84,6 @@ export default function AppRoutes() {
           </MainLayout>
         }
       />
-=======
->>>>>>> Stashed changes
       {/* ================= AUTH ================= */}
       <Route
         path="/login"
@@ -157,15 +151,17 @@ export default function AppRoutes() {
 
       {/* ================= ADMIN ================= */}
       <Route
-        path="/admin/dashboard"
+        path="/admin/*"
         element={
           <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-            <MainLayout>
-              <AdminDashboard />
-            </MainLayout>
+            <AdminLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="accounts" element={<InternalAccounts />} />
+        <Route path="security-logs" element={<SecurityLogs />} />
+      </Route>
 
       {/* ================= MANAGER ================= */}
       <Route

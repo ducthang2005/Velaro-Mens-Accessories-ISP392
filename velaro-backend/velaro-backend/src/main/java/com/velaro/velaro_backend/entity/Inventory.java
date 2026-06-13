@@ -23,3 +23,4 @@ public class Inventory {
     @Column(name = "lastUpdated")
     private LocalDateTime lastUpdated;
 }
+

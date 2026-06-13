@@ -15,9 +15,10 @@ public class Brand {
     @Column(name = "brandName", nullable = false, length = 255)
     private String brandName;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", columnDefinition = "text")
     private String description;
 
     @Column(name = "logoUrl", length = 500)
     private String logoUrl;
 }
+

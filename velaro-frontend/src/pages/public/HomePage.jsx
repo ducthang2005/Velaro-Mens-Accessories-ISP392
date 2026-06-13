@@ -41,43 +41,43 @@ export default function HomePage() {
       </main>
 
 
-  {/* Footer Sang trọng */ }
-  <footer className="py-24 border-t border-outline/10 bg-[#0a0a0a] text-white">
-    <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-16">
-      <div className="col-span-1 md:col-span-2">
-        <h3 className="text-2xl font-display uppercase tracking-[0.3em] mb-6">Velaro</h3>
-        <p className="text-sm opacity-50 leading-relaxed max-w-xs">
-          Defining the new standard of men's accessories. Crafted for those who appreciate the details.
-        </p>
-      </div>
+      {/* Footer Sang trọng */}
+      <footer className="py-24 border-t border-outline/10 bg-[#0a0a0a] text-white">
+        <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-16">
+          <div className="col-span-1 md:col-span-2">
+            <h3 className="text-2xl font-display uppercase tracking-[0.3em] mb-6">Velaro</h3>
+            <p className="text-sm opacity-50 leading-relaxed max-w-xs">
+              Defining the new standard of men's accessories. Crafted for those who appreciate the details.
+            </p>
+          </div>
 
-      <div>
-        <h4 className="font-bold uppercase text-[11px] tracking-[0.2em] mb-6 opacity-60">Navigate</h4>
-        <ul className="text-sm space-y-4 opacity-80 font-light">
-          <li className="hover:text-secondary transition cursor-pointer">Shop All</li>
-          <li className="hover:text-secondary transition cursor-pointer">Our Story</li>
-          <li className="hover:text-secondary transition cursor-pointer">Journal</li>
-        </ul>
-      </div>
+          <div>
+            <h4 className="font-bold uppercase text-[11px] tracking-[0.2em] mb-6 opacity-60">Navigate</h4>
+            <ul className="text-sm space-y-4 opacity-80 font-light">
+              <li className="hover:text-secondary transition cursor-pointer">Shop All</li>
+              <li className="hover:text-secondary transition cursor-pointer">Our Story</li>
+              <li className="hover:text-secondary transition cursor-pointer">Journal</li>
+            </ul>
+          </div>
 
-      <div>
-        <h4 className="font-bold uppercase text-[11px] tracking-[0.2em] mb-6 opacity-60">Newsletter</h4>
-        <input
-          type="email"
-          placeholder="Email address"
-          className="bg-transparent border-b border-white/20 w-full pb-2 text-sm focus:outline-none focus:border-secondary transition placeholder:text-white/20"
-        />
-      </div>
-    </div>
+          <div>
+            <h4 className="font-bold uppercase text-[11px] tracking-[0.2em] mb-6 opacity-60">Newsletter</h4>
+            <input
+              type="email"
+              placeholder="Email address"
+              className="bg-transparent border-b border-white/20 w-full pb-2 text-sm focus:outline-none focus:border-secondary transition placeholder:text-white/20"
+            />
+          </div>
+        </div>
 
-    <div className="max-w-7xl mx-auto px-6 mt-20 pt-8 border-t border-white/10 flex justify-between items-center text-[10px] uppercase tracking-[0.2em] opacity-30">
-      <p>© 2026 VELARO. All rights reserved.</p>
-      <div className="flex gap-6">
-        <span>Instagram</span>
-        <span>Twitter</span>
-      </div>
-    </div>
-  </footer>
+        <div className="max-w-7xl mx-auto px-6 mt-20 pt-8 border-t border-white/10 flex justify-between items-center text-[10px] uppercase tracking-[0.2em] opacity-30">
+          <p>© 2026 VELARO. All rights reserved.</p>
+          <div className="flex gap-6">
+            <span>Instagram</span>
+            <span>Twitter</span>
+          </div>
+        </div>
+      </footer>
     </div >
   );
 }

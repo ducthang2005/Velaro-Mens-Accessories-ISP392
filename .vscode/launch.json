@@ -9,7 +9,8 @@
             "name": "VelaroBackendApplication",
             "request": "launch",
             "mainClass": "com.velaro.velaro_backend.VelaroBackendApplication",
-            "projectName": "velaro-backend"
+            "projectName": "velaro-backend",
+            "cwd": "${workspaceFolder}/velaro-backend/velaro-backend"
         },
         {
             "type": "chrome",

@@ -1,4 +1,4 @@
-export default function ProductList() {
+export default function FeaturedProduct() {
     const products = [
         { id: 1, name: "Classic Bifold", price: "$120.00", img: "/assets/images/product1.jpg" },
         { id: 2, name: "Luxury Belt", price: "$85.00", img: "/assets/images/product2.jpg" },

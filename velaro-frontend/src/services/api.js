@@ -8,7 +8,7 @@ const api = axios.create({
     },
 });
 
-// 🔥 Tự động attach token vào mọi request
+// Tự động attach token vào mọi request
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem("token");
     if (token) {
@@ -17,7 +17,7 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-// 🔥 Xử lý lỗi global (401, 403)
+// Xử lý lỗi global (401, 403)
 api.interceptors.response.use(
     (response) => response,
     (error) => {

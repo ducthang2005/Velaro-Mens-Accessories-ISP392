@@ -1,11 +1,21 @@
 import { Routes, Route } from 'react-router-dom'
+import { ROLES } from '../constants/role';
 
-import HomePage from '../pages/public/HomePage'
+// AUTH
 import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
 
+// PUBLIC
+import HomePage from '../pages/public/HomePage'
+import ProductPage from '../pages/public/ProductPage';
+import ProductDetail from '../pages/public/ProductDetail';
+import CartPage from '../pages/public/CartPage'
+
 // CUSTOMER
 import CustomerProfile from '../pages/customer/Profile'
+import CheckoutPage from '../pages/customer/CheckoutPage'
+import OrderPage from '../pages/customer/OrderPage'
+import OrderDetail from '../pages/customer/OrderDetail'
 
 // DASHBOARDS
 import AdminDashboard from '../pages/admin/Dashboard'
@@ -33,6 +43,32 @@ export default function AppRoutes() {
         }
       />
 
+      <Route
+        path="/products"
+        element={
+          <MainLayout>
+            <ProductPage />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/products/:id"
+        element={
+          <MainLayout>
+            <ProductDetail />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/cart"
+        element={
+          <MainLayout>
+            <CartPage />
+          </MainLayout>
+        }
+      />
       {/* ================= AUTH ================= */}
       <Route
         path="/login"
@@ -57,9 +93,42 @@ export default function AppRoutes() {
       <Route
         path="/customer/profile"
         element={
-          <ProtectedRoute allowedRoles={['customer']}>
+          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
             <MainLayout>
               <CustomerProfile />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/customer/checkout"
+        element={
+          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
+            <MainLayout>
+              <CheckoutPage />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/customer/orders"
+        element={
+          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
+            <MainLayout>
+              <OrderPage />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/customer/orders/:id"
+        element={
+          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
+            <MainLayout>
+              <OrderDetail />
             </MainLayout>
           </ProtectedRoute>
         }
@@ -69,7 +138,7 @@ export default function AppRoutes() {
       <Route
         path="/admin/dashboard"
         element={
-          <ProtectedRoute allowedRoles={['admin']}>
+          <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
             <MainLayout>
               <AdminDashboard />
             </MainLayout>
@@ -81,7 +150,7 @@ export default function AppRoutes() {
       <Route
         path="/manager/dashboard"
         element={
-          <ProtectedRoute allowedRoles={['manager']}>
+          <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
             <MainLayout>
               <ManagerDashboard />
             </MainLayout>
@@ -93,7 +162,7 @@ export default function AppRoutes() {
       <Route
         path="/staff/dashboard"
         element={
-          <ProtectedRoute allowedRoles={['staff']}>
+          <ProtectedRoute allowedRoles={[ROLES.STAFF]}>
             <MainLayout>
               <StaffDashboard />
             </MainLayout>

@@ -1,5 +1,5 @@
 // src/services/authService.js
-import api from './api'; // Import instance api đã cấu hình ở bước trước
+import api from './api'; 
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 
 /**
@@ -7,10 +7,11 @@ import { API_ENDPOINTS } from '../constants/apiEndpoints';
  * @param {string} email 
  * @param {string} password 
  */
+
 export const login = async (email, password) => {
   // Không cần try-catch ở đây nếu bạn muốn xử lý lỗi tập trung tại Page (Login.jsx)
   // api đã có baseURL là localhost:8080/api nên endpoint chỉ cần '/auth/login'
-  const response = await api.post(API_ENDPOINTS.LOGIN, {
+  const response = await api.post(API_ENDPOINTS.AUTH_LOGIN, {
     email,
     password,
   });
@@ -22,6 +23,6 @@ export const login = async (email, password) => {
  * @param {Object} formData 
  */
 export const register = async (formData) => {
-  const response = await api.post(API_ENDPOINTS.REGISTER, formData);
+  const response = await api.post(API_ENDPOINTS.AUTH_REGISTER, formData);
   return response.data;
 };

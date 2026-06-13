@@ -1,6 +1,6 @@
 import HeroSection from "../../components/home/HeroSection";
 import CategorySection from "../../components/home/CategorySection";
-import ProductList from "../../components/home/ProductList";
+import ProductList from "../../components/home/FeaturedProduct";
 
 export default function HomePage() {
   const userRole = localStorage.getItem("role");

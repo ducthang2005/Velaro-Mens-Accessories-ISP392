@@ -1,4 +1,5 @@
 export const API_ENDPOINTS = {
+<<<<<<< Updated upstream
 
     // AuthController
     AUTH_LOGIN: "/auth/login",
@@ -43,3 +44,16 @@ export const API_ENDPOINTS = {
     ADMIN_ORDERS: "/admin/orders",
     ADMIN_PRODUCTS: "/admin/products",
 };
+=======
+    LOGIN: "/auth/login",
+    REGISTER: "/auth/register",
+    USERS: "/users",
+    // Dashboard summary (thêm sau khi có API)
+    // DASHBOARD_SUMMARY: "/dashboard/summary",
+    PRODUCTS: "/products",
+    PRODUCT_VARIANTS: "/products/variants",
+    //   // Orders (thêm sau khi có API)
+// ORDERS: "/orders",
+};
+
+>>>>>>> Stashed changes

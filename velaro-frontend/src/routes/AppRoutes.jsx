@@ -1,9 +1,15 @@
 import { Routes, Route } from 'react-router-dom'
 import { ROLES } from '../constants/role';
 
+<<<<<<< Updated upstream
 // AUTH
+=======
+
+import HomePage from '../pages/public/HomePage'
+>>>>>>> Stashed changes
 import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
+import ProductsPage from '../pages/public/ProductsPage'
 
 // PUBLIC
 import HomePage from '../pages/public/HomePage'
@@ -28,6 +34,8 @@ import AuthLayout from '../layouts/AuthLayout'
 
 // GUARD
 import ProtectedRoute from '../guards/ProtectedRoute'
+// MANAGER PAGES
+import ProductList from '../pages/manager/ProductList'
 
 export default function AppRoutes() {
   return (
@@ -40,8 +48,19 @@ export default function AppRoutes() {
           <MainLayout>
             <HomePage />
           </MainLayout>
+
         }
       />
+      {/* ================= Products ================= */}
+      <Route
+        path="/products"
+        element={
+          <MainLayout>
+            <ProductsPage />
+          </MainLayout>
+        }
+      />
+<<<<<<< Updated upstream
 
       <Route
         path="/products"
@@ -69,6 +88,8 @@ export default function AppRoutes() {
           </MainLayout>
         }
       />
+=======
+>>>>>>> Stashed changes
       {/* ================= AUTH ================= */}
       <Route
         path="/login"
@@ -153,6 +174,18 @@ export default function AppRoutes() {
           <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
             <MainLayout>
               <ManagerDashboard />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* THÊM VÀO ĐÂY */}
+      <Route
+        path="/manager/products"
+        element={
+          <ProtectedRoute allowedRoles={['manager']}>
+            <MainLayout>
+              <ProductList />
             </MainLayout>
           </ProtectedRoute>
         }

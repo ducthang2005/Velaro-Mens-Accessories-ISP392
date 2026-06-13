@@ -35,6 +35,8 @@ import ProtectedRoute from '../guards/ProtectedRoute'
 import ProductList from '../pages/manager/ProductList'
 // ADMIN
 import InternalAccounts from '../pages/admin/InternalAccounts'
+//CATEGORY
+import CategoryList from '../pages/manager/CategoryList'
 export default function AppRoutes() {
   return (
     <Routes>
@@ -82,6 +84,16 @@ export default function AppRoutes() {
           <MainLayout>
             <CartPage />
           </MainLayout>
+        }
+      />
+      <Route
+        path="/manager/categories"
+        element={
+          <ProtectedRoute allowedRoles={['manager']}>
+            <MainLayout>
+              <CategoryList />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
       {/* ================= AUTH ================= */}

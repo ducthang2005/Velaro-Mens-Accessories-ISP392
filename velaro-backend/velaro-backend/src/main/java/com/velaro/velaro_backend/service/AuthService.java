@@ -31,7 +31,7 @@ public class AuthService {
         }
 
         String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
-        return new LoginResponse(token, account.getEmail(), account.getRole());
+        return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
     }
     public void register(RegisterRequest request) {
         if (accountRepository.existsByEmail(request.getEmail())) {

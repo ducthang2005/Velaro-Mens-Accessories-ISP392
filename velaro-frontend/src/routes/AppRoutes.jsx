@@ -4,6 +4,9 @@ import HomePage from '../pages/public/HomePage'
 import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
 
+// CUSTOMER
+import CustomerProfile from '../pages/customer/Profile'
+
 // DASHBOARDS
 import AdminDashboard from '../pages/admin/Dashboard'
 import StaffDashboard from '../pages/staff/Dashboard'
@@ -46,6 +49,19 @@ export default function AppRoutes() {
           <AuthLayout>
             <Register />
           </AuthLayout>
+        }
+      />
+
+      {/* ================= CUSTOMER ================= */}
+      {/* Route dành cho khách hàng xem và chỉnh sửa Profile (Admin không được vào đây) */}
+      <Route
+        path="/customer/profile"
+        element={
+          <ProtectedRoute allowedRoles={['customer']}>
+            <MainLayout>
+              <CustomerProfile />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 

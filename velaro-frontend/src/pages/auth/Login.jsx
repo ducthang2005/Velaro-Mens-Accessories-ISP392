@@ -22,10 +22,10 @@ export default function Login() {
       // 2. Lưu token và thông tin vào localStorage để interceptor hoạt động
       localStorage.setItem("token", data.token);
       localStorage.setItem("role", data.role);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      localStorage.setItem("user", JSON.stringify(data));
 
       // 3. Cập nhật vào AuthContext để UI cập nhật ngay lập tức
-      authLogin(data.user);
+      authLogin(data);
 
       // 4. Điều hướng dựa trên role
       const roleRedirects = {

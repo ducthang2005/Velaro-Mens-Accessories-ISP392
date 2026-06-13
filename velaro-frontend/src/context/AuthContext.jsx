@@ -22,7 +22,8 @@ export const AuthProvider = ({ children }) => {
     const login = (data) => {
         const userData = {
             email: data?.email,
-            role: data?.role
+            role: data?.role,
+            avatarUrl: data?.avatarUrl
         };
 
         const tokenData = data?.token;
@@ -40,6 +41,15 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // UPDATE USER INFO (vd: avatarUrl)
+    const updateUser = (newData) => {
+        if (user) {
+            const updatedUser = { ...user, ...newData };
+            setUser(updatedUser);
+            localStorage.setItem("user", JSON.stringify(updatedUser));
+        }
+    };
+
     // LOGOUT
     const logout = () => {
         setUser(null);
@@ -49,7 +59,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, login, logout }}>
+        <AuthContext.Provider value={{ user, token, login, logout, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

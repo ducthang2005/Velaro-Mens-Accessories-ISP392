@@ -2,8 +2,9 @@ package com.velaro.velaro_backend.repository;
 
 import com.velaro.velaro_backend.entity.ProductImage;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import java.util.List;
 
-@Repository
 public interface ProductImageRepository extends JpaRepository<ProductImage, Integer> {
+    List<ProductImage> findByProductProductId(int productId);
+    void deleteByProductProductId(int productId);
 }

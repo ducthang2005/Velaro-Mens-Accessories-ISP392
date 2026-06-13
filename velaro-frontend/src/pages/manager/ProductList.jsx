@@ -15,16 +15,45 @@ export default function ProductList() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
+  // ── Image state ──
+  const [thumbnail, setThumbnail] = useState(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState(null);
+  const [galleryFiles, setGalleryFiles] = useState([]);
+  const [galleryPreviews, setGalleryPreviews] = useState([]);
+
+  const handleThumbnailChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setThumbnail(file);
+      setThumbnailPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleGalleryChange = (e) => {
+    const files = Array.from(e.target.files);
+    setGalleryFiles(files);
+    setGalleryPreviews(files.map(f => URL.createObjectURL(f)));
+  };
+
   useEffect(() => {
     productService.getAll()
       .then(res => setProducts(res.data))
-      .catch(err => setError("Không thể tải danh sách sản phẩm"))
+      .catch(() => setError("Không thể tải danh sách sản phẩm"))
       .finally(() => setLoading(false));
 
-    // Load categories và brands cho dropdown
     api.get("/categories").then(res => setCategories(res.data)).catch(() => {});
     api.get("/brands").then(res => setBrands(res.data)).catch(() => {});
   }, []);
+
+  const resetModal = () => {
+    setShowModal(false);
+    setFormError("");
+    setForm({ productName: "", description: "", categoryId: "", brandId: "", status: "active" });
+    setThumbnail(null);
+    setThumbnailPreview(null);
+    setGalleryFiles([]);
+    setGalleryPreviews([]);
+  };
 
   const handleSubmit = async () => {
     if (!form.productName || !form.categoryId || !form.brandId) {
@@ -34,14 +63,36 @@ export default function ProductList() {
     setSubmitting(true);
     setFormError("");
     try {
+      // 1. Tạo product
       const res = await productService.create({
         ...form,
         categoryId: parseInt(form.categoryId),
         brandId: parseInt(form.brandId),
       });
-      setProducts(prev => [...prev, res.data]);
-      setShowModal(false);
-      setForm({ productName: "", description: "", categoryId: "", brandId: "", status: "active" });
+      const newProduct = res.data;
+
+      // 2. Upload thumbnail
+      if (thumbnail) {
+        const fd = new FormData();
+        fd.append("file", thumbnail);
+        fd.append("isThumbnail", "true");
+        await api.post(`/products/${newProduct.productId}/images`, fd, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      }
+
+      // 3. Upload ảnh phụ (từng file)
+      for (const file of galleryFiles) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("isThumbnail", "false");
+        await api.post(`/products/${newProduct.productId}/images`, fd, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      }
+
+      setProducts(prev => [...prev, newProduct]);
+      resetModal();
     } catch (err) {
       setFormError("Tạo sản phẩm thất bại. Vui lòng thử lại.");
     } finally {
@@ -90,9 +141,7 @@ export default function ProductList() {
                 <td className="border px-3 py-2">{p.brandName}</td>
                 <td className="border px-3 py-2">
                   <span className={`px-2 py-1 rounded text-xs font-medium ${
-                    p.status === 'active'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-700'
+                    p.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                   }`}>
                     {p.status}
                   </span>
@@ -106,7 +155,7 @@ export default function ProductList() {
       {/* ── MODAL ── */}
       {showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">Thêm sản phẩm mới</h2>
 
             {formError && <p className="text-red-500 text-sm mb-3">{formError}</p>}
@@ -172,11 +221,44 @@ export default function ProductList() {
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
+
+              {/* ── Ảnh đại diện ── */}
+              <div>
+                <label className="text-sm font-medium text-gray-700">Ảnh đại diện (thumbnail)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleThumbnailChange}
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                />
+                {thumbnailPreview && (
+                  <img src={thumbnailPreview} alt="thumbnail" className="mt-2 w-full h-40 object-cover rounded" />
+                )}
+              </div>
+
+              {/* ── Ảnh phụ ── */}
+              <div>
+                <label className="text-sm font-medium text-gray-700">Ảnh phụ (gallery, chọn nhiều)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleGalleryChange}
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                />
+                {galleryPreviews.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 mt-2">
+                    {galleryPreviews.map((src, i) => (
+                      <img key={i} src={src} alt={`gallery-${i}`} className="w-full h-24 object-cover rounded" />
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="flex justify-end gap-3 mt-5">
               <button
-                onClick={() => { setShowModal(false); setFormError(""); }}
+                onClick={resetModal}
                 className="px-4 py-2 rounded border text-sm hover:bg-gray-100"
               >
                 Hủy

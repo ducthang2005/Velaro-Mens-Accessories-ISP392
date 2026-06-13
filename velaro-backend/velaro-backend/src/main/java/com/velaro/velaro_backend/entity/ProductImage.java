@@ -23,6 +23,5 @@ public class ProductImage {
     private String altText;
 
     @Column(name = "isThumbnail")
-    private byte isThumbnail = 0;
+    private boolean isThumbnail = false;
 }
-

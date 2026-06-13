@@ -54,7 +54,7 @@ public class ProductImageServiceImpl implements ProductImageService {
             image.setProduct(product);
             image.setImageUrl(imageUrl);
             image.setAltText(file.getOriginalFilename());
-            image.setIsThumbnail(isThumbnail ? (byte) 1 : (byte) 0);
+            image.setThumbnail(isThumbnail);
             productImageRepository.save(image);
 
             return imageUrl;

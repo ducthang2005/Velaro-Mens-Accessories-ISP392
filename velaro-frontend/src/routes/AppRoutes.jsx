@@ -19,10 +19,8 @@ import OrderPage from '../pages/customer/OrderPage'
 import OrderDetail from '../pages/customer/OrderDetail'
 
 // DASHBOARDS
-import AdminDashboard from '../pages/admin/Dashboard';
-import InternalAccounts from '../pages/admin/InternalAccounts';
-import SecurityLogs from '../pages/admin/SecurityLogs';
-import BackupRestore from '../pages/admin/BackupRestore';
+import AdminDashboard from '../pages/admin/Dashboard'
+import SecurityLogs from '../pages/admin/SecurityLogs'
 import StaffDashboard from '../pages/staff/Dashboard'
 import ManagerDashboard from '../pages/manager/Dashboard'
 
@@ -35,7 +33,8 @@ import AdminLayout from '../layouts/AdminLayout'
 import ProtectedRoute from '../guards/ProtectedRoute'
 // MANAGER PAGES
 import ProductList from '../pages/manager/ProductList'
-
+// ADMIN
+import InternalAccounts from '../pages/admin/InternalAccounts'
 export default function AppRoutes() {
   return (
     <Routes>
@@ -160,9 +159,8 @@ export default function AppRoutes() {
         }
       >
         <Route path="dashboard" element={<AdminDashboard />} />
-          <Route path="accounts" element={<InternalAccounts />} />
-          <Route path="security-logs" element={<SecurityLogs />} />
-          <Route path="backups" element={<BackupRestore />} />
+        <Route path="accounts" element={<InternalAccounts />} />
+        <Route path="security-logs" element={<SecurityLogs />} />
       </Route>
 
       {/* ================= MANAGER ================= */}

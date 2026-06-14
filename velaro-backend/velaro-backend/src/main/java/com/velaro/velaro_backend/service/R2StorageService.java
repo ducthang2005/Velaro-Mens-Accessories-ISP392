@@ -48,6 +48,12 @@ public class R2StorageService {
     @Value("${cloudflare.r2.publicUrl}")
     private String publicUrl;
 
+    @Value("${cloudflare.r2.brandBucketName}")
+    private String brandBucketName;
+
+    @Value("${cloudflare.r2.brandPublicUrl}")
+    private String brandPublicUrl;
+
     private S3Client s3Client;
 
     @PostConstruct
@@ -81,6 +87,22 @@ public class R2StorageService {
         s3Client.putObject(putObjectRequest, RequestBody.fromBytes(file.getBytes()));
 
         return publicUrl + "/" + key;
+    }
+
+    public String uploadBrandImage(MultipartFile file) throws IOException {
+        String originalFilename = file.getOriginalFilename();
+        String extension = originalFilename != null ? originalFilename.substring(originalFilename.lastIndexOf(".")) : "";
+        String key = "brands/" + UUID.randomUUID() + extension;
+
+        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                .bucket(brandBucketName)
+                .key(key)
+                .contentType(file.getContentType())
+                .build();
+
+        s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+
+        return brandPublicUrl + "/" + key;
     }
 
     public void uploadFile(File file, String key) {

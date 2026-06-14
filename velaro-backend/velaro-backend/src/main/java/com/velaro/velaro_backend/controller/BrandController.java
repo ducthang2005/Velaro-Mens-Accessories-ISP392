@@ -9,6 +9,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+import java.util.Map;
+import com.velaro.velaro_backend.service.R2StorageService;
+
 @RestController
 @RequestMapping("/api/brands")
 @CrossOrigin("*") // Cho phép Frontend gọi API không bị lỗi CORS
@@ -16,6 +20,9 @@ public class BrandController {
 
     @Autowired
     private BrandRepository brandRepository;
+
+    @Autowired
+    private R2StorageService r2StorageService;
 
     // ==========================================
     // 1. API Lấy danh sách Brand (READ)
@@ -69,6 +76,23 @@ public class BrandController {
         } catch (Exception e) {
             // Bắt các lỗi hệ thống khác
             return ResponseEntity.internalServerError().body("{\"error\": \"Lỗi máy chủ khi xóa thương hiệu.\"}");
+        }
+    }
+
+    // ==========================================
+    // 5. API Upload Brand Logo
+    // ==========================================
+    @PostMapping("/{id}/logo")
+    public ResponseEntity<?> uploadBrandLogo(@PathVariable Integer id, @RequestParam("file") MultipartFile file) {
+        try {
+            Brand brand = brandRepository.findById(id)
+                    .orElseThrow(() -> new RuntimeException("Không tìm thấy thương hiệu với ID: " + id));
+            String logoUrl = r2StorageService.uploadBrandImage(file);
+            brand.setLogoUrl(logoUrl);
+            brandRepository.save(brand);
+            return ResponseEntity.ok(Map.of("logoUrl", logoUrl));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 }

@@ -32,12 +32,17 @@ import AdminLayout from '../layouts/AdminLayout'
 
 // GUARD
 import ProtectedRoute from '../guards/ProtectedRoute'
+
 // MANAGER PAGES
 import ProductList from '../pages/manager/ProductList'
-// ADMIN
+import BrandListPage from '../pages/manager/BrandListPage' // Đã chuyển sang import từ thư mục manager
+
+// ADMIN PAGES
 import InternalAccounts from '../pages/admin/InternalAccounts'
+
 //CATEGORY
 import CategoryList from '../pages/manager/CategoryList'
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -98,78 +103,31 @@ export default function AppRoutes() {
         }
       />
       {/* ================= AUTH ================= */}
-      <Route
-        path="/login"
-        element={
-          <AuthLayout>
-            <Login />
-          </AuthLayout>
-        }
-      />
-
-      <Route
-        path="/register"
-        element={
-          <AuthLayout>
-            <Register />
-          </AuthLayout>
-        }
-      />
+      <Route path="/login" element={<AuthLayout><Login /></AuthLayout>} />
+      <Route path="/register" element={<AuthLayout><Register /></AuthLayout>} />
 
       {/* ================= CUSTOMER ================= */}
-      {/* Route dành cho khách hàng xem và chỉnh sửa Profile (Admin không được vào đây) */}
       <Route
         path="/customer/profile"
-        element={
-          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
-            <MainLayout>
-              <CustomerProfile />
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><CustomerProfile /></MainLayout></ProtectedRoute>}
       />
-
       <Route
         path="/customer/checkout"
-        element={
-          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
-            <MainLayout>
-              <CheckoutPage />
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><CheckoutPage /></MainLayout></ProtectedRoute>}
       />
-
       <Route
         path="/customer/orders"
-        element={
-          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
-            <MainLayout>
-              <OrderPage />
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><OrderPage /></MainLayout></ProtectedRoute>}
       />
-
       <Route
         path="/customer/orders/:id"
-        element={
-          <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
-            <MainLayout>
-              <OrderDetail />
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><OrderDetail /></MainLayout></ProtectedRoute>}
       />
 
       {/* ================= ADMIN ================= */}
       <Route
         path="/admin/*"
-        element={
-          <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-            <AdminLayout />
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]}><AdminLayout /></ProtectedRoute>}
       >
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="accounts" element={<InternalAccounts />} />
@@ -180,37 +138,23 @@ export default function AppRoutes() {
       {/* ================= MANAGER ================= */}
       <Route
         path="/manager/dashboard"
-        element={
-          <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
-            <MainLayout>
-              <ManagerDashboard />
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ManagerDashboard /></MainLayout></ProtectedRoute>}
       />
-
-      {/* THÊM VÀO ĐÂY */}
       <Route
         path="/manager/products"
-        element={
-          <ProtectedRoute allowedRoles={['manager']}>
-            <MainLayout>
-              <ProductList />
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ProductList /></MainLayout></ProtectedRoute>}
+      />
+      
+      {/* ROUTE DÀNH CHO QUẢN LÝ THƯƠNG HIỆU */}
+      <Route
+        path="/manager/brands"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><BrandListPage /></MainLayout></ProtectedRoute>}
       />
 
       {/* ================= STAFF ================= */}
       <Route
         path="/staff/dashboard"
-        element={
-          <ProtectedRoute allowedRoles={[ROLES.STAFF]}>
-            <MainLayout>
-              <StaffDashboard />
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
       />
 
     </Routes>

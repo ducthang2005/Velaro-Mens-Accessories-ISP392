@@ -80,12 +80,14 @@ export default function Dashboard() {
             <div className="bg-white rounded-2xl shadow p-5">
                 <h2 className="text-lg font-semibold text-gray-700 mb-3">Truy cập nhanh</h2>
                 <div className="flex flex-wrap gap-3">
-                    {[
+                {[
                         { label: "📋 Quản lý sản phẩm", href: "/manager/products" },
                         { label: "📂 Quản lý danh mục", href: "/manager/categories" },
                         { label: "🛒 Quản lý đơn hàng", href: "/manager/orders" },
                         { label: "👥 Khách hàng", href: "/manager/customers" },
                         { label: "📊 Báo cáo doanh thu", href: "/manager/reports" },
+                        // Đã thêm nút Quản lý thương hiệu vào đây
+                        { label: "🏷️ Quản lý thương hiệu", href: "/manager/brands" },
                     ].map(link => (
                         <Link
                             key={link.href}

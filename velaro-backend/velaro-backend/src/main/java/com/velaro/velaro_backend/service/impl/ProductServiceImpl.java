@@ -20,7 +20,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductVariantRepository variantRepository;
     private final CategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
-
+    private final ProductImageRepository productImageRepository;
     // ===== PRODUCT =====
 
     @Override
@@ -69,17 +69,22 @@ public class ProductServiceImpl implements ProductService {
         product.setBrand(brand);
         product.setProductName(request.getProductName());
         product.setDescription(request.getDescription());
-        if (request.getStatus() != null) product.setStatus(request.getStatus());
+        if (request.getStatus() != null)
+            product.setStatus(request.getStatus());
         product.setUpdatedAt(LocalDateTime.now());
 
         return toProductResponse(productRepository.save(product));
     }
 
     @Override
+    @Override
     public void deleteProduct(int id) {
-        productRepository.findById(id)
+        Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + id));
-        productRepository.deleteById(id);
+
+        product.setStatus("inactive");
+        product.setUpdatedAt(LocalDateTime.now());
+        productRepository.save(product);
     }
 
     // ===== VARIANT =====
@@ -124,7 +129,8 @@ public class ProductServiceImpl implements ProductService {
         variant.setColor(request.getColor());
         variant.setPrice(request.getPrice());
         variant.setWeight(request.getWeight());
-        if (request.getStatus() != null) variant.setStatus(request.getStatus());
+        if (request.getStatus() != null)
+            variant.setStatus(request.getStatus());
 
         return toVariantResponse(variantRepository.save(variant));
     }
@@ -148,6 +154,21 @@ public class ProductServiceImpl implements ProductService {
         res.setStatus(p.getStatus());
         res.setCreatedAt(p.getCreatedAt());
         res.setUpdatedAt(p.getUpdatedAt());
+
+        List<ProductImage> images = productImageRepository.findByProductProductId(p.getProductId());
+
+        res.setImageUrl(
+                images.stream()
+                        .filter(ProductImage::isThumbnail)
+                        .map(ProductImage::getImageUrl)
+                        .findFirst()
+                        .orElse(images.isEmpty() ? null : images.get(0).getImageUrl()));
+
+        res.setImages(
+                images.stream()
+                        .map(ProductImage::getImageUrl)
+                        .collect(Collectors.toList()));
+
         return res;
     }
 

@@ -25,6 +25,9 @@ export const API_ENDPOINTS = {
     ORDER_CREATE: "/orders/create",
     ORDER_CANCEL: (id) => `/orders/${id}/cancel`,
 
+    //Brand
+    BRANDS: "/brands",
+
     // Checkout
     CHECKOUT: "/checkout",
 

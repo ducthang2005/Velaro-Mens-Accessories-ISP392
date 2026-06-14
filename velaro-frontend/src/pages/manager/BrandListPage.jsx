@@ -2,50 +2,90 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import BrandTable from '../../components/manager/BrandTable';
 import CreateBrandModal from '../../components/manager/CreateBrandModal';
+import EditBrandModal from '../../components/manager/EditBrandModal';
 import { API_ENDPOINTS } from '../../constants/apiEndpoints';
 
 const BrandListPage = () => {
     const [brands, setBrands] = useState([]);
     const [loading, setLoading] = useState(true);
     
-    // States phục vụ cho chức năng Create (Thêm mới)
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    // States cho Modal Create
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // States cho Modal Edit
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [editingBrand, setEditingBrand] = useState(null);
 
     useEffect(() => {
         fetchBrands();
     }, []);
 
-    // 1. Logic Lấy danh sách (READ)
+    // 1. READ
     const fetchBrands = async () => {
         try {
             const response = await axios.get(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}`);
             setBrands(response.data);
             setLoading(false);
         } catch (error) {
-            console.error("Lỗi khi tải danh sách Brand:", error);
+            console.error("Lỗi tải danh sách Brand:", error);
             setLoading(false);
         }
     };
 
-    // 2. Logic Thêm mới (CREATE)
+    // 2. CREATE
     const handleCreateBrand = async (newBrandData) => {
         setIsSubmitting(true);
         try {
-            // Gọi API phương thức POST để lưu vào Backend
             const response = await axios.post(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}`, newBrandData);
-            
-            // Cập nhật lại danh sách bảng ngay lập tức (thêm cục data mới vào mảng cũ)
             setBrands([...brands, response.data]);
-            
-            // Đóng modal và reset trạng thái
-            setIsModalOpen(false);
-            setIsSubmitting(false);
+            setIsCreateModalOpen(false);
             alert("Thêm thương hiệu thành công!");
         } catch (error) {
-            console.error("Lỗi khi thêm mới Brand:", error);
+            alert("Có lỗi xảy ra khi thêm!");
+        } finally {
             setIsSubmitting(false);
-            alert("Có lỗi xảy ra khi thêm thương hiệu!");
+        }
+    };
+
+    // 3. Mở form UPDATE
+    const openEditModal = (brand) => {
+        setEditingBrand(brand);
+        setIsEditModalOpen(true);
+    };
+
+    // 4. Submit UPDATE
+    const handleUpdateBrand = async (brandId, updatedData) => {
+        setIsSubmitting(true);
+        try {
+            const response = await axios.put(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}/${brandId}`, updatedData);
+            // Cập nhật lại UI bảng
+            setBrands(brands.map(b => b.brandId === brandId ? response.data : b));
+            setIsEditModalOpen(false);
+            alert("Cập nhật thành công!");
+        } catch (error) {
+            alert("Lỗi cập nhật!");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    // 5. DELETE
+    const handleDeleteBrand = async (brandId) => {
+        const confirmDelete = window.confirm("Bạn có chắc chắn muốn xóa thương hiệu này không?");
+        if (!confirmDelete) return;
+
+        try {
+            await axios.delete(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}/${brandId}`);
+            // Xóa khỏi UI
+            setBrands(brands.filter(b => b.brandId !== brandId));
+            alert("Đã xóa thương hiệu!");
+        } catch (error) {
+            if (error.response && error.response.data && error.response.data.error) {
+                alert(error.response.data.error); // Hiển thị lỗi khóa ngoại nếu có
+            } else {
+                alert("Lỗi khi xóa thương hiệu!");
+            }
         }
     };
 
@@ -54,7 +94,7 @@ const BrandListPage = () => {
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-2xl font-bold">Quản lý Thương Hiệu</h1>
                 <button 
-                    onClick={() => setIsModalOpen(true)}
+                    onClick={() => setIsCreateModalOpen(true)}
                     className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700"
                 >
                     + Thêm Thương Hiệu
@@ -64,15 +104,26 @@ const BrandListPage = () => {
             {loading ? (
                 <div className="flex justify-center p-10"><p>Đang tải dữ liệu...</p></div>
             ) : (
-                <BrandTable brands={brands} /> 
+                <BrandTable 
+                    brands={brands} 
+                    onEdit={openEditModal} 
+                    onDelete={handleDeleteBrand} 
+                /> 
             )}
 
-            {/* Gọi UI Modal ra và truyền các logic xử lý vào làm props */}
             <CreateBrandModal 
-                isOpen={isModalOpen} 
-                onClose={() => setIsModalOpen(false)}
+                isOpen={isCreateModalOpen} 
+                onClose={() => setIsCreateModalOpen(false)}
                 onSubmit={handleCreateBrand}
                 isSubmitting={isSubmitting}
+            />
+
+            <EditBrandModal 
+                isOpen={isEditModalOpen} 
+                onClose={() => setIsEditModalOpen(false)}
+                onSubmit={handleUpdateBrand}
+                isSubmitting={isSubmitting}
+                brandData={editingBrand}
             />
         </div>
     );

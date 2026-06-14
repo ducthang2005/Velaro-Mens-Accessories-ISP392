@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 @Service
 @RequiredArgsConstructor
@@ -28,22 +29,17 @@ public class BackupService {
     private String dbPassword;
 
     private final SecurityLogService securityLogService;
+    private final R2StorageService r2StorageService;
     private final String backupDirPath = "backups";
 
     public List<BackupFileResponse> getBackups() {
-        File dir = new File(backupDirPath);
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
-        File[] files = dir.listFiles((d, name) -> name.endsWith(".sql"));
-        if (files == null) return List.of();
-
-        return Arrays.stream(files).map(file -> {
+        List<S3Object> objects = r2StorageService.listFiles("backups/");
+        return objects.stream().map(obj -> {
             BackupFileResponse response = new BackupFileResponse();
-            response.setFileName(file.getName());
-            response.setSize(file.length());
-            response.setCreatedAt(LocalDateTime.ofInstant(
-                    java.time.Instant.ofEpochMilli(file.lastModified()), ZoneId.systemDefault()));
+            String[] parts = obj.key().split("/");
+            response.setFileName(parts[parts.length - 1]);
+            response.setSize(obj.size());
+            response.setCreatedAt(LocalDateTime.ofInstant(obj.lastModified(), ZoneId.systemDefault()));
             return response;
         }).sorted((f1, f2) -> f2.getCreatedAt().compareTo(f1.getCreatedAt())).collect(Collectors.toList());
     }
@@ -73,6 +69,11 @@ public class BackupService {
             if (exitCode != 0) {
                 throw new RuntimeException("Lỗi khi tạo sao lưu. Mã lỗi: " + exitCode);
             }
+            
+            File backupFile = new File(filePath);
+            r2StorageService.uploadFile(backupFile, "backups/" + fileName);
+            backupFile.delete();
+            
             securityLogService.logAction(adminEmail, "BACKUP_CREATE", "Tạo bản sao lưu: " + fileName);
         } catch (Exception e) {
             throw new RuntimeException("Không thể thực hiện sao lưu: " + e.getMessage());
@@ -80,10 +81,21 @@ public class BackupService {
     }
 
     public void restoreBackup(String fileName, String adminEmail) {
+        File dir = new File(backupDirPath);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
         String filePath = Paths.get(backupDirPath, fileName).toAbsolutePath().toString();
         File file = new File(filePath);
+        
+        try {
+            r2StorageService.downloadFile("backups/" + fileName, Paths.get(filePath));
+        } catch (Exception e) {
+            throw new RuntimeException("Không tải được file sao lưu từ Cloudflare: " + e.getMessage());
+        }
+
         if (!file.exists()) {
-            throw new RuntimeException("Không tìm thấy file sao lưu");
+            throw new RuntimeException("Không tìm thấy file sao lưu trên máy sau khi tải");
         }
 
         try {
@@ -104,16 +116,19 @@ public class BackupService {
             securityLogService.logAction(adminEmail, "BACKUP_RESTORE", "Khôi phục dữ liệu từ bản sao lưu: " + fileName);
         } catch (Exception e) {
             throw new RuntimeException("Không thể thực hiện khôi phục: " + e.getMessage());
+        } finally {
+            if (file.exists()) {
+                file.delete();
+            }
         }
     }
 
     public void deleteBackup(String fileName, String adminEmail) {
-        String filePath = Paths.get(backupDirPath, fileName).toAbsolutePath().toString();
-        File file = new File(filePath);
-        if (file.exists() && file.delete()) {
+        try {
+            r2StorageService.deleteFile("backups/" + fileName);
             securityLogService.logAction(adminEmail, "BACKUP_DELETE", "Xóa bản sao lưu: " + fileName);
-        } else {
-            throw new RuntimeException("Không thể xóa tệp sao lưu");
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể xóa tệp sao lưu: " + e.getMessage());
         }
     }
 }

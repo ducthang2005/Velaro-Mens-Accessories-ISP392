@@ -1,9 +1,123 @@
-const CartPage = () => {
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import cartService from "../../services/cartService";
+
+const formatVND = (n) =>
+    new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
+
+export default function CartPage() {
+    const [cart, setCart] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        cartService.getCart()
+            .then(res => setCart(res.data))
+            .catch(() => setError("Không thể tải giỏ hàng. Vui lòng đăng nhập."))
+            .finally(() => setLoading(false));
+    }, []);
+
+    const handleQuantityChange = async (cartItemId, newQty) => {
+        try {
+            const res = await cartService.updateItem(cartItemId, newQty);
+            setCart(res.data);
+        } catch {
+            alert("Cập nhật số lượng thất bại.");
+        }
+    };
+
+    const handleRemove = async (cartItemId) => {
+        try {
+            const res = await cartService.removeItem(cartItemId);
+            setCart(res.data);
+        } catch {
+            alert("Xóa sản phẩm thất bại.");
+        }
+    };
+
+    if (loading) return <div className="p-20 text-center opacity-40 uppercase tracking-widest text-sm">Loading...</div>;
+    if (error) return <div className="p-20 text-center text-red-500">{error}</div>;
+
+    const items = cart?.items || [];
+
     return (
-        <div>
-            <h1>Cart Page</h1>
+        <div className="bg-white text-gray-900 min-h-screen">
+            <div className="max-w-5xl mx-auto px-6 py-12">
+                <h1 className="text-3xl font-bold uppercase tracking-widest mb-10">Giỏ hàng</h1>
+
+                {items.length === 0 ? (
+                    <div className="text-center py-20 opacity-40 uppercase tracking-widest text-sm">
+                        Giỏ hàng trống.{" "}
+                        <Link to="/products" className="underline">Tiếp tục mua sắm</Link>
+                    </div>
+                ) : (
+                    <>
+                        <div className="flex flex-col gap-4 mb-10">
+                            {items.map(item => (
+                                <div key={item.cartItemId} className="flex items-center gap-4 border rounded-lg p-4">
+                                    <img
+                                        src={item.imageUrl || "/assets/images/product1.jpg"}
+                                        alt={item.productName}
+                                        className="w-20 h-20 object-cover rounded bg-gray-100"
+                                    />
+                                    <div className="flex-1">
+                                        <p className="font-medium text-sm">{item.productName}</p>
+                                        <p className="text-xs text-gray-500 mt-1">
+                                            {item.size && <>Size: {item.size} </>}
+                                            {item.color && <>· Màu: {item.color}</>}
+                                        </p>
+                                        <p className="text-sm font-semibold mt-1">{formatVND(item.price)}</p>
+                                    </div>
+
+                                    <div className="flex items-center border rounded">
+                                        <button
+                                            onClick={() => handleQuantityChange(item.cartItemId, item.quantity - 1)}
+                                            className="w-8 h-8 flex items-center justify-center hover:bg-gray-100"
+                                        >
+                                            −
+                                        </button>
+                                        <span className="w-10 text-center text-sm">{item.quantity}</span>
+                                        <button
+                                            onClick={() => handleQuantityChange(item.cartItemId, item.quantity + 1)}
+                                            className="w-8 h-8 flex items-center justify-center hover:bg-gray-100"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+
+                                    <p className="w-28 text-right font-semibold text-sm">{formatVND(item.subtotal)}</p>
+
+                                    <button
+                                        onClick={() => handleRemove(item.cartItemId)}
+                                        className="text-red-500 text-xs hover:underline ml-2"
+                                    >
+                                        Xóa
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="flex justify-end">
+                            <div className="w-full max-w-sm">
+                                <div className="flex justify-between text-sm mb-2">
+                                    <span>Tổng số lượng</span>
+                                    <span>{cart.totalQuantity}</span>
+                                </div>
+                                <div className="flex justify-between text-lg font-bold mb-6">
+                                    <span>Tổng tiền</span>
+                                    <span>{formatVND(cart.totalAmount)}</span>
+                                </div>
+                                <Link
+                                    to="/customer/checkout"
+                                    className="block w-full text-center bg-gray-900 text-white font-bold uppercase tracking-widest py-4 hover:opacity-90 transition"
+                                >
+                                    Tiến hành đặt hàng
+                                </Link>
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
         </div>
     );
-};
-
-export default CartPage;
+}

@@ -1,13 +1,13 @@
 package com.velaro.velaro_backend.dto.response;
 
 import lombok.Data;
-import java.sql.Timestamp;
+import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 public class CartResponse {
     private int cartId;
-    private int accountId;
-    private int productId;
-    private int quantity;
-    private Timestamp createdAt;
+    private List<CartItemResponse> items;
+    private int totalQuantity;
+    private BigDecimal totalAmount;
 }

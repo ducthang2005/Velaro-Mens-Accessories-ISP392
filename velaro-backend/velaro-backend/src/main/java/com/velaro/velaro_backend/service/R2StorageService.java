@@ -12,9 +12,20 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.S3Configuration;
 
 import jakarta.annotation.PostConstruct;
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
+import software.amazon.awssdk.services.s3.model.S3Object;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.core.sync.ResponseTransformer;
 
 @Service
 public class R2StorageService {
@@ -30,6 +41,9 @@ public class R2StorageService {
 
     @Value("${cloudflare.r2.bucketName}")
     private String bucketName;
+
+    @Value("${cloudflare.r2.backupBucketName}")
+    private String backupBucketName;
 
     @Value("${cloudflare.r2.publicUrl}")
     private String publicUrl;
@@ -67,5 +81,38 @@ public class R2StorageService {
         s3Client.putObject(putObjectRequest, RequestBody.fromBytes(file.getBytes()));
 
         return publicUrl + "/" + key;
+    }
+
+    public void uploadFile(File file, String key) {
+        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                .bucket(backupBucketName)
+                .key(key)
+                .build();
+        s3Client.putObject(putObjectRequest, RequestBody.fromFile(file));
+    }
+
+    public void downloadFile(String key, Path destPath) {
+        GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+                .bucket(backupBucketName)
+                .key(key)
+                .build();
+        s3Client.getObject(getObjectRequest, ResponseTransformer.toFile(destPath));
+    }
+
+    public List<S3Object> listFiles(String prefix) {
+        ListObjectsV2Request listReq = ListObjectsV2Request.builder()
+                .bucket(backupBucketName)
+                .prefix(prefix)
+                .build();
+        ListObjectsV2Response listRes = s3Client.listObjectsV2(listReq);
+        return listRes.contents();
+    }
+
+    public void deleteFile(String key) {
+        DeleteObjectRequest deleteReq = DeleteObjectRequest.builder()
+                .bucket(backupBucketName)
+                .key(key)
+                .build();
+        s3Client.deleteObject(deleteReq);
     }
 }

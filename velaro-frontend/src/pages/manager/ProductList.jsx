@@ -119,41 +119,20 @@ export default function ProductList() {
         brandId: parseInt(form.brandId),
       };
 
+      let currentProductId = editingId;
       if (editingId) {
         // ── Cập nhật sản phẩm ──
         const res = await api.put(`/products/${editingId}`, payload);
-        const updated = res.data;
-        setProducts(prev => prev.map(p => p.productId === editingId ? updated : p));
       } else {
         // ── Tạo sản phẩm mới ──
         const res = await productService.create(payload);
-        const newProduct = res.data;
+        currentProductId = res.data.productId;
 
-        // Upload thumbnail
-        if (thumbnail) {
-          const fd = new FormData();
-          fd.append("file", thumbnail);
-          fd.append("isThumbnail", "true");
-          await api.post(`/products/${newProduct.productId}/images`, fd, {
-            headers: { "Content-Type": "multipart/form-data" }
-          });
-        }
-
-        // Upload ảnh phụ
-        for (const file of galleryFiles) {
-          const fd = new FormData();
-          fd.append("file", file);
-          fd.append("isThumbnail", "false");
-          await api.post(`/products/${newProduct.productId}/images`, fd, {
-            headers: { "Content-Type": "multipart/form-data" }
-          });
-        }
-
-        // Tạo variant
+        // Tạo variant chỉ cho sản phẩm mới
         for (const v of variants) {
           if (!v.price) continue;
           await api.post("/products/variants", {
-            productId: newProduct.productId,
+            productId: currentProductId,
             sku: v.sku || null,
             size: v.size || null,
             color: v.color || null,
@@ -162,9 +141,31 @@ export default function ProductList() {
             status: v.status,
           });
         }
-
-        setProducts(prev => [...prev, newProduct]);
       }
+
+      // Upload thumbnail
+      if (thumbnail) {
+        const fd = new FormData();
+        fd.append("file", thumbnail);
+        fd.append("isThumbnail", "true");
+        await api.post(`/products/${currentProductId}/images`, fd, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      }
+
+      // Upload ảnh phụ
+      for (const file of galleryFiles) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("isThumbnail", "false");
+        await api.post(`/products/${currentProductId}/images`, fd, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      }
+
+      // Tải lại danh sách sau khi thêm/sửa để cập nhật ảnh
+      const freshProducts = await productService.getAll();
+      setProducts(freshProducts.data);
 
       resetModal();
     } catch (err) {
@@ -304,11 +305,9 @@ export default function ProductList() {
                 </select>
               </div>
 
-              {!editingId && (
-                <>
                   {/* ── Ảnh đại diện ── */}
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Ảnh đại diện (thumbnail)</label>
+                    <label className="text-sm font-medium text-gray-700">Ảnh đại diện (thumbnail mới)</label>
                     <input
                       type="file"
                       accept="image/*"
@@ -322,7 +321,7 @@ export default function ProductList() {
 
                   {/* ── Ảnh phụ ── */}
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Ảnh phụ (gallery, chọn nhiều)</label>
+                    <label className="text-sm font-medium text-gray-700">Ảnh phụ (gallery mới, chọn nhiều)</label>
                     <input
                       type="file"
                       accept="image/*"
@@ -339,6 +338,8 @@ export default function ProductList() {
                     )}
                   </div>
 
+              {!editingId && (
+                <>
                   {/* ── Biến thể (Size/Màu/Giá) ── */}
                   <div>
                     <label className="text-sm font-medium text-gray-700">Biến thể (size, màu, giá) *</label>
@@ -370,7 +371,7 @@ export default function ProductList() {
 
               {editingId && (
                 <p className="text-xs text-gray-400 italic">
-                  * Ảnh và biến thể không sửa ở đây — sẽ làm phần riêng sau.
+                  * Tải lên ảnh mới sẽ ghi đè hoặc bổ sung vào sản phẩm. Biến thể sẽ được chỉnh sửa ở mục riêng.
                 </p>
               )}
             </div>

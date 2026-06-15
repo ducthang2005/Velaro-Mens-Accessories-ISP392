@@ -114,7 +114,7 @@ public class R2StorageService {
     public String uploadProductImage(MultipartFile file) throws IOException {
         String originalFilename = file.getOriginalFilename();
         String extension = originalFilename != null && originalFilename.contains(".") ? originalFilename.substring(originalFilename.lastIndexOf(".")) : "";
-        String key = "products/" + UUID.randomUUID() + extension;
+        String key = UUID.randomUUID() + extension;
 
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                 .bucket(productBucketName)

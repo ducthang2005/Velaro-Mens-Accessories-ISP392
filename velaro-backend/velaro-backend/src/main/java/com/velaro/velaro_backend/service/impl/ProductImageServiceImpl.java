@@ -38,7 +38,7 @@ public class ProductImageServiceImpl implements ProductImageService {
 
         try {
             String ext = getExtension(file.getOriginalFilename());
-            String key = "products/" + productId + "/" + UUID.randomUUID() + "." + ext;
+            String key = UUID.randomUUID() + "." + ext;
 
             PutObjectRequest request = PutObjectRequest.builder()
                     .bucket(bucketName)
@@ -49,6 +49,16 @@ public class ProductImageServiceImpl implements ProductImageService {
             s3Client.putObject(request, RequestBody.fromBytes(file.getBytes()));
 
             String imageUrl = publicUrl + "/" + key;
+
+            if (isThumbnail) {
+                List<ProductImage> existingImages = productImageRepository.findByProductProductId(productId);
+                for (ProductImage img : existingImages) {
+                    if (img.isThumbnail()) {
+                        img.setThumbnail(false);
+                        productImageRepository.save(img);
+                    }
+                }
+            }
 
             ProductImage image = new ProductImage();
             image.setProduct(product);

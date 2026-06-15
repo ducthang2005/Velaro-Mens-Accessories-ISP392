@@ -22,6 +22,9 @@ export default function ProductList() {
   const [galleryFiles, setGalleryFiles] = useState([]);
   const [galleryPreviews, setGalleryPreviews] = useState([]);
 
+  // ── Existing images (khi chỉnh sửa) ──
+  const [existingImages, setExistingImages] = useState([]); // [{imageId, imageUrl, isThumbnail}]
+
   // ── Variant state ──
   const [variants, setVariants] = useState([
     { sku: "", size: "", color: "", price: "", weight: "", status: "active" }
@@ -49,8 +52,23 @@ export default function ProductList() {
 
   const handleGalleryChange = (e) => {
     const files = Array.from(e.target.files);
-    setGalleryFiles(files);
-    setGalleryPreviews(files.map(f => URL.createObjectURL(f)));
+    setGalleryFiles(prev => [...prev, ...files]);
+    setGalleryPreviews(prev => [...prev, ...files.map(f => URL.createObjectURL(f))]);
+  };
+
+  const removeNewGallery = (index) => {
+    setGalleryFiles(prev => prev.filter((_, i) => i !== index));
+    setGalleryPreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDeleteExistingImage = async (imageId) => {
+    if (!window.confirm("Bạn có chắc muốn xóa ảnh này?")) return;
+    try {
+      await api.delete(`/products/images/${imageId}`);
+      setExistingImages(prev => prev.filter(img => img.imageId !== imageId));
+    } catch {
+      alert("Xóa ảnh thất bại.");
+    }
   };
 
   useEffect(() => {
@@ -72,6 +90,7 @@ export default function ProductList() {
     setThumbnailPreview(null);
     setGalleryFiles([]);
     setGalleryPreviews([]);
+    setExistingImages([]);
     setVariants([{ sku: "", size: "", color: "", price: "", weight: "", status: "active" }]);
   };
 
@@ -80,7 +99,7 @@ export default function ProductList() {
     setShowModal(true);
   };
 
-  const handleEdit = (product) => {
+  const handleEdit = async (product) => {
     const cat = categories.find(c => c.categoryName === product.categoryName);
     const brand = brands.find(b => b.brandName === product.brandName);
     setEditingId(product.productId);
@@ -92,6 +111,19 @@ export default function ProductList() {
       status: product.status,
     });
     setFormError("");
+    setThumbnail(null);
+    setThumbnailPreview(null);
+    setGalleryFiles([]);
+    setGalleryPreviews([]);
+
+    // Load ảnh hiện tại
+    try {
+      const res = await api.get(`/products/${product.productId}/images/detail`);
+      setExistingImages(res.data);
+    } catch {
+      setExistingImages([]);
+    }
+
     setShowModal(true);
   };
 
@@ -100,7 +132,7 @@ export default function ProductList() {
     try {
       await api.delete(`/products/${id}`);
       setProducts(prev => prev.filter(p => p.productId !== id));
-    } catch (err) {
+    } catch {
       alert("Xóa sản phẩm thất bại. Sản phẩm có thể đang có ảnh/biến thể liên kết.");
     }
   };
@@ -121,14 +153,11 @@ export default function ProductList() {
 
       let currentProductId = editingId;
       if (editingId) {
-        // ── Cập nhật sản phẩm ──
-        const res = await api.put(`/products/${editingId}`, payload);
+        await api.put(`/products/${editingId}`, payload);
       } else {
-        // ── Tạo sản phẩm mới ──
         const res = await productService.create(payload);
         currentProductId = res.data.productId;
 
-        // Tạo variant chỉ cho sản phẩm mới
         for (const v of variants) {
           if (!v.price) continue;
           await api.post("/products/variants", {
@@ -143,7 +172,7 @@ export default function ProductList() {
         }
       }
 
-      // Upload thumbnail
+      // Upload thumbnail mới
       if (thumbnail) {
         const fd = new FormData();
         fd.append("file", thumbnail);
@@ -153,7 +182,7 @@ export default function ProductList() {
         });
       }
 
-      // Upload ảnh phụ
+      // Upload ảnh phụ mới
       for (const file of galleryFiles) {
         const fd = new FormData();
         fd.append("file", file);
@@ -163,7 +192,6 @@ export default function ProductList() {
         });
       }
 
-      // Tải lại danh sách sau khi thêm/sửa để cập nhật ảnh
       const freshProducts = await productService.getAll();
       setProducts(freshProducts.data);
 
@@ -216,8 +244,7 @@ export default function ProductList() {
                 <td className="border px-3 py-2">{p.categoryName}</td>
                 <td className="border px-3 py-2">{p.brandName}</td>
                 <td className="border px-3 py-2">
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${p.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                    }`}>
+                  <span className={`px-2 py-1 rounded text-xs font-medium ${p.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                     {p.status}
                   </span>
                 </td>
@@ -238,12 +265,13 @@ export default function ProductList() {
       {/* ── MODAL ── */}
       {showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4">{editingId ? "Sửa sản phẩm" : "Thêm sản phẩm mới"}</h2>
 
             {formError && <p className="text-red-500 text-sm mb-3">{formError}</p>}
 
             <div className="flex flex-col gap-3">
+              {/* Tên */}
               <div>
                 <label className="text-sm font-medium text-gray-700">Tên sản phẩm *</label>
                 <input
@@ -254,6 +282,7 @@ export default function ProductList() {
                 />
               </div>
 
+              {/* Mô tả */}
               <div>
                 <label className="text-sm font-medium text-gray-700">Mô tả</label>
                 <textarea
@@ -265,6 +294,7 @@ export default function ProductList() {
                 />
               </div>
 
+              {/* Danh mục */}
               <div>
                 <label className="text-sm font-medium text-gray-700">Danh mục *</label>
                 <select
@@ -279,6 +309,7 @@ export default function ProductList() {
                 </select>
               </div>
 
+              {/* Thương hiệu */}
               <div>
                 <label className="text-sm font-medium text-gray-700">Thương hiệu *</label>
                 <select
@@ -293,6 +324,7 @@ export default function ProductList() {
                 </select>
               </div>
 
+              {/* Trạng thái */}
               <div>
                 <label className="text-sm font-medium text-gray-700">Trạng thái</label>
                 <select
@@ -305,42 +337,98 @@ export default function ProductList() {
                 </select>
               </div>
 
-                  {/* ── Ảnh đại diện ── */}
-                  <div>
-                    <label className="text-sm font-medium text-gray-700">Ảnh đại diện (thumbnail mới)</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleThumbnailChange}
-                      className="w-full border rounded px-3 py-2 mt-1 text-sm"
-                    />
-                    {thumbnailPreview && (
-                      <img src={thumbnailPreview} alt="thumbnail" className="mt-2 w-full h-40 object-cover rounded" />
-                    )}
-                  </div>
-
-                  {/* ── Ảnh phụ ── */}
-                  <div>
-                    <label className="text-sm font-medium text-gray-700">Ảnh phụ (gallery mới, chọn nhiều)</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleGalleryChange}
-                      className="w-full border rounded px-3 py-2 mt-1 text-sm"
-                    />
-                    {galleryPreviews.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2 mt-2">
-                        {galleryPreviews.map((src, i) => (
-                          <img key={i} src={src} alt={`gallery-${i}`} className="w-full h-24 object-cover rounded" />
-                        ))}
+              {/* ── Ảnh hiện tại (chỉ khi sửa) ── */}
+              {editingId && existingImages.length > 0 && (
+                <div>
+                  <label className="text-sm font-medium text-gray-700 block mb-2">
+                    Ảnh hiện tại ({existingImages.length} ảnh)
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {existingImages.map(img => (
+                      <div key={img.imageId} className="relative group">
+                        <img
+                          src={img.imageUrl}
+                          alt="product"
+                          className="w-full h-24 object-cover rounded border"
+                          onError={e => { e.target.src = "https://via.placeholder.com/100x100?text=No+Image"; }}
+                        />
+                        {img.isThumbnail && (
+                          <span className="absolute top-1 left-1 bg-blue-500 text-white text-[10px] px-1 rounded">
+                            Đại diện
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteExistingImage(img.imageId)}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          title="Xóa ảnh"
+                        >
+                          ✕
+                        </button>
                       </div>
-                    )}
+                    ))}
                   </div>
+                </div>
+              )}
 
+              {/* ── Ảnh đại diện mới ── */}
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {editingId ? "Thay ảnh đại diện mới" : "Ảnh đại diện (thumbnail)"}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleThumbnailChange}
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                />
+                {thumbnailPreview && (
+                  <div className="relative mt-2 inline-block w-full">
+                    <img src={thumbnailPreview} alt="thumbnail preview" className="w-full h-40 object-cover rounded" />
+                    <button
+                      type="button"
+                      onClick={() => { setThumbnail(null); setThumbnailPreview(null); }}
+                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* ── Ảnh phụ mới ── */}
+              <div>
+                <label className="text-sm font-medium text-gray-700">
+                  {editingId ? "Thêm ảnh phụ mới" : "Ảnh phụ (gallery, chọn nhiều)"}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleGalleryChange}
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                />
+                {galleryPreviews.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 mt-2">
+                    {galleryPreviews.map((src, i) => (
+                      <div key={i} className="relative group">
+                        <img src={src} alt={`gallery-${i}`} className="w-full h-24 object-cover rounded" />
+                        <button
+                          type="button"
+                          onClick={() => removeNewGallery(i)}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* ── Biến thể (chỉ khi thêm mới) ── */}
               {!editingId && (
                 <>
-                  {/* ── Biến thể (Size/Màu/Giá) ── */}
                   <div>
                     <label className="text-sm font-medium text-gray-700">Biến thể (size, màu, giá) *</label>
                     <div className="flex flex-col gap-2 mt-1">
@@ -367,12 +455,6 @@ export default function ProductList() {
                     </button>
                   </div>
                 </>
-              )}
-
-              {editingId && (
-                <p className="text-xs text-gray-400 italic">
-                  * Tải lên ảnh mới sẽ ghi đè hoặc bổ sung vào sản phẩm. Biến thể sẽ được chỉnh sửa ở mục riêng.
-                </p>
               )}
             </div>
 

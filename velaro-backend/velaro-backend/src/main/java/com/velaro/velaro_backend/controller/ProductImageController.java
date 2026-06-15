@@ -30,4 +30,15 @@ public class ProductImageController {
     public ResponseEntity<List<String>> getImages(@PathVariable int productId) {
         return ResponseEntity.ok(productImageService.getImagesByProductId(productId));
     }
+
+    @GetMapping("/{productId}/images/detail")
+    public ResponseEntity<List<Map<String, Object>>> getImagesWithId(@PathVariable int productId) {
+        return ResponseEntity.ok(productImageService.getImagesWithIdByProductId(productId));
+    }
+
+    @DeleteMapping("/images/{imageId}")
+    public ResponseEntity<Void> deleteImage(@PathVariable int imageId) {
+        productImageService.deleteImage(imageId);
+        return ResponseEntity.noContent().build();
+    }
 }

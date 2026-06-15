@@ -14,8 +14,10 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.LinkedHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -80,6 +82,27 @@ public class ProductImageServiceImpl implements ProductImageService {
                 .stream()
                 .map(ProductImage::getImageUrl)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Map<String, Object>> getImagesWithIdByProductId(int productId) {
+        return productImageRepository.findByProductProductId(productId)
+                .stream()
+                .map(img -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("imageId", img.getImageId());
+                    m.put("imageUrl", img.getImageUrl());
+                    m.put("isThumbnail", img.isThumbnail());
+                    return m;
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public void deleteImage(int imageId) {
+        ProductImage image = productImageRepository.findById(imageId)
+                .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));
+        productImageRepository.delete(image);
     }
 
     private String getExtension(String filename) {

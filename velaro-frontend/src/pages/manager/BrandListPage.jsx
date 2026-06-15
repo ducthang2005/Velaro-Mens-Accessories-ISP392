@@ -1,30 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import BrandTable from '../../components/manager/BrandTable';
-import CreateBrandModal from '../../components/manager/CreateBrandModal';
-import EditBrandModal from '../../components/manager/EditBrandModal';
-import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import BrandModal from '../../components/manager/BrandModal';
 
 const BrandListPage = () => {
     const [brands, setBrands] = useState([]);
     const [loading, setLoading] = useState(true);
     
-    // States cho Modal Create
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    // States cho Modal Edit
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingBrand, setEditingBrand] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
         fetchBrands();
     }, []);
 
-    // 1. READ
     const fetchBrands = async () => {
         try {
-            const response = await axios.get(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}`);
+            const response = await axios.get(`http://localhost:8080/api/brands`);
             setBrands(response.data);
             setLoading(false);
         } catch (error) {
@@ -33,97 +26,77 @@ const BrandListPage = () => {
         }
     };
 
-    // 2. CREATE
-    const handleCreateBrand = async (newBrandData) => {
+    // Hàm tổng hợp xử lý cả Create và Update
+    const handleSaveBrand = async ({ form, logoFile, existingLogoUrl }) => {
         setIsSubmitting(true);
         try {
-            const response = await axios.post(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}`, newBrandData);
-            setBrands([...brands, response.data]);
-            setIsCreateModalOpen(false);
-            alert("Thêm thương hiệu thành công!");
-        } catch (error) {
-            alert("Có lỗi xảy ra khi thêm!");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+            let finalLogoUrl = existingLogoUrl; // Mặc định giữ lại link cũ nếu không up ảnh mới
 
-    // 3. Mở form UPDATE
-    const openEditModal = (brand) => {
-        setEditingBrand(brand);
-        setIsEditModalOpen(true);
-    };
-
-    // 4. Submit UPDATE
-    const handleUpdateBrand = async (brandId, updatedData) => {
-        setIsSubmitting(true);
-        try {
-            const response = await axios.put(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}/${brandId}`, updatedData);
-            // Cập nhật lại UI bảng
-            setBrands(brands.map(b => b.brandId === brandId ? response.data : b));
-            setIsEditModalOpen(false);
-            alert("Cập nhật thành công!");
-        } catch (error) {
-            alert("Lỗi cập nhật!");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    // 5. DELETE
-    const handleDeleteBrand = async (brandId) => {
-        const confirmDelete = window.confirm("Bạn có chắc chắn muốn xóa thương hiệu này không?");
-        if (!confirmDelete) return;
-
-        try {
-            await axios.delete(`http://localhost:8080/api${API_ENDPOINTS.BRANDS}/${brandId}`);
-            // Xóa khỏi UI
-            setBrands(brands.filter(b => b.brandId !== brandId));
-            alert("Đã xóa thương hiệu!");
-        } catch (error) {
-            if (error.response && error.response.data && error.response.data.error) {
-                alert(error.response.data.error); // Hiển thị lỗi khóa ngoại nếu có
-            } else {
-                alert("Lỗi khi xóa thương hiệu!");
+            // 1. Nếu người dùng chọn file ảnh mới -> Gọi API upload ảnh lên Cloudflare R2
+            if (logoFile) {
+                const formData = new FormData();
+                formData.append("file", logoFile);
+                
+                // API này ta sẽ viết thêm ở Backend
+                const uploadRes = await axios.post(`http://localhost:8080/api/brands/upload-logo`, formData, {
+                    headers: { "Content-Type": "multipart/form-data" }
+                });
+                // Lấy URL thực tế do Backend trả về sau khi up lên Cloudflare
+                finalLogoUrl = uploadRes.data.url; 
             }
+
+            // 2. Gộp URL ảnh vào gói dữ liệu Brand để lưu
+            const payload = {
+                brandName: form.brandName,
+                description: form.description,
+                logoUrl: finalLogoUrl 
+            };
+
+            if (editingBrand) {
+                // UPDATE
+                const response = await axios.put(`http://localhost:8080/api/brands/${editingBrand.brandId}`, payload);
+                setBrands(brands.map(b => b.brandId === editingBrand.brandId ? response.data : b));
+                alert("Cập nhật thành công!");
+            } else {
+                // CREATE
+                const response = await axios.post(`http://localhost:8080/api/brands`, payload);
+                setBrands([...brands, response.data]);
+                alert("Thêm thương hiệu thành công!");
+            }
+
+            setIsModalOpen(false);
+            setEditingBrand(null);
+        } catch (error) {
+            alert("Có lỗi xảy ra khi lưu!");
+        } finally {
+            setIsSubmitting(false);
         }
+    };
+
+    const handleDeleteBrand = async (brandId) => {
+       // ... (Giữ nguyên hàm xóa của bạn) ...
     };
 
     return (
-        <div className="p-6">
+        <div className="p-6 bg-gray-50 min-h-screen">
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold">Quản lý Thương Hiệu</h1>
+                <h1 className="text-2xl font-bold text-gray-800">Quản lý Thương Hiệu</h1>
                 <button 
-                    onClick={() => setIsCreateModalOpen(true)}
-                    className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700"
+                    onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
+                    className="bg-blue-600 text-white px-4 py-2 rounded shadow-md hover:bg-blue-700 font-medium"
                 >
                     + Thêm Thương Hiệu
                 </button>
             </div>
             
-            {loading ? (
-                <div className="flex justify-center p-10"><p>Đang tải dữ liệu...</p></div>
-            ) : (
-                <BrandTable 
-                    brands={brands} 
-                    onEdit={openEditModal} 
-                    onDelete={handleDeleteBrand} 
-                /> 
-            )}
+            {loading ? <p>Đang tải dữ liệu...</p> : <BrandTable brands={brands} onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }} onDelete={handleDeleteBrand} />}
 
-            <CreateBrandModal 
-                isOpen={isCreateModalOpen} 
-                onClose={() => setIsCreateModalOpen(false)}
-                onSubmit={handleCreateBrand}
+            <BrandModal 
+                isOpen={isModalOpen} 
+                onClose={() => setIsModalOpen(false)}
+                onSubmit={handleSaveBrand}
+                initialData={editingBrand}
                 isSubmitting={isSubmitting}
-            />
-
-            <EditBrandModal 
-                isOpen={isEditModalOpen} 
-                onClose={() => setIsEditModalOpen(false)}
-                onSubmit={handleUpdateBrand}
-                isSubmitting={isSubmitting}
-                brandData={editingBrand}
             />
         </div>
     );

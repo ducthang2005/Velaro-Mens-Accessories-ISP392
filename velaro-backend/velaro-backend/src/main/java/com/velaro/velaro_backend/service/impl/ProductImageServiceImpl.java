@@ -25,10 +25,10 @@ public class ProductImageServiceImpl implements ProductImageService {
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
 
-    @Value("${cloudflare.r2.bucketName}")
+    @Value("${cloudflare.r2.productBucketName}")
     private String bucketName;
 
-    @Value("${cloudflare.r2.publicUrl}")
+    @Value("${cloudflare.r2.productPublicUrl}")
     private String publicUrl;
 
     @Override

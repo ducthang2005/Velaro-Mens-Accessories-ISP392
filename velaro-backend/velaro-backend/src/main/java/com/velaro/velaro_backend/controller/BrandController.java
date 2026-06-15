@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -82,17 +83,18 @@ public class BrandController {
     // ==========================================
     // 5. API Upload Brand Logo
     // ==========================================
-    @PostMapping("/{id}/logo")
-    public ResponseEntity<?> uploadBrandLogo(@PathVariable Integer id, @RequestParam("file") MultipartFile file) {
+    @PostMapping("/upload-logo")
+    public ResponseEntity<?> uploadBrandLogo(@RequestParam("file") MultipartFile file) {
         try {
-            Brand brand = brandRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy thương hiệu với ID: " + id));
-            String logoUrl = r2StorageService.uploadBrandImage(file);
-            brand.setLogoUrl(logoUrl);
-            brandRepository.save(brand);
-            return ResponseEntity.ok(Map.of("logoUrl", logoUrl));
+            // Đẩy file lên Cloudflare R2 và lấy URL
+            String uploadedUrl = r2StorageService.uploadBrandImage(file); 
+            
+            // Trả URL về cho React
+            Map<String, String> response = new HashMap<>();
+            response.put("url", uploadedUrl);
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Lỗi khi upload ảnh logo"));
         }
     }
 }

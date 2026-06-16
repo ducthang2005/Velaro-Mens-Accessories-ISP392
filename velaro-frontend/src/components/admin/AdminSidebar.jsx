@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Link as LinkIcon, ShieldCheck, Database, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Link as LinkIcon, ShieldCheck, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function AdminSidebar() {
@@ -11,7 +11,6 @@ export default function AdminSidebar() {
     { name: 'Nhân sự nội bộ', path: '/admin/accounts', icon: Users },
     { name: 'Cấu hình tích hợp', path: '/admin/integrations', icon: LinkIcon },
     { name: 'Nhật ký bảo mật', path: '/admin/security-logs', icon: ShieldCheck },
-    { name: 'Sao lưu hệ thống', path: '/admin/backups', icon: Database },
   ];
 
   return (

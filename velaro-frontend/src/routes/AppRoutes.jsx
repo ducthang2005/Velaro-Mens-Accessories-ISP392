@@ -21,7 +21,6 @@ import OrderDetail from '../pages/customer/OrderDetail'
 // DASHBOARDS
 import AdminDashboard from '../pages/admin/Dashboard'
 import SecurityLogs from '../pages/admin/SecurityLogs'
-import BackupRestore from '../pages/admin/BackupRestore'
 import StaffDashboard from '../pages/staff/Dashboard'
 import ManagerDashboard from '../pages/manager/Dashboard'
 
@@ -132,7 +131,6 @@ export default function AppRoutes() {
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="accounts" element={<InternalAccounts />} />
         <Route path="security-logs" element={<SecurityLogs />} />
-        <Route path="backups" element={<BackupRestore />} />
       </Route>
 
       {/* ================= MANAGER ================= */}

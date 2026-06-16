@@ -32,7 +32,7 @@ export default function CustomerList() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Quản lý khách hàng</h1>
-          <p className="text-sm text-gray-300 mt-1">
+          <p className="text-sm text-gray-400 mt-1">
             Danh sách tất cả khách hàng đã đăng ký trên hệ thống
           </p>
         </div>
@@ -43,19 +43,19 @@ export default function CustomerList() {
           {error}
         </div>
       )}
-
-      <table className="w-full border text-sm text-black bg-white">
-        <thead className="bg-gray-200">
-          <tr>
-            <th className="border px-3 py-2 text-left">ID</th>
-            <th className="border px-3 py-2 text-left">Họ và tên</th>
-            <th className="border px-3 py-2 text-left">Email / SĐT</th>
-            <th className="border px-3 py-2 text-center">Số đơn</th>
-            <th className="border px-3 py-2 text-right">Tổng chi tiêu</th>
-            <th className="border px-3 py-2 text-center">Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
+      <div className="overflow-x-auto rounded-xl border border-gray-800">
+        <table className="w-full text-sm text-gray-300">
+          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+            <tr>
+              <th className="px-4 py-3 text-left font-medium">ID</th>
+              <th className="px-4 py-3 text-left font-medium">Họ và tên</th>
+              <th className="px-4 py-3 text-left font-medium">Email / SĐT</th>
+              <th className="px-4 py-3 text-center font-medium">Số đơn</th>
+              <th className="px-4 py-3 text-right font-medium">Tổng chi tiêu</th>
+              <th className="px-4 py-3 text-center font-medium">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
           {customers.length === 0 ? (
             <tr>
               <td colSpan={6} className="text-center py-4 text-gray-400">
@@ -64,18 +64,18 @@ export default function CustomerList() {
             </tr>
           ) : (
             customers.map(c => (
-              <tr key={c.accountId} className="hover:bg-gray-50">
-                <td className="border px-3 py-2">{c.accountId}</td>
-                <td className="border px-3 py-2 font-medium">{c.fullName || "—"}</td>
-                <td className="border px-3 py-2">
-                  <div className="text-gray-600">{c.email}</div>
-                  <div className="text-xs text-gray-400">{c.phone || "—"}</div>
+              <tr key={c.accountId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
+                <td className="px-4 py-3">{c.accountId}</td>
+                <td className="px-4 py-3 font-medium text-white">{c.fullName || "—"}</td>
+                <td className="px-4 py-3">
+                  <div className="text-gray-300">{c.email}</div>
+                  <div className="text-xs text-gray-500">{c.phone || "—"}</div>
                 </td>
-                <td className="border px-3 py-2 text-center font-medium">{c.totalOrders || 0}</td>
-                <td className="border px-3 py-2 text-right text-green-600 font-semibold">{formatVND(c.totalSpent)}</td>
-                <td className="border px-3 py-2 text-center">
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${c.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {c.status || "active"}
+                <td className="px-4 py-3 text-center font-medium">{c.totalOrders || 0}</td>
+                <td className="px-4 py-3 text-right text-green-400 font-semibold">{formatVND(c.totalSpent)}</td>
+                <td className="px-4 py-3 text-center">
+                  <span className={`px-2 py-1 rounded text-xs font-medium border ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                    {c.status}
                   </span>
                 </td>
               </tr>
@@ -83,6 +83,7 @@ export default function CustomerList() {
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

@@ -239,59 +239,61 @@ export default function ProductList() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold">Quản lý sản phẩm</h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-white">Quản lý sản phẩm</h1>
         <button
           onClick={handleAddNew}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
         >
           + Thêm sản phẩm
         </button>
       </div>
 
-      <table className="w-full border text-sm text-black bg-white">
-        <thead className="bg-gray-200">
-          <tr>
-            <th className="border px-3 py-2 text-left">ID</th>
-            <th className="border px-3 py-2 text-left">Tên sản phẩm</th>
-            <th className="border px-3 py-2 text-left">Danh mục</th>
-            <th className="border px-3 py-2 text-left">Thương hiệu</th>
-            <th className="border px-3 py-2 text-left">Trạng thái</th>
-            <th className="border px-3 py-2 text-left">Hành động</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.length === 0 ? (
+      <div className="overflow-x-auto rounded-xl border border-gray-800">
+        <table className="w-full text-sm text-gray-300">
+          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
-              <td colSpan={6} className="text-center py-4 text-gray-400">
-                Chưa có sản phẩm nào
-              </td>
+              <th className="px-4 py-3 text-left font-medium">ID</th>
+              <th className="px-4 py-3 text-left font-medium">Tên sản phẩm</th>
+              <th className="px-4 py-3 text-left font-medium">Danh mục</th>
+              <th className="px-4 py-3 text-left font-medium">Thương hiệu</th>
+              <th className="px-4 py-3 text-left font-medium">Trạng thái</th>
+              <th className="px-4 py-3 text-left font-medium">Hành động</th>
             </tr>
-          ) : (
-            products.map(p => (
-              <tr key={p.productId} className="hover:bg-gray-50">
-                <td className="border px-3 py-2">{p.productId}</td>
-                <td className="border px-3 py-2">{p.productName}</td>
-                <td className="border px-3 py-2">{p.categoryName}</td>
-                <td className="border px-3 py-2">{p.brandName}</td>
-                <td className="border px-3 py-2">
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${p.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {p.status}
-                  </span>
-                </td>
-                <td className="border px-3 py-2">
-                  <button onClick={() => handleEdit(p)} className="text-blue-600 hover:underline mr-3">
-                    Sửa
-                  </button>
-                  <button onClick={() => handleDelete(p.productId)} className="text-red-600 hover:underline">
-                    Xóa
-                  </button>
+          </thead>
+          <tbody>
+            {products.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="text-center py-4 text-gray-400">
+                  Chưa có sản phẩm nào
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              products.map(p => (
+                <tr key={p.productId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
+                  <td className="px-4 py-3">{p.productId}</td>
+                  <td className="px-4 py-3 text-white">{p.productName}</td>
+                  <td className="px-4 py-3">{p.categoryName}</td>
+                  <td className="px-4 py-3">{p.brandName}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2 py-1 rounded text-xs font-medium border ${p.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                      {p.status === 'active' ? 'Còn hàng' : 'Hết hàng'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <button onClick={() => handleEdit(p)} className="text-blue-400 hover:text-blue-300 font-medium transition-colors mr-3">
+                      Sửa
+                    </button>
+                    <button onClick={() => handleDelete(p.productId)} className="text-red-500 hover:text-red-400 font-medium transition-colors">
+                      Xóa
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {/* ── MODAL ── */}
       {showModal && (
@@ -466,26 +468,26 @@ export default function ProductList() {
               <div>
                 <label className="text-sm font-medium text-gray-700">Biến thể (size, màu, giá) *</label>
                 <div className="flex flex-col gap-2 mt-1">
-                      {variants.map((v, i) => (
-                        <div key={i} className="grid grid-cols-5 gap-2 items-center border rounded p-2">
-                          <input className="border rounded px-2 py-1 text-xs text-black" placeholder="SKU"
-                            value={v.sku} onChange={e => updateVariant(i, "sku", e.target.value)} />
-                          <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Size"
-                            value={v.size} onChange={e => updateVariant(i, "size", e.target.value)} />
-                          <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Màu"
-                            value={v.color} onChange={e => updateVariant(i, "color", e.target.value)} />
-                          <input className="border rounded px-2 py-1 text-xs text-black" type="number" min="0" placeholder="Giá"
-                            value={v.price} onChange={e => updateVariant(i, "price", e.target.value)} onKeyDown={e => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }} />
-                          <button type="button" onClick={() => removeVariantRow(i)}
-                            className="text-red-500 text-xs hover:underline flex justify-center">Xóa</button>
-                        </div>
-                      ))}
+                  {variants.map((v, i) => (
+                    <div key={i} className="grid grid-cols-5 gap-2 items-center border rounded p-2">
+                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="SKU"
+                        value={v.sku} onChange={e => updateVariant(i, "sku", e.target.value)} />
+                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Size"
+                        value={v.size} onChange={e => updateVariant(i, "size", e.target.value)} />
+                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Màu"
+                        value={v.color} onChange={e => updateVariant(i, "color", e.target.value)} />
+                      <input className="border rounded px-2 py-1 text-xs text-black" type="number" min="0" placeholder="Giá"
+                        value={v.price} onChange={e => updateVariant(i, "price", e.target.value)} onKeyDown={e => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }} />
+                      <button type="button" onClick={() => removeVariantRow(i)}
+                        className="text-red-500 text-xs hover:underline flex justify-center">Xóa</button>
                     </div>
-                    <button type="button" onClick={addVariantRow}
-                      className="mt-2 text-xs text-blue-600 hover:underline">
-                      + Thêm biến thể
-                    </button>
-                  </div>
+                  ))}
+                </div>
+                <button type="button" onClick={addVariantRow}
+                  className="mt-2 text-xs text-blue-600 hover:underline">
+                  + Thêm biến thể
+                </button>
+              </div>
             </div>
 
             <div className="flex justify-end gap-3 mt-5">

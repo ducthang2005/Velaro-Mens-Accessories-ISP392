@@ -78,12 +78,12 @@ const BrandListPage = () => {
     };
 
     return (
-        <div className="p-6 bg-gray-50 min-h-screen">
+        <div className="p-6">
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-gray-800">Quản lý Thương Hiệu</h1>
+                <h1 className="text-2xl font-bold text-white">Quản lý Thương Hiệu</h1>
                 <button 
                     onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
-                    className="bg-blue-600 text-white px-4 py-2 rounded shadow-md hover:bg-blue-700 font-medium"
+                    className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
                 >
                     + Thêm Thương Hiệu
                 </button>

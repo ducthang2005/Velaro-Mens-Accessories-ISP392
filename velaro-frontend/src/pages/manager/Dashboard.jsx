@@ -78,6 +78,42 @@ export default function Dashboard() {
                 }
 
                 try {
+                    const oRes = await api.get(API_ENDPOINTS.ORDERS);
+                    if (oRes?.data && Array.isArray(oRes.data)) {
+                        ordersData = oRes.data.length;
+                        revenueDataNum = oRes.data.reduce((sum, o) => sum + Number(o.totalAmount || o.totalPrice || 0), 0);
+                        
+                        // Calculate total revenue by year and month for the chart
+                        const currentYear = new Date().getFullYear();
+                        const monthlyData = Array.from({length: 12}, (_, i) => ({
+                            name: `T${i + 1}`,
+                            current: 0,
+                            previous: 0
+                        }));
+
+                        oRes.data.forEach(order => {
+                            if (!order.createdAt) return;
+                            const d = new Date(order.createdAt);
+                            const year = d.getFullYear();
+                            const monthIndex = d.getMonth(); // 0-11
+                            const amount = Number(order.totalAmount || order.totalPrice || 0);
+
+                            if (year === currentYear) {
+                                monthlyData[monthIndex].current += amount;
+                            } else if (year === currentYear - 1) {
+                                monthlyData[monthIndex].previous += amount;
+                            }
+                        });
+
+                        if (isMounted) {
+                            setRevenueData(monthlyData);
+                        }
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch orders", e);
+                }
+
+                try {
                     const uRes = await api.get(API_ENDPOINTS.USERS);
                     if (uRes?.data && Array.isArray(uRes.data)) {
                         usersData = uRes.data.length;
@@ -293,26 +329,29 @@ export default function Dashboard() {
                         </>
                     )}
 
-                    {activeTab === 'products' && (
+                    <div className={activeTab === 'products' ? "block" : "hidden"}>
                         <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
                             <ProductList />
                         </div>
-                    )}
-                    {activeTab === 'categories' && (
+                    </div>
+
+                    <div className={activeTab === 'categories' ? "block" : "hidden"}>
                         <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
                             <CategoryList />
                         </div>
-                    )}
-                    {activeTab === 'brands' && (
+                    </div>
+
+                    <div className={activeTab === 'brands' ? "block" : "hidden"}>
                         <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
                             <BrandListPage />
                         </div>
-                    )}
-                    {activeTab === 'customers' && (
+                    </div>
+
+                    <div className={activeTab === 'customers' ? "block" : "hidden"}>
                         <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
                             <CustomerList />
                         </div>
-                    )}
+                    </div>
                     {activeTab === 'orders' && (
                         <div className="bg-[#0f0f0f] rounded-2xl shadow-xl p-6 border border-gray-800 text-center min-h-[300px] flex items-center justify-center">
                             <p className="text-gray-500 tracking-wide">Tính năng Đơn hàng đang được phát triển...</p>

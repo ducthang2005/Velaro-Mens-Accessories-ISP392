@@ -1,31 +1,36 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 import { API_ENDPOINTS } from "../../constants/apiEndpoints";
-import { Link } from "react-router-dom";
+import {
+    LayoutDashboard, Package, FolderTree,
+    ShoppingCart, Users, FileText, Tags,
+    TrendingUp, Activity, DollarSign, Box
+} from "lucide-react";
+import {
+    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+    PieChart, Pie, Cell
+} from 'recharts';
 
-const Icon = ({ emoji, bg }) => (
-    <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${bg}`}>
-        {emoji}
-    </div>
-);
-
-function StatCard({ label, value, emoji, bg, sub }) {
-    return (
-        <div className="bg-white rounded-2xl shadow p-5 flex items-center gap-4">
-            <Icon emoji={emoji} bg={bg} />
-            <div>
-                <p className="text-sm text-gray-500">{label}</p>
-                <p className="text-2xl font-bold text-gray-800">{value}</p>
-                {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
-            </div>
-        </div>
-    );
-}
+import ProductList from './ProductList';
+import CategoryList from './CategoryList';
+import CustomerList from './CustomerList';
+import BrandListPage from './BrandListPage';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
+const mockRevenueData = [
+    { name: 'Tháng 1', revenue: 4000, orders: 240 },
+    { name: 'Tháng 2', revenue: 3000, orders: 139 },
+    { name: 'Tháng 3', revenue: 2000, orders: 980 },
+    { name: 'Tháng 4', revenue: 2780, orders: 390 },
+    { name: 'Tháng 5', revenue: 1890, orders: 480 },
+    { name: 'Tháng 6', revenue: 2390, orders: 380 },
+    { name: 'Tháng 7', revenue: 3490, orders: 430 },
+];
+
 export default function Dashboard() {
+    const [activeTab, setActiveTab] = useState("dashboard");
     const [stats, setStats] = useState({
         totalProducts: null,
         totalUsers: null,
@@ -33,73 +38,332 @@ export default function Dashboard() {
         totalOrders: 342,
         pendingOrders: 18,
         lowStock: 7,
+        totalCategories: "—",
+        categoryData: [],
     });
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (activeTab !== "dashboard") return;
+        
+        let isMounted = true;
         const fetchStats = async () => {
             try {
-                const [productsRes, usersRes] = await Promise.allSettled([
-                    api.get(API_ENDPOINTS.PRODUCTS),
-                    api.get(API_ENDPOINTS.USERS),
-                ]);
-                setStats(prev => ({
-                    ...prev,
-                    totalProducts: productsRes.status === "fulfilled" ? productsRes.value.data.length : "—",
-                    totalUsers: usersRes.status === "fulfilled" ? usersRes.value.data.length : "—",
-                }));
-            } catch (err) {
-                console.error("Dashboard fetch error:", err);
+                let productsData = "—";
+                let usersData = "—";
+                let categoryDistribution = [];
+
+                try {
+                    const pRes = await api.get(API_ENDPOINTS.PRODUCTS);
+                    if (pRes?.data && Array.isArray(pRes.data)) {
+                        const products = pRes.data;
+                        productsData = products.length;
+
+                        const categoryCount = {};
+                        products.forEach(p => {
+                            const catName = p.categoryName || "Khác";
+                            categoryCount[catName] = (categoryCount[catName] || 0) + 1;
+                        });
+
+                        // Colorful palette for Pie chart
+                        const COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#ec4899'];
+                        categoryDistribution = Object.keys(categoryCount).map((key, index) => ({
+                            name: key,
+                            value: categoryCount[key],
+                            color: COLORS[index % COLORS.length]
+                        }));
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch products", e);
+                }
+
+                try {
+                    const oRes = await api.get(API_ENDPOINTS.ORDERS);
+                    if (oRes?.data && Array.isArray(oRes.data)) {
+                        ordersData = oRes.data.length;
+                        revenueDataNum = oRes.data.reduce((sum, o) => sum + Number(o.totalAmount || o.totalPrice || 0), 0);
+                        
+                        // Calculate total revenue by year and month for the chart
+                        const currentYear = new Date().getFullYear();
+                        const monthlyData = Array.from({length: 12}, (_, i) => ({
+                            name: `T${i + 1}`,
+                            current: 0,
+                            previous: 0
+                        }));
+
+                        oRes.data.forEach(order => {
+                            if (!order.createdAt) return;
+                            const d = new Date(order.createdAt);
+                            const year = d.getFullYear();
+                            const monthIndex = d.getMonth(); // 0-11
+                            const amount = Number(order.totalAmount || order.totalPrice || 0);
+
+                            if (year === currentYear) {
+                                monthlyData[monthIndex].current += amount;
+                            } else if (year === currentYear - 1) {
+                                monthlyData[monthIndex].previous += amount;
+                            }
+                        });
+
+                        if (isMounted) {
+                            setRevenueData(monthlyData);
+                        }
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch orders", e);
+                }
+
+                try {
+                    const uRes = await api.get(API_ENDPOINTS.USERS);
+                    if (uRes?.data && Array.isArray(uRes.data)) {
+                        usersData = uRes.data.length;
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch users", e);
+                }
+
+                if (isMounted) {
+                    setStats(prev => ({
+                        ...prev,
+                        totalProducts: productsData,
+                        totalUsers: usersData,
+                        totalCategories: categoryDistribution.length || "—",
+                        categoryData: categoryDistribution,
+                    }));
+                }
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         };
         fetchStats();
-    }, []);
+        return () => { isMounted = false; };
+    }, [activeTab]);
+
+    const quickLinks = [
+        { id: "dashboard", label: "Tổng quan", icon: LayoutDashboard },
+        { id: "products", label: "Sản phẩm", icon: Package },
+        { id: "categories", label: "Danh mục", icon: FolderTree },
+        { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
+        { id: "customers", label: "Khách hàng", icon: Users },
+        { id: "reports", label: "Báo cáo", icon: FileText },
+        { id: "brands", label: "Thương hiệu", icon: Tags },
+    ];
+
+    const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
+        const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+        const x = cx + radius * Math.cos(-midAngle * Math.PI / 180);
+        const y = cy + radius * Math.sin(-midAngle * Math.PI / 180);
+        if (percent === 0) return null;
+        return (
+            <text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight="bold">
+                {`${(percent * 100).toFixed(0)}%`}
+            </text>
+        );
+    };
 
     return (
-        <div className="p-6 bg-gray-50 min-h-screen">
-
-            {/* Header */}
-            <div className="mb-6">
-                <h1 className="text-3xl font-bold text-gray-800">Manager Dashboard</h1>
-                <p className="text-gray-500 text-sm mt-1">Tổng quan hoạt động kinh doanh</p>
+        <div className="bg-[#050505] min-h-screen text-gray-200 p-4 sm:p-6 lg:p-8 font-sans">
+            <div className="mb-8">
+                <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-300 to-gray-500">
+                    Welcome back, Manager
+                </h1>
+                <p className="text-gray-400 mt-2 text-sm tracking-wide">Hệ thống quản lý nội bộ cửa hàng.</p>
             </div>
 
-            {/* Stat cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-                <StatCard label="Doanh thu tháng này" value={formatVND(stats.totalRevenue)} emoji="💰" bg="bg-green-100" sub="Cập nhật hôm nay" />
-                <StatCard label="Tổng đơn hàng" value={stats.totalOrders} emoji="📦" bg="bg-blue-100" sub={`${stats.pendingOrders} đơn đang chờ xử lý`} />
-                <StatCard label="Sản phẩm" value={loading ? "..." : stats.totalProducts} emoji="🛍️" bg="bg-purple-100" sub="Đang hoạt động" />
-                <StatCard label="Khách hàng" value={loading ? "..." : stats.totalUsers} emoji="👥" bg="bg-yellow-100" sub="Tài khoản đã đăng ký" />
-                <StatCard label="Tồn kho thấp" value={stats.lowStock} emoji="⚠️" bg="bg-red-100" sub="Sản phẩm cần nhập thêm" />
-                <StatCard label="Doanh thu hôm nay" value={formatVND(3200000)} emoji="📈" bg="bg-indigo-100" sub="So với hôm qua +12%" />
-            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <div className="lg:col-span-1">
+                    <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl h-full sticky top-6">
+                        <h3 className="text-gray-100 font-semibold mb-6 flex items-center uppercase tracking-widest text-xs">
+                            <LayoutDashboard size={16} className="mr-3 text-gray-400" />
+                            Menu Quản lý
+                        </h3>
+                        <div className="flex flex-col gap-2">
+                            {quickLinks.map((link) => {
+                                const Icon = link.icon;
+                                const isActive = activeTab === link.id;
+                                return (
+                                    <button
+                                        key={link.id}
+                                        onClick={() => setActiveTab(link.id)}
+                                        className={`group flex items-center p-3 rounded-xl transition-all duration-300 w-full text-left ${
+                                            isActive 
+                                                ? "bg-white text-black shadow-lg" 
+                                                : "bg-transparent text-gray-400 hover:bg-[#1a1a1a] hover:text-white"
+                                        }`}
+                                    >
+                                        <div className={`p-2 rounded-lg transition-colors ${isActive ? "text-black" : "text-gray-500 group-hover:text-white"}`}>
+                                            <Icon size={18} />
+                                        </div>
+                                        <span className={`font-medium ml-2 ${isActive ? "text-black" : "text-gray-400 group-hover:text-white"}`}>
+                                            {link.label}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
 
-            {/* Quick links */}
-            <div className="bg-white rounded-2xl shadow p-5">
-                <h2 className="text-lg font-semibold text-gray-700 mb-3">Truy cập nhanh</h2>
-                <div className="flex flex-wrap gap-3">
-                {[
-                        { label: "📋 Quản lý sản phẩm", href: "/manager/products" },
-                        { label: "📂 Quản lý danh mục", href: "/manager/categories" },
-                        { label: "🛒 Quản lý đơn hàng", href: "/manager/orders" },
-                        { label: "👥 Khách hàng", href: "/manager/customers" },
-                        { label: "📊 Báo cáo doanh thu", href: "/manager/reports" },
-                        // Đã thêm nút Quản lý thương hiệu vào đây
-                        { label: "🏷️ Quản lý thương hiệu", href: "/manager/brands" },
-                    ].map(link => (
-                        <Link
-                            key={link.href}
-                            to={link.href}
-                            className="px-4 py-2 bg-gray-100 hover:bg-blue-100 hover:text-blue-700 rounded-lg text-sm font-medium transition"
-                        >
-                            {link.label}
-                        </Link>
-                    ))}
+                <div className="lg:col-span-3 space-y-6">
+                    {activeTab === 'dashboard' && (
+                        <>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
+                                    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                                        <DollarSign size={100} className="text-white" />
+                                    </div>
+                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Tổng doanh thu</h3>
+                                    <div className="mt-4 flex items-baseline gap-2 relative z-10">
+                                        <span className="text-4xl font-light text-white tracking-tight">{formatVND(stats.totalRevenue)}</span>
+                                    </div>
+                                    <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
+                                        <TrendingUp size={16} className="mr-2 text-green-400" />
+                                        <span>+12.5% tháng trước</span>
+                                    </div>
+                                </div>
+                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
+                                    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                                        <ShoppingCart size={100} className="text-white" />
+                                    </div>
+                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Tổng đơn hàng</h3>
+                                    <div className="mt-4 flex items-baseline gap-2 relative z-10">
+                                        <span className="text-4xl font-light text-white tracking-tight">{stats.totalOrders}</span>
+                                    </div>
+                                    <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
+                                        <Activity size={16} className="mr-2 text-yellow-400" />
+                                        <span>{stats.pendingOrders} đơn đang chờ xử lý</span>
+                                    </div>
+                                </div>
+                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
+                                    <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                                        <Users size={100} className="text-white" />
+                                    </div>
+                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Khách hàng</h3>
+                                    <div className="mt-4 flex items-baseline gap-2 relative z-10">
+                                        <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : stats.totalUsers}</span>
+                                    </div>
+                                    <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
+                                        <Users size={16} className="mr-2 text-blue-400" />
+                                        <span>Đã đăng ký hệ thống</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl">
+                                    <h3 className="text-gray-200 font-semibold mb-8 flex items-center text-sm uppercase tracking-widest">
+                                        <Activity size={16} className="mr-3 text-gray-400" />
+                                        Doanh thu & Đơn hàng
+                                    </h3>
+                                    <div className="h-64 w-full">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <AreaChart data={mockRevenueData}>
+                                                <defs>
+                                                    <linearGradient id="colorRevenueLuxury" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="5%" stopColor="#ffffff" stopOpacity={0.2} />
+                                                        <stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
+                                                    </linearGradient>
+                                                </defs>
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
+                                                <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
+                                                <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val / 1000}k`} />
+                                                <Tooltip
+                                                    contentStyle={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '8px', color: '#fff' }}
+                                                    itemStyle={{ color: '#fff' }}
+                                                />
+                                                <Area type="monotone" dataKey="revenue" stroke="#ffffff" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenueLuxury)" />
+                                            </AreaChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                </div>
+                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl">
+                                    <h3 className="text-gray-200 font-semibold mb-8 flex items-center text-sm uppercase tracking-widest">
+                                        <Box size={16} className="mr-3 text-gray-400" />
+                                        Tỷ trọng Danh mục
+                                    </h3>
+                                    <div className="flex flex-col sm:flex-row items-center justify-between h-64">
+                                        <div className="w-full sm:w-1/2 h-full">
+                                            {stats.categoryData && stats.categoryData.length > 0 ? (
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <PieChart>
+                                                        <Pie
+                                                            data={stats.categoryData}
+                                                            innerRadius={45}
+                                                            outerRadius={80}
+                                                            paddingAngle={2}
+                                                            dataKey="value"
+                                                            stroke="none"
+                                                            labelLine={false}
+                                                            label={renderCustomizedLabel}
+                                                        >
+                                                            {stats.categoryData.map((entry, index) => (
+                                                                <Cell key={`cell-${index}`} fill={entry.color} />
+                                                            ))}
+                                                        </Pie>
+                                                        <Tooltip
+                                                            contentStyle={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '8px', color: '#fff' }}
+                                                        />
+                                                    </PieChart>
+                                                </ResponsiveContainer>
+                                            ) : (
+                                                <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+                                                    Chưa có dữ liệu
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="w-full sm:w-1/2 flex flex-col justify-center space-y-4 pl-4">
+                                            <div className="bg-[#050505] rounded-xl p-5 border border-gray-800">
+                                                <p className="text-gray-500 text-xs uppercase tracking-widest font-semibold">Tổng sản phẩm</p>
+                                                <p className="text-3xl font-light text-white mt-2">{loading ? "..." : stats.totalProducts}</p>
+                                            </div>
+                                            <div className="bg-[#050505] rounded-xl p-5 border border-gray-800">
+                                                <p className="text-gray-500 text-xs uppercase tracking-widest font-semibold">Danh mục hiện có</p>
+                                                <p className="text-3xl font-light text-gray-300 mt-2">{loading ? "..." : stats.totalCategories}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
+                    <div className={activeTab === 'products' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <ProductList />
+                        </div>
+                    </div>
+
+                    <div className={activeTab === 'categories' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <CategoryList />
+                        </div>
+                    </div>
+
+                    <div className={activeTab === 'brands' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <BrandListPage />
+                        </div>
+                    </div>
+
+                    <div className={activeTab === 'customers' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <CustomerList />
+                        </div>
+                    </div>
+                    {activeTab === 'orders' && (
+                        <div className="bg-[#0f0f0f] rounded-2xl shadow-xl p-6 border border-gray-800 text-center min-h-[300px] flex items-center justify-center">
+                            <p className="text-gray-500 tracking-wide">Tính năng Đơn hàng đang được phát triển...</p>
+                        </div>
+                    )}
+                    {activeTab === 'reports' && (
+                        <div className="bg-[#0f0f0f] rounded-2xl shadow-xl p-6 border border-gray-800 text-center min-h-[300px] flex items-center justify-center">
+                            <p className="text-gray-500 tracking-wide">Tính năng Báo cáo đang được phát triển...</p>
+                        </div>
+                    )}
                 </div>
             </div>
-
         </div>
     );
 }

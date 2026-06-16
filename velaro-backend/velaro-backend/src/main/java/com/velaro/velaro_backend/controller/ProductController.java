@@ -9,6 +9,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.math.BigDecimal;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @RestController
 @RequestMapping("/api/products")
@@ -52,11 +55,17 @@ public class ProductController {
 
     @PostMapping("/variants")
     public ResponseEntity<ProductVariantResponse> createVariant(@RequestBody ProductVariantRequest request) {
+        if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá sản phẩm phải là số dương");
+        }
         return ResponseEntity.ok(productService.createVariant(request));
     }
 
     @PutMapping("/variants/{variantId}")
     public ResponseEntity<ProductVariantResponse> updateVariant(@PathVariable int variantId, @RequestBody ProductVariantRequest request) {
+        if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá sản phẩm phải là số dương");
+        }
         return ResponseEntity.ok(productService.updateVariant(variantId, request));
     }
 

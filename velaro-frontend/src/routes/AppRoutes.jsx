@@ -34,6 +34,7 @@ import ProtectedRoute from '../guards/ProtectedRoute'
 // MANAGER PAGES
 import ProductList from '../pages/manager/ProductList'
 import BrandListPage from '../pages/manager/BrandListPage' // Đã chuyển sang import từ thư mục manager
+import CustomerList from '../pages/manager/CustomerList'
 
 // ADMIN PAGES
 import InternalAccounts from '../pages/admin/InternalAccounts'
@@ -138,6 +139,11 @@ export default function AppRoutes() {
       <Route
         path="/manager/brands"
         element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><BrandListPage /></MainLayout></ProtectedRoute>}
+      />
+
+      <Route
+        path="/manager/customers"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><CustomerList /></MainLayout></ProtectedRoute>}
       />
 
       {/* ================= STAFF ================= */}

@@ -71,26 +71,27 @@ export default function CategoryList() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold">Quản lý danh mục</h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-white">Quản lý danh mục</h1>
         <button
           onClick={openCreate}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
         >
           + Thêm danh mục
         </button>
       </div>
 
-      <table className="w-full border text-sm">
-        <thead className="bg-gray-100">
-          <tr>
-            <th className="border px-3 py-2 text-left">ID</th>
-            <th className="border px-3 py-2 text-left">Tên danh mục</th>
-            <th className="border px-3 py-2 text-left">Mô tả</th>
-            <th className="border px-3 py-2 text-center">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
+      <div className="overflow-x-auto rounded-xl border border-gray-800">
+        <table className="w-full text-sm text-gray-300">
+          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+            <tr>
+              <th className="px-4 py-3 text-left font-medium">ID</th>
+              <th className="px-4 py-3 text-left font-medium">Tên danh mục</th>
+              <th className="px-4 py-3 text-left font-medium">Mô tả</th>
+              <th className="px-4 py-3 text-center font-medium">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
           {categories.length === 0 ? (
             <tr>
               <td colSpan={4} className="text-center py-4 text-gray-400">
@@ -99,20 +100,20 @@ export default function CategoryList() {
             </tr>
           ) : (
             categories.map(c => (
-              <tr key={c.categoryId} className="hover:bg-gray-50">
-                <td className="border px-3 py-2">{c.categoryId}</td>
-                <td className="border px-3 py-2 font-medium">{c.categoryName}</td>
-                <td className="border px-3 py-2 text-gray-500">{c.description}</td>
-                <td className="border px-3 py-2 text-center">
+              <tr key={c.categoryId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
+                <td className="px-4 py-3">{c.categoryId}</td>
+                <td className="px-4 py-3 font-medium text-white">{c.categoryName}</td>
+                <td className="px-4 py-3 text-gray-400">{c.description}</td>
+                <td className="px-4 py-3 text-center">
                   <button
                     onClick={() => openEdit(c)}
-                    className="text-blue-600 hover:underline text-xs mr-3"
+                    className="text-blue-400 hover:text-blue-300 font-medium transition-colors mr-3"
                   >
                     Sửa
                   </button>
                   <button
                     onClick={() => handleDelete(c.categoryId)}
-                    className="text-red-500 hover:underline text-xs"
+                    className="text-red-500 hover:text-red-400 font-medium transition-colors"
                   >
                     Xóa
                   </button>
@@ -122,6 +123,7 @@ export default function CategoryList() {
           )}
         </tbody>
       </table>
+      </div>
 
       {/* MODAL */}
       {showModal && (

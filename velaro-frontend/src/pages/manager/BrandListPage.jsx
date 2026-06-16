@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import BrandTable from '../../components/manager/BrandTable';
 import BrandModal from '../../components/manager/BrandModal';
-import { brandService } from '../../services/brandService'; 
-import { toast } from 'react-toastify'; 
+import { brandService } from '../../services/brandService'; // Import Service
+import { toast } from 'react-toastify'; // Dùng thư viện Toast thay cho alert
 
 const BrandListPage = () => {
     const [brands, setBrands] = useState([]);

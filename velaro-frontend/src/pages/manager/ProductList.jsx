@@ -27,14 +27,19 @@ export default function ProductList() {
 
   // ── Variant state ──
   const [variants, setVariants] = useState([
-    { sku: "", size: "", color: "", price: "", weight: "", status: "active" }
+    { sku: "", size: "", color: "", price: "", status: "active" }
   ]);
+  const [deletedVariants, setDeletedVariants] = useState([]);
 
   const addVariantRow = () => {
-    setVariants(prev => [...prev, { sku: "", size: "", color: "", price: "", weight: "", status: "active" }]);
+    setVariants(prev => [...prev, { sku: "", size: "", color: "", price: "", status: "active" }]);
   };
 
   const removeVariantRow = (index) => {
+    const v = variants[index];
+    if (v.variantId) {
+      setDeletedVariants(prev => [...prev, v.variantId]);
+    }
     setVariants(prev => prev.filter((_, i) => i !== index));
   };
 
@@ -91,7 +96,8 @@ export default function ProductList() {
     setGalleryFiles([]);
     setGalleryPreviews([]);
     setExistingImages([]);
-    setVariants([{ sku: "", size: "", color: "", price: "", weight: "", status: "active" }]);
+    setVariants([{ sku: "", size: "", color: "", price: "", status: "active" }]);
+    setDeletedVariants([]);
   };
 
   const handleAddNew = () => {
@@ -122,6 +128,18 @@ export default function ProductList() {
       setExistingImages(res.data);
     } catch {
       setExistingImages([]);
+    }
+
+    // Load biến thể hiện tại
+    try {
+      const vRes = await api.get(`/products/${product.productId}/variants`);
+      if (vRes.data && vRes.data.length > 0) {
+        setVariants(vRes.data);
+      } else {
+        setVariants([{ sku: "", size: "", color: "", price: "", status: "active" }]);
+      }
+    } catch {
+      setVariants([{ sku: "", size: "", color: "", price: "", status: "active" }]);
     }
 
     setShowModal(true);
@@ -157,19 +175,32 @@ export default function ProductList() {
       } else {
         const res = await productService.create(payload);
         currentProductId = res.data.productId;
+      }
 
-        for (const v of variants) {
-          if (!v.price) continue;
-          await api.post("/products/variants", {
-            productId: currentProductId,
-            sku: v.sku || null,
-            size: v.size || null,
-            color: v.color || null,
-            price: parseFloat(v.price),
-            weight: v.weight ? parseFloat(v.weight) : null,
-            status: v.status,
-          });
+      for (const v of variants) {
+        if (!v.price) continue;
+        if (parseFloat(v.price) <= 0) {
+          setFormError("Giá sản phẩm phải là số dương.");
+          setSubmitting(false);
+          return;
         }
+        const varPayload = {
+          productId: currentProductId,
+          sku: v.sku || null,
+          size: v.size || null,
+          color: v.color || null,
+          price: parseFloat(v.price),
+          status: v.status || "active",
+        };
+        if (v.variantId) {
+          await api.put(`/products/variants/${v.variantId}`, varPayload);
+        } else {
+          await api.post("/products/variants", varPayload);
+        }
+      }
+
+      for (const id of deletedVariants) {
+        await api.delete(`/products/variants/${id}`);
       }
 
       // Upload thumbnail mới
@@ -208,65 +239,72 @@ export default function ProductList() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold">Quản lý sản phẩm</h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-white">Quản lý sản phẩm</h1>
         <button
           onClick={handleAddNew}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
         >
           + Thêm sản phẩm
         </button>
       </div>
 
-      <table className="w-full border text-sm">
-        <thead className="bg-gray-100">
-          <tr>
-            <th className="border px-3 py-2 text-left">ID</th>
-            <th className="border px-3 py-2 text-left">Tên sản phẩm</th>
-            <th className="border px-3 py-2 text-left">Danh mục</th>
-            <th className="border px-3 py-2 text-left">Thương hiệu</th>
-            <th className="border px-3 py-2 text-left">Trạng thái</th>
-            <th className="border px-3 py-2 text-left">Hành động</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.length === 0 ? (
+      <div className="overflow-x-auto rounded-xl border border-gray-800">
+        <table className="w-full text-sm text-gray-300">
+          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
-              <td colSpan={6} className="text-center py-4 text-gray-400">
-                Chưa có sản phẩm nào
-              </td>
+              <th className="px-4 py-3 text-left font-medium">ID</th>
+              <th className="px-4 py-3 text-left font-medium">Tên sản phẩm</th>
+              <th className="px-4 py-3 text-left font-medium">Danh mục</th>
+              <th className="px-4 py-3 text-left font-medium">Thương hiệu</th>
+              <th className="px-4 py-3 text-left font-medium">Trạng thái</th>
+              <th className="px-4 py-3 text-left font-medium">Hành động</th>
             </tr>
-          ) : (
-            products.map(p => (
-              <tr key={p.productId} className="hover:bg-gray-50">
-                <td className="border px-3 py-2">{p.productId}</td>
-                <td className="border px-3 py-2">{p.productName}</td>
-                <td className="border px-3 py-2">{p.categoryName}</td>
-                <td className="border px-3 py-2">{p.brandName}</td>
-                <td className="border px-3 py-2">
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${p.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {p.status}
-                  </span>
-                </td>
-                <td className="border px-3 py-2">
-                  <button onClick={() => handleEdit(p)} className="text-blue-600 hover:underline mr-3">
-                    Sửa
-                  </button>
-                  <button onClick={() => handleDelete(p.productId)} className="text-red-600 hover:underline">
-                    Xóa
-                  </button>
+          </thead>
+          <tbody>
+            {products.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="text-center py-4 text-gray-400">
+                  Chưa có sản phẩm nào
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              products.map(p => (
+                <tr key={p.productId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
+                  <td className="px-4 py-3">{p.productId}</td>
+                  <td className="px-4 py-3 text-white">{p.productName}</td>
+                  <td className="px-4 py-3">{p.categoryName}</td>
+                  <td className="px-4 py-3">{p.brandName}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2 py-1 rounded text-xs font-medium border ${p.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                      {p.status === 'active' ? 'Còn hàng' : 'Hết hàng'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <button onClick={() => handleEdit(p)} className="text-blue-400 hover:text-blue-300 font-medium transition-colors mr-3">
+                      Sửa
+                    </button>
+                    <button onClick={() => handleDelete(p.productId)} className="text-red-500 hover:text-red-400 font-medium transition-colors">
+                      Xóa
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {/* ── MODAL ── */}
       {showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">{editingId ? "Sửa sản phẩm" : "Thêm sản phẩm mới"}</h2>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-black">{editingId ? "Sửa sản phẩm" : "Thêm sản phẩm mới"}</h2>
+              <button onClick={resetModal} className="text-gray-500 hover:text-red-500 text-2xl leading-none" title="Hủy">
+                &times;
+              </button>
+            </div>
 
             {formError && <p className="text-red-500 text-sm mb-3">{formError}</p>}
 
@@ -275,7 +313,7 @@ export default function ProductList() {
               <div>
                 <label className="text-sm font-medium text-gray-700">Tên sản phẩm *</label>
                 <input
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
                   value={form.productName}
                   onChange={e => setForm(prev => ({ ...prev, productName: e.target.value }))}
                   placeholder="Nhập tên sản phẩm"
@@ -286,7 +324,7 @@ export default function ProductList() {
               <div>
                 <label className="text-sm font-medium text-gray-700">Mô tả</label>
                 <textarea
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
                   rows={3}
                   value={form.description}
                   onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
@@ -298,7 +336,7 @@ export default function ProductList() {
               <div>
                 <label className="text-sm font-medium text-gray-700">Danh mục *</label>
                 <select
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
                   value={form.categoryId}
                   onChange={e => setForm(prev => ({ ...prev, categoryId: e.target.value }))}
                 >
@@ -313,7 +351,7 @@ export default function ProductList() {
               <div>
                 <label className="text-sm font-medium text-gray-700">Thương hiệu *</label>
                 <select
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
                   value={form.brandId}
                   onChange={e => setForm(prev => ({ ...prev, brandId: e.target.value }))}
                 >
@@ -328,7 +366,7 @@ export default function ProductList() {
               <div>
                 <label className="text-sm font-medium text-gray-700">Trạng thái</label>
                 <select
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
                   value={form.status}
                   onChange={e => setForm(prev => ({ ...prev, status: e.target.value }))}
                 >
@@ -380,7 +418,7 @@ export default function ProductList() {
                   type="file"
                   accept="image/*"
                   onChange={handleThumbnailChange}
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
                 />
                 {thumbnailPreview && (
                   <div className="relative mt-2 inline-block w-full">
@@ -406,7 +444,7 @@ export default function ProductList() {
                   accept="image/*"
                   multiple
                   onChange={handleGalleryChange}
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
                 />
                 {galleryPreviews.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 mt-2">
@@ -426,42 +464,36 @@ export default function ProductList() {
                 )}
               </div>
 
-              {/* ── Biến thể (chỉ khi thêm mới) ── */}
-              {!editingId && (
-                <>
-                  <div>
-                    <label className="text-sm font-medium text-gray-700">Biến thể (size, màu, giá) *</label>
-                    <div className="flex flex-col gap-2 mt-1">
-                      {variants.map((v, i) => (
-                        <div key={i} className="grid grid-cols-6 gap-2 items-center border rounded p-2">
-                          <input className="border rounded px-2 py-1 text-xs" placeholder="SKU"
-                            value={v.sku} onChange={e => updateVariant(i, "sku", e.target.value)} />
-                          <input className="border rounded px-2 py-1 text-xs" placeholder="Size"
-                            value={v.size} onChange={e => updateVariant(i, "size", e.target.value)} />
-                          <input className="border rounded px-2 py-1 text-xs" placeholder="Màu"
-                            value={v.color} onChange={e => updateVariant(i, "color", e.target.value)} />
-                          <input className="border rounded px-2 py-1 text-xs" type="number" placeholder="Giá"
-                            value={v.price} onChange={e => updateVariant(i, "price", e.target.value)} />
-                          <input className="border rounded px-2 py-1 text-xs" type="number" placeholder="Cân nặng"
-                            value={v.weight} onChange={e => updateVariant(i, "weight", e.target.value)} />
-                          <button type="button" onClick={() => removeVariantRow(i)}
-                            className="text-red-500 text-xs hover:underline">Xóa</button>
-                        </div>
-                      ))}
+              {/* ── Biến thể ── */}
+              <div>
+                <label className="text-sm font-medium text-gray-700">Biến thể (size, màu, giá) *</label>
+                <div className="flex flex-col gap-2 mt-1">
+                  {variants.map((v, i) => (
+                    <div key={i} className="grid grid-cols-5 gap-2 items-center border rounded p-2">
+                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="SKU"
+                        value={v.sku} onChange={e => updateVariant(i, "sku", e.target.value)} />
+                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Size"
+                        value={v.size} onChange={e => updateVariant(i, "size", e.target.value)} />
+                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Màu"
+                        value={v.color} onChange={e => updateVariant(i, "color", e.target.value)} />
+                      <input className="border rounded px-2 py-1 text-xs text-black" type="number" min="0" placeholder="Giá"
+                        value={v.price} onChange={e => updateVariant(i, "price", e.target.value)} onKeyDown={e => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }} />
+                      <button type="button" onClick={() => removeVariantRow(i)}
+                        className="text-red-500 text-xs hover:underline flex justify-center">Xóa</button>
                     </div>
-                    <button type="button" onClick={addVariantRow}
-                      className="mt-2 text-xs text-blue-600 hover:underline">
-                      + Thêm biến thể
-                    </button>
-                  </div>
-                </>
-              )}
+                  ))}
+                </div>
+                <button type="button" onClick={addVariantRow}
+                  className="mt-2 text-xs text-blue-600 hover:underline">
+                  + Thêm biến thể
+                </button>
+              </div>
             </div>
 
             <div className="flex justify-end gap-3 mt-5">
               <button
                 onClick={resetModal}
-                className="px-4 py-2 rounded border text-sm hover:bg-gray-100"
+                className="px-4 py-2 rounded border text-sm hover:bg-gray-100 text-black font-medium"
               >
                 Hủy
               </button>

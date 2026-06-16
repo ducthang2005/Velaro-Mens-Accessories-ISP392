@@ -1,15 +1,20 @@
-import api from './api';
+import api from './api'; // ĐÃ SỬA: Bỏ cặp dấu ngoặc nhọn { } đi để khớp với export default của api.js
 
 export const brandService = {
-    getAllBrands: () => api.get('/api/brands'), 
+    // 1. Lấy danh sách thương hiệu
+    getAllBrands: () => api.get('/brands'), // Lưu ý: Do baseURL đã có sẵn "/api", ở đây chỉ cần gọi "/brands"
     
-    uploadLogo: (formData) => api.post('/api/brands/upload-logo', formData, {
+    // 2. Upload ảnh logo lên Cloudflare R2
+    uploadLogo: (formData) => api.post('/brands/upload-logo', formData, {
         headers: { "Content-Type": "multipart/form-data" }
     }),
     
-    createBrand: (data) => api.post('/api/brands', data),
+    // 3. Tạo mới thương hiệu
+    createBrand: (data) => api.post('/brands', data),
     
-    updateBrand: (id, data) => api.put(`/api/brands/${id}`, data),
+    // 4. Cập nhật thương hiệu
+    updateBrand: (id, data) => api.put(`/brands/${id}`, data),
     
-    deleteBrand: (id) => api.delete(`/api/brands/${id}`)
+    // 5. Xóa thương hiệu (Ẩn trạng thái theo BR-06)
+    deleteBrand: (id) => api.delete(`/brands/${id}`)
 };

@@ -27,7 +27,7 @@ public class AuthService {
     private final EmailService emailService;
 
     // Buoc 1: check email/password, neu dung thi gui OTP qua email, CHUA tra JWT
-    public Map<String, String> login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request) {
         Account account = accountRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
 
@@ -41,11 +41,9 @@ public class AuthService {
             throw new RuntimeException("Tài khoản đã bị khóa");
         }
 
-        String otp = otpService.generateOtp(account.getEmail(), OtpService.OtpType.LOGIN);
-        emailService.sendOtpEmail(account.getEmail(), otp, "dang nhap");
-        securityLogService.logAction(request.getEmail(), "LOGIN_OTP_SENT", "Đã gửi OTP đăng nhập");
-
-        return Map.of("message", "Mã OTP đã được gửi đến email của bạn", "email", account.getEmail());
+        securityLogService.logAction(request.getEmail(), "LOGIN_SUCCESS", "Đăng nhập thành công");
+        String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
+        return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
     }
 
     // Buoc 2: verify OTP, neu dung thi tra JWT (tuong tu login cu)

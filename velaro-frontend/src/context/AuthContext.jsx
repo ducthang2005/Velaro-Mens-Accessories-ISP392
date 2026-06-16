@@ -8,7 +8,14 @@ export const AuthProvider = ({ children }) => {
         const saved = localStorage.getItem("user");
 
         try {
-            return saved ? JSON.parse(saved) : null;
+            const parsed = saved ? JSON.parse(saved) : null;
+            // Xóa session bị lỗi (không có role do cache cũ)
+            if (parsed && !parsed.role) {
+                localStorage.removeItem("user");
+                localStorage.removeItem("token");
+                return null;
+            }
+            return parsed;
         } catch (e) {
             return null;
         }

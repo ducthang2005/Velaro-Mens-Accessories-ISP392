@@ -28,13 +28,13 @@ public class AccountService {
     public ProfileResponse updateProfile(String email, ProfileUpdateRequest request) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
-        
+
         account.setFullName(request.getFullName());
         account.setPhone(request.getPhone());
         account.setGender(request.getGender());
         account.setDateOfBirth(request.getDateOfBirth());
         account.setAddress(request.getAddress());
-        
+
         accountRepository.save(account);
         return mapToProfileResponse(account);
     }
@@ -42,7 +42,7 @@ public class AccountService {
     public String updateAvatar(String email, MultipartFile file) throws IOException {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
-        
+
         String avatarUrl = r2StorageService.uploadImage(file);
         account.setAvatarUrl(avatarUrl);
         accountRepository.save(account);

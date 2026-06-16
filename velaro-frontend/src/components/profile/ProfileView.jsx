@@ -43,7 +43,7 @@ export default function ProfileView({ profile, onEditClick }) {
           <div>
             <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Giới tính</p>
             <p className="font-medium text-lg">
-              {profile.gender === 'male' ? 'Nam' : profile.gender === 'female' ? 'Nữ' : profile.gender === 'other' ? 'Khác' : 'Chưa cập nhật'}
+              {profile.gender?.toLowerCase() === 'male' ? 'Nam' : profile.gender?.toLowerCase() === 'female' ? 'Nữ' : profile.gender?.toLowerCase() === 'other' ? 'Khác' : 'Chưa cập nhật'}
             </p>
           </div>
           <div>

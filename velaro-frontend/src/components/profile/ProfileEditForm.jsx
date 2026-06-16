@@ -215,7 +215,7 @@ export default function ProfileEditForm({
             <label>Giới tính</label>
             <select
               name="gender"
-              value={formData.gender}
+              value={formData.gender?.toLowerCase()}
               onChange={handleInfoChange}
               className="w-full border p-2"
             >

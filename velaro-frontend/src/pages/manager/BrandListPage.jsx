@@ -35,13 +35,13 @@ export default function BrandListPage() {
                 const formData = new FormData();
                 formData.append("file", logoFile);
                 const uploadRes = await brandService.uploadLogo(formData);
-                finalLogoUrl = uploadRes.data.url; 
+                finalLogoUrl = uploadRes.data.url;
             }
 
             const payload = {
                 brandName: form.brandName,
                 description: form.description,
-                logoUrl: finalLogoUrl 
+                logoUrl: finalLogoUrl
             };
 
             if (editingBrand) {
@@ -52,7 +52,7 @@ export default function BrandListPage() {
                 setBrands([...brands, response.data]);
             }
 
-            alert("Lưu thương hiệu thành công!"); 
+            alert("Lưu thương hiệu thành công!");
             setIsModalOpen(false);
             setEditingBrand(null);
         } catch (error) {
@@ -83,26 +83,26 @@ export default function BrandListPage() {
                     <h1 className="text-2xl font-bold text-white">Quản lý Thương Hiệu</h1>
                     <p className="text-sm text-gray-400 mt-1">Danh sách thương hiệu phụ kiện trong hệ thống</p>
                 </div>
-                <button 
+                <button
                     onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
                     className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
                 >
                     + Thêm thương hiệu
                 </button>
             </div>
-            
+
             {/* Khung bao ngoài bảng với viền border-gray-800 mỏng gọn */}
             <div className="overflow-x-auto rounded-xl border border-gray-800">
-                <BrandTable 
-                    brands={brands} 
-                    onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }} 
-                    onDelete={handleDeleteBrand} 
+                <BrandTable
+                    brands={brands}
+                    onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }}
+                    onDelete={handleDeleteBrand}
                 />
             </div>
 
             {/* Modal Form */}
-            <BrandModal 
-                isOpen={isModalOpen} 
+            <BrandModal
+                isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onSubmit={handleSaveBrand}
                 initialData={editingBrand}

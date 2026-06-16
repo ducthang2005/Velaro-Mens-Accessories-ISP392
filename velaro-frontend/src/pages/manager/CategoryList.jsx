@@ -127,28 +127,31 @@ export default function CategoryList() {
 
       {/* MODAL */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold mb-4">
-              {editItem ? "Sửa danh mục" : "Thêm danh mục mới"}
-            </h2>
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-[#0a0a0a] border border-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-md">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold text-white">
+                {editItem ? "Sửa danh mục" : "Thêm danh mục mới"}
+              </h2>
+              <button onClick={() => setShowModal(false)} className="text-gray-500 hover:text-white transition-colors text-2xl font-light">&times;</button>
+            </div>
 
-            {formError && <p className="text-red-500 text-sm mb-3">{formError}</p>}
+            {formError && <p className="text-red-500 text-sm mb-4">{formError}</p>}
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-5 mb-8">
               <div>
-                <label className="text-sm font-medium text-gray-700">Tên danh mục *</label>
+                <label className="block text-sm font-medium text-gray-400 mb-2">Tên danh mục *</label>
                 <input
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full bg-transparent border border-gray-800 rounded-lg px-4 py-2.5 text-white outline-none focus:border-gray-500 transition-colors"
                   value={form.categoryName}
                   onChange={e => setForm(prev => ({ ...prev, categoryName: e.target.value }))}
                   placeholder="Nhập tên danh mục"
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-700">Mô tả</label>
+                <label className="block text-sm font-medium text-gray-400 mb-2">Mô tả</label>
                 <textarea
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm"
+                  className="w-full bg-transparent border border-gray-800 rounded-lg px-4 py-2.5 text-white outline-none focus:border-gray-500 transition-colors"
                   rows={3}
                   value={form.description}
                   onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
@@ -157,17 +160,17 @@ export default function CategoryList() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 mt-5">
+            <div className="flex justify-end gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="px-4 py-2 rounded border text-sm hover:bg-gray-100"
+                className="px-5 py-2.5 bg-transparent border border-gray-800 text-gray-300 rounded-lg hover:bg-gray-800 hover:text-white transition-colors font-medium"
               >
                 Hủy
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="px-4 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-50"
+                className="px-5 py-2.5 bg-white text-black rounded-lg hover:bg-gray-200 transition-colors font-medium disabled:opacity-50"
               >
                 {submitting ? "Đang lưu..." : "Lưu"}
               </button>

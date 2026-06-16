@@ -81,8 +81,8 @@ export default function CategoryList() {
         </button>
       </div>
 
-      <table className="w-full border text-sm">
-        <thead className="bg-gray-100">
+      <table className="w-full border text-sm text-black bg-white">
+        <thead className="bg-gray-200">
           <tr>
             <th className="border px-3 py-2 text-left">ID</th>
             <th className="border px-3 py-2 text-left">Tên danh mục</th>

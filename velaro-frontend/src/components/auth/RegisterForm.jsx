@@ -1,10 +1,6 @@
 import React, { useState } from 'react';
 
 const RegisterForm = ({ onSubmit }) => {
-    // ==========================================
-    // LOGIC SECTION: State và Validation
-    // ==========================================
-
     const [formData, setFormData] = useState({
         phone: '',
         email: '',
@@ -24,7 +20,7 @@ const RegisterForm = ({ onSubmit }) => {
         // 1. Phone validation
         const phoneRegex = /^(03[2-9]|08[6]|09[678]|07[0678]|08[9]|09[03]|08[1-6]|08[8]|09[14]|05[268]|09[2]|05[9]|09[9])\d{7}$/;
         if (!phoneRegex.test(formData.phone)) {
-            newErrors.phone = "Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0 và thuộc các nhà mạng VN).";
+            newErrors.phone = "Số điện thoại không hợp lệ (10 số, thuộc các nhà mạng VN).";
         }
 
         // 2. Email validation
@@ -35,7 +31,7 @@ const RegisterForm = ({ onSubmit }) => {
         } else {
             const parts = formData.email.split('@');
             if (parts.length !== 2 || parts[0].length === 0 || parts[1].length === 0) {
-                newErrors.email = "Email phải đúng định dạng và có tên miền (VD: example@gmail.com).";
+                newErrors.email = "Email phải đúng định dạng (VD: name@example.com).";
             }
         }
 
@@ -49,16 +45,16 @@ const RegisterForm = ({ onSubmit }) => {
         } else if (!/[0-9]/.test(formData.passwordHash)) {
             newErrors.passwordHash = "Mật khẩu phải chứa ít nhất 1 chữ số.";
         } else if (!/[!@#$%^&*]/.test(formData.passwordHash)) {
-            newErrors.passwordHash = "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*).";
+            newErrors.passwordHash = "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt.";
         }
 
         // 4. Full Name validation
         const trimmedName = formData.fullName.trim();
         const nameRegex = /^[a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂẾưăạảấầẩẫậắằẳẵặẹẻẽềềểếỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵỷỹ\s]+$/;
         if (trimmedName.length < 2 || trimmedName.length > 255) {
-            newErrors.fullName = "Họ tên không được rỗng và phải từ 2 đến 255 ký tự.";
+            newErrors.fullName = "Họ tên phải từ 2 đến 255 ký tự.";
         } else if (!nameRegex.test(trimmedName)) {
-            newErrors.fullName = "Họ tên chỉ được chứa chữ cái (bao gồm Tiếng Việt) và khoảng trắng.";
+            newErrors.fullName = "Họ tên chỉ được chứa chữ cái và khoảng trắng.";
         }
 
         // 5. Date of Birth validation
@@ -68,7 +64,7 @@ const RegisterForm = ({ onSubmit }) => {
             const dob = new Date(formData.dateOfBirth);
             const now = new Date();
             if (dob > now) {
-                newErrors.dateOfBirth = "Ngày sinh không thể là ngày trong tương lai.";
+                newErrors.dateOfBirth = "Ngày sinh không thể ở tương lai.";
             } else {
                 let age = now.getFullYear() - dob.getFullYear();
                 const m = now.getMonth() - dob.getMonth();
@@ -76,9 +72,9 @@ const RegisterForm = ({ onSubmit }) => {
                     age--;
                 }
                 if (age < 13) {
-                    newErrors.dateOfBirth = "Bạn phải từ 13 tuổi trở lên để đăng ký.";
+                    newErrors.dateOfBirth = "Bạn phải từ 13 tuổi trở lên.";
                 } else if (age > 120) {
-                    newErrors.dateOfBirth = "Tuổi không hợp lệ (không quá 120 tuổi).";
+                    newErrors.dateOfBirth = "Tuổi không hợp lệ.";
                 }
             }
         }
@@ -100,7 +96,6 @@ const RegisterForm = ({ onSubmit }) => {
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
-        // Xóa lỗi khi người dùng thay đổi dữ liệu
         if (errors[name]) {
             setErrors(prev => ({ ...prev, [name]: null }));
         }
@@ -108,7 +103,6 @@ const RegisterForm = ({ onSubmit }) => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        // Xử lý gửi form lên component cha (Pages - nơi chứa logic call API)
         if (validate()) {
             if (onSubmit) {
                 onSubmit(formData);
@@ -116,70 +110,76 @@ const RegisterForm = ({ onSubmit }) => {
         }
     };
 
-    // ==========================================
-    // UI SECTION: Render Giao Diện
-    // ==========================================
-    return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+    // Style chung tái sử dụng cho các ô Input để đồng bộ
+    const inputStyle = "w-full px-4 py-2.5 text-sm text-white rounded border border-zinc-800 bg-zinc-900/30 focus:border-zinc-500 focus:bg-zinc-900/60 outline-none transition duration-200 placeholder-zinc-700";
+    const inputStyle2 = "w-full px-4 py-2.5 text-sm text-white rounded border border-zinc-800 bg-zinc-900/30 focus:border-zinc-500 focus:bg-zinc-900/60 outline-none transition duration-200 placeholder-zinc-700 pr-3 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-50 hover:[&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer";
+    const labelStyle = "text-[10px] tracking-[0.15em] uppercase text-gray-400 font-medium block mb-1.5";
+    const errorStyle = "mt-1.5 text-[11px] text-red-400 bg-red-950/20 border border-red-900/30 px-2 py-1 rounded";
 
-            {/* Full Name */}
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4">
+
+            {/* Họ và tên */}
             <div>
-                <label className="text-sm text-on-surface-variant">Họ và tên</label>
+                <label className={labelStyle}>Họ và tên</label>
                 <input
                     type="text"
                     name="fullName"
                     value={formData.fullName}
                     onChange={handleChange}
-                    placeholder="VD: Nguyễn Văn A"
-                    className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
+                    placeholder="Nguyễn Văn A"
+                    className={inputStyle}
                 />
-                {errors.fullName && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.fullName}</p>}
+                {errors.fullName && <p className={errorStyle}>{errors.fullName}</p>}
             </div>
 
-            {/* Phone */}
-            <div>
-                <label className="text-sm text-on-surface-variant">Số điện thoại</label>
-                <input
-                    type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="09xxxxxxxx"
-                    className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
-                />
-                {errors.phone && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.phone}</p>}
-            </div>
+            {/* Hàng ngang chứa SĐT và Ngày sinh để tiết kiệm không gian theo chiều dọc */}
+            <div className="grid grid-cols-2 gap-3">
+                {/* Số điện thoại */}
+                <div>
+                    <label className={labelStyle}>Số điện thoại</label>
+                    <input
+                        type="tel"
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleChange}
+                        placeholder="09xxxxxxxx"
+                        className={inputStyle}
+                    />
+                    {errors.phone && <p className={errorStyle}>{errors.phone}</p>}
+                </div>
 
-            {/* Date of Birth */}
-            <div>
-                <label className="text-sm text-on-surface-variant">Ngày sinh</label>
-                <input
-                    type="date"
-                    name="dateOfBirth"
-                    value={formData.dateOfBirth}
-                    onChange={handleChange}
-                    className="w-full h-12 border-b border-outline bg-transparent focus:border-secondary outline-none cursor-pointer flex items-center"
-                />
-                {errors.dateOfBirth && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.dateOfBirth}</p>}
+                {/* Ngày sinh */}
+                <div>
+                    <label className={labelStyle}>Ngày sinh</label>
+                    <input
+                        type="date"
+                        name="dateOfBirth"
+                        value={formData.dateOfBirth}
+                        onChange={handleChange}
+                        className={`${inputStyle2} text-gray-400 focus:text-white`}
+                    />
+                    {errors.dateOfBirth && <p className={errorStyle}>{errors.dateOfBirth}</p>}
+                </div>
             </div>
 
             {/* Email */}
             <div>
-                <label className="text-sm text-on-surface-variant">Email</label>
+                <label className={labelStyle}>Địa chỉ Email</label>
                 <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="example@velaro.com"
-                    className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
+                    placeholder="ten@veridian.com"
+                    className={inputStyle}
                 />
-                {errors.email && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.email}</p>}
+                {errors.email && <p className={errorStyle}>{errors.email}</p>}
             </div>
 
-            {/* Password */}
+            {/* Mật khẩu */}
             <div>
-                <label className="text-sm text-on-surface-variant">Mật khẩu</label>
+                <label className={labelStyle}>Mật khẩu</label>
                 <div className="relative">
                     <input
                         type={showPassword ? "text" : "password"}
@@ -187,82 +187,67 @@ const RegisterForm = ({ onSubmit }) => {
                         value={formData.passwordHash}
                         onChange={handleChange}
                         placeholder="••••••••"
-                        className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none pr-12"
+                        className={`${inputStyle} pr-10 tracking-widest`}
                     />
                     <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-0 top-3 text-sm text-gray-500"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition"
                     >
                         {showPassword ? (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
                         ) : (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                         )}
                     </button>
                 </div>
-                {errors.passwordHash && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.passwordHash}</p>}
+                {errors.passwordHash && <p className={errorStyle}>{errors.passwordHash}</p>}
             </div>
 
-            {/* Address */}
+            {/* Địa chỉ */}
             <div>
-                <label className="text-sm text-on-surface-variant">Địa chỉ</label>
+                <label className={labelStyle}>Địa chỉ</label>
                 <input
                     type="text"
                     name="address"
                     value={formData.address}
                     onChange={handleChange}
-                    placeholder="VD: 123 Đường ABC, Quận X"
-                    className="w-full py-3 border-b border-outline bg-transparent focus:border-secondary outline-none"
+                    placeholder="VD: 123 Đường ABC, Quận 1"
+                    className={inputStyle}
                 />
-                {errors.address && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.address}</p>}
+                {errors.address && <p className={errorStyle}>{errors.address}</p>}
             </div>
 
-            {/* Gender */}
+            {/* Giới tính */}
             <div>
-                <label className="text-sm text-on-surface-variant block mb-3">Giới tính</label>
-                <div className="flex gap-6">
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                        <input
-                            type="radio"
-                            name="gender"
-                            value="MALE"
-                            checked={formData.gender === 'MALE'}
-                            onChange={handleChange}
-                            className="w-4 h-4 text-black border-gray-300 focus:ring-black"
-                        />
-                        <span className="text-sm text-gray-700">Nam</span>
-                    </label>
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                        <input
-                            type="radio"
-                            name="gender"
-                            value="FEMALE"
-                            checked={formData.gender === 'FEMALE'}
-                            onChange={handleChange}
-                            className="w-4 h-4 text-black border-gray-300 focus:ring-black"
-                        />
-                        <span className="text-sm text-gray-700">Nữ</span>
-                    </label>
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                        <input
-                            type="radio"
-                            name="gender"
-                            value="OTHER"
-                            checked={formData.gender === 'OTHER'}
-                            onChange={handleChange}
-                            className="w-4 h-4 text-black border-gray-300 focus:ring-black"
-                        />
-                        <span className="text-sm text-gray-700">Khác</span>
-                    </label>
+                <label className={labelStyle}>Giới tính</label>
+                <div className="flex gap-6 py-1">
+                    {['MALE', 'FEMALE', 'OTHER'].map((g, idx) => {
+                        const labels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
+                        return (
+                            <label key={g} className="flex items-center space-x-2 cursor-pointer group">
+                                <input
+                                    type="radio"
+                                    name="gender"
+                                    value={g}
+                                    checked={formData.gender === g}
+                                    onChange={handleChange}
+                                    className="accent-white w-3.5 h-3.5 border-zinc-700 bg-zinc-900 text-black focus:ring-0 cursor-pointer"
+                                />
+                                <span className="text-xs text-gray-400 group-hover:text-gray-200 transition">
+                                    {labels[g]}
+                                </span>
+                            </label>
+                        );
+                    })}
                 </div>
-                {errors.gender && <p className="mt-1 text-xs text-red-600 bg-red-50 p-1 rounded">{errors.gender}</p>}
+                {errors.gender && <p className={errorStyle}>{errors.gender}</p>}
             </div>
 
-            {/* Submit Button */}
+            {/* Nút bấm Submit với hiệu ứng hover màu trắng xám mịn màng */}
             <button
                 type="submit"
-                className="w-full py-3 mt-4 bg-black text-white uppercase tracking-widest hover:bg-secondary transition"
+                className="w-full py-3.5 mt-2 bg-[#EAEAEA] text-black font-medium text-xs tracking-[0.2em] uppercase rounded hover:bg-white hover:shadow-lg active:scale-[0.99] transition duration-200"
             >
                 Đăng ký
             </button>

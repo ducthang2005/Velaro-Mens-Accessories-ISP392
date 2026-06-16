@@ -8,7 +8,6 @@ import ProductsPage from '../pages/public/ProductsPage'
 
 // PUBLIC
 import HomePage from '../pages/public/HomePage'
-import ProductPage from '../pages/public/ProductPage';
 import ProductDetail from '../pages/public/ProductDetail';
 import CartPage from '../pages/public/CartPage'
 
@@ -62,14 +61,6 @@ export default function AppRoutes() {
         element={
           <MainLayout>
             <ProductsPage />
-          </MainLayout>
-        }
-      />
-      <Route
-        path="/products"
-        element={
-          <MainLayout>
-            <ProductPage />
           </MainLayout>
         }
       />

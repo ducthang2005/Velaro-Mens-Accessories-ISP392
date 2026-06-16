@@ -3,10 +3,12 @@ import CategorySection from "../../components/home/CategorySection";
 import ProductList from "../../components/home/FeaturedProduct";
 
 export default function HomePage() {
+  // Lưu ý: Tốt nhất nên lấy user từ Context thay vì localStorage trực tiếp
   const userRole = localStorage.getItem("role");
 
   return (
-    <div className="bg-surface text-on-surface font-body selection:bg-secondary transition-colors duration-700">
+    // Dùng bg-neutral-50 cho nền sáng hài hòa
+    <div>
 
       {/* 1. Hero Section */}
       <div className="relative h-screen w-full">
@@ -15,33 +17,17 @@ export default function HomePage() {
 
       <main className="px-6 md:px-20 space-y-40 py-24">
 
-        {/* 2. Collections Section - Layout bất đối xứng */}
-        <section className="max-w-[1600px] mx-auto">
-          <div className="grid md:grid-cols-12 gap-12 items-center">
-            <div className="md:col-span-4">
-              <h2 className="text-5xl font-display uppercase tracking-tight mb-8">Crafted <br />for life.</h2>
-              <p className="opacity-60 leading-relaxed max-w-xs mb-8">Discover a curated selection of refined accessories designed for the modern individual.</p>
-              <button className="border border-on-surface px-8 py-3 text-xs uppercase tracking-[0.2em] hover:bg-on-surface hover:text-surface transition-all">Explore All</button>
-            </div>
-            <div className="md:col-span-8">
+        {/* 2. Collections Section */}
+            <div >
               <CategorySection />
             </div>
-          </div>
-        </section>
 
-        {/* 3. Featured Products - Tăng khoảng cách */}
-        <section className="border-t border-outline/10 pt-32">
-          <div className="text-center mb-20">
-            <p className="text-secondary uppercase tracking-[0.4em] text-xs mb-4">Latest Drops</p>
-            <h2 className="text-4xl font-display uppercase tracking-widest">Iconic Essentials</h2>
-          </div>
+        {/* 3. Featured Products */}
+        <section className="border-t border-neutral-200 pt-32">
           <ProductList />
         </section>
 
       </main>
-
-
-      {/* Footer Sang trọng */}
-    </div >
+    </div>
   );
 }

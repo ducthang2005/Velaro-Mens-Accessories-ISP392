@@ -1,52 +1,83 @@
+import { useEffect, useState } from "react";
+import productService from "../../services/productService";
+import { Link } from "react-router-dom";
+
 export default function FeaturedProduct() {
-    const products = [
-        { id: 1, name: "Classic Bifold", price: "$120.00", img: "/assets/images/product1.jpg" },
-        { id: 2, name: "Luxury Belt", price: "$85.00", img: "/assets/images/product2.jpg" },
-        { id: 3, name: "Chronograph", price: "$350.00", img: "/assets/images/product3.jpg" },
-        { id: 4, name: "Leather Briefcase", price: "$520.00", img: "/assets/images/product4.jpg" },
-    ];
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchProducts = async () => {
+            try {
+                const response = await productService.getAll();
+
+                console.log(response.data);
+
+                setProducts(response.data);
+            } catch (error) {
+                console.error("Lỗi lấy sản phẩm:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchProducts();
+    }, []);
+
+    if (loading) {
+        return <div>Loading...</div>;
+    }
 
     return (
-        <section className="py-20 bg-surface">
-            <div className="max-w-7xl mx-auto px-6">
-                {/* Header Section */}
-                <div className="flex justify-between items-end mb-16">
-                    <div>
-                        <p className="text-secondary text-sm uppercase tracking-[0.3em] mb-2">Selection</p>
-                        <h3 className="text-4xl font-display uppercase tracking-wider">Featured Pieces</h3>
+        <section className="py-24 bg-neutral-900 text-white">
+            <div className="max-w-[1440px] mx-auto px-10">
+
+                <div className="flex justify-between items-end mb-20">
+                    <div className="space-y-4">
+                        <p className="text-neutral-500 text-[20px] uppercase tracking-[0.4em]">
+                            Bộ sưu tập
+                        </p>
+                        <h3 className="text-4xl font-display uppercase tracking-[0.2em] font-light">
+                            Sản phẩm tiêu biểu
+                        </h3>
                     </div>
-                    <a href="/products" className="hidden md:block text-[10px] uppercase tracking-[0.25em] border-b border-on-surface pb-1 hover:text-secondary hover:border-secondary transition-all">
-                        View All
-                    </a>
                 </div>
 
-                {/* Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-12">
-                    {products.map((product) => (
-                        <div key={product.id} className="group relative">
-                            {/* Image Container */}
-                            <div className="relative aspect-[3/4] overflow-hidden bg-surface-variant mb-6 shadow-sm">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-16">
+                    {products.slice(0, 4).map((product) => (
+                        <Link
+                            key={product.productId}
+                            to={`/products/${product.productId}`}
+                            className="group cursor-pointer"
+                        >
+                            <div className="relative aspect-[3/4] overflow-hidden bg-neutral-200 mb-8 shadow-sm">
                                 <img
-                                    src={product.img}
-                                    alt={product.name}
-                                    className="w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"
+                                    src={product.imageUrl}
+                                    alt={product.productName}
+                                    className="w-full h-full object-cover transition-all duration-500 group-hover:scale-110"
                                 />
-                                {/* Quick Add */}
-                                <button className="absolute bottom-0 w-full bg-black/80 backdrop-blur-sm py-4 text-[10px] font-bold uppercase tracking-[0.2em] text-white opacity-0 translate-y-full group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-                                    Add to Cart
-                                </button>
+
+                                {/* Overlay */}
+                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-500" />
+
+                                {/* Text hiện khi hover */}
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
+                                    <span className="px-4 py-2 border border-white text-white uppercase tracking-widest text-sm">
+                                        Xem chi tiết
+                                    </span>
+                                </div>
                             </div>
 
-                            {/* Product Info */}
-                            <div className="space-y-1">
-                                <h4 className="text-xs uppercase tracking-[0.2em] font-medium group-hover:text-secondary transition-colors">
-                                    {product.name}
+                            <div className="space-y-2 text-center md:text-left">
+                                <h4 className="text-[20px] uppercase tracking-[0.2em] font-medium">
+                                    {product.productName}
                                 </h4>
-                                <p className="text-[11px] text-on-surface/60 font-light">
-                                    {product.price}
+
+                                <p className="text-[20px] text-neutral-500">
+                                    {Number(product.price).toLocaleString("vi-VN")}₫
                                 </p>
                             </div>
-                        </div>
+                        </Link>
                     ))}
                 </div>
             </div>

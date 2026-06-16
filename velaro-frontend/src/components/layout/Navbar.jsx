@@ -8,7 +8,7 @@ export default function Navbar() {
     const navLinkClass = "relative uppercase tracking-[0.3em] text-sm text-gray-300 hover:text-white transition-colors duration-300 after:content-[''] after:absolute after:left-0 after:-bottom-2 after:w-0 after:h-[1px] after:bg-white after:transition-all after:duration-300 hover:after:w-full";
 
     return (
-        <header className="fixed top-0 left-0 w-full z-50 transition-all duration-500 bg-black/80 backdrop-blur-md border-b border-white/5">
+        <header className="fixed top-0 left-0 w-full z-50 transition-all duration-500 bg-black/50 backdrop-blur-md border-b border-white/5">
             <div className="max-w-[1440px] mx-auto flex justify-between items-center px-10 py-6">
 
                 {/* Logo sang trọng hơn với tracking lớn */}

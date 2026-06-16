@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import BrandTable from '../../components/manager/BrandTable';
 import BrandModal from '../../components/manager/BrandModal';
-import { brandService } from '../../services/brandService'; 
+import { brandService } from '../../services/brandService';
 
-const BrandListPage = () => {
+export default function BrandListPage() {
     const [brands, setBrands] = useState([]);
     const [loading, setLoading] = useState(true);
-    
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingBrand, setEditingBrand] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,7 +31,6 @@ const BrandListPage = () => {
         try {
             let finalLogoUrl = existingLogoUrl;
 
-            // 1. Upload ảnh nếu người dùng chọn file mới
             if (logoFile) {
                 const formData = new FormData();
                 formData.append("file", logoFile);
@@ -46,7 +44,6 @@ const BrandListPage = () => {
                 logoUrl: finalLogoUrl 
             };
 
-            // 2. Gọi API thông qua Service Layer (Đảm bảo có đính kèm JWT Token)
             if (editingBrand) {
                 const response = await brandService.updateBrand(editingBrand.brandId, payload);
                 setBrands(brands.map(b => b.brandId === editingBrand.brandId ? response.data : b));
@@ -55,8 +52,7 @@ const BrandListPage = () => {
                 setBrands([...brands, response.data]);
             }
 
-            // 3. Thông báo thành công và đóng Modal 
-            alert("Saved successfully"); 
+            alert("Lưu thương hiệu thành công!"); 
             setIsModalOpen(false);
             setEditingBrand(null);
         } catch (error) {
@@ -71,34 +67,40 @@ const BrandListPage = () => {
         try {
             await brandService.deleteBrand(brandId);
             setBrands(brands.filter(b => b.brandId !== brandId));
-            alert("Deleted successfully"); 
+            alert("Xóa thương hiệu thành công!");
         } catch (error) {
             alert("Xóa thất bại!");
         }
     };
 
+    if (loading) return <div className="p-6 text-gray-300">Đang tải...</div>;
+
     return (
-        <div className="p-6 bg-gray-50 min-h-screen">
+        <div className="p-6">
+            {/* Tiêu đề & Nút bấm đồng bộ hoàn toàn với CategoryList */}
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-gray-800">Quản lý Thương Hiệu</h1>
+                <div>
+                    <h1 className="text-2xl font-bold text-white">Quản lý Thương Hiệu</h1>
+                    <p className="text-sm text-gray-400 mt-1">Danh sách thương hiệu phụ kiện trong hệ thống</p>
+                </div>
                 <button 
                     onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
-                    className="bg-blue-600 text-white px-4 py-2 rounded shadow-md hover:bg-blue-700 font-medium"
+                    className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
                 >
-                    + Thêm Thương Hiệu
+                    + Thêm thương hiệu
                 </button>
             </div>
             
-            {loading ? (
-                <p>Đang tải dữ liệu...</p>
-            ) : (
+            {/* Khung bao ngoài bảng với viền border-gray-800 mỏng gọn */}
+            <div className="overflow-x-auto rounded-xl border border-gray-800">
                 <BrandTable 
                     brands={brands} 
                     onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }} 
                     onDelete={handleDeleteBrand} 
                 />
-            )}
+            </div>
 
+            {/* Modal Form */}
             <BrandModal 
                 isOpen={isModalOpen} 
                 onClose={() => setIsModalOpen(false)}
@@ -108,6 +110,4 @@ const BrandListPage = () => {
             />
         </div>
     );
-};
-
-export default BrandListPage;
+}

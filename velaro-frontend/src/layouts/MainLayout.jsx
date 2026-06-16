@@ -1,10 +1,14 @@
 import Navbar from "../components/layout/Navbar";
+import Footer from "../components/layout/Footer"; // Import footer mới
 
 export default function MainLayout({ children }) {
     return (
-        <div className="pt-20 bg-surface min-h-screen">
+        <div className="min-h-screen bg-neutral-900 text-white">
             <Navbar />
-            {children}
+            <main className="pt-[80px]">
+                {children}
+            </main>
+            <Footer />
         </div>
     );
 }

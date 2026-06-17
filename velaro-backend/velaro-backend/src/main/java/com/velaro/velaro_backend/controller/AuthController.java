@@ -6,6 +6,7 @@ import com.velaro.velaro_backend.dto.request.RegisterRequest;
 import com.velaro.velaro_backend.dto.request.ResetPasswordRequest;
 import com.velaro.velaro_backend.dto.request.VerifyOtpRequest;
 import com.velaro.velaro_backend.dto.response.LoginResponse;
+import com.velaro.velaro_backend.entity.Account;
 import com.velaro.velaro_backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,11 +23,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @PostMapping("/register")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
-        System.out.println("REGISTER API HIT: " + request.getEmail());
-        authService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body("Đăng ký thành công");
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        // Gọi phương thức từ service đã được inject vào
+        LoginResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/forgot-password")

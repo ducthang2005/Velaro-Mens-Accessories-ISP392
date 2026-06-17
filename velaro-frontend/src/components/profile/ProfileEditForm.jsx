@@ -2,84 +2,72 @@ import { useState } from 'react';
 import profileService from '../../services/profileService';
 import { useAuth } from '../../context/AuthContext';
 
-export default function ProfileEditForm({
-  profile,
-  setProfile,
-  onCancel,
-  onSuccess
-}) {
+export default function ProfileEditForm({ profile, setProfile, onCancel, onSuccess }) {
   const { updateUser } = useAuth();
+
+  // --- Styles đồng bộ ---
+  const inputStyle = "w-full px-4 py-3 text-sm text-gray-200 rounded-lg border border-zinc-700 bg-zinc-800/50 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 outline-none transition-all duration-300 placeholder-zinc-500";
+  const labelStyle = "text-[10px] tracking-[0.2em] font-bold text-zinc-500 uppercase mb-2 block";
+  const errorStyle = "text-[11px] text-red-400 bg-red-900/20 border border-red-900/50 px-3 py-2 rounded-md animate-pulse";
 
   const [formData, setFormData] = useState({
     fullName: profile.fullName || '',
     phone: profile.phone || '',
-    gender: profile.gender || '',
+    gender: profile.gender || 'MALE',
     dateOfBirth: profile.dateOfBirth || '',
     address: profile.address || ''
   });
 
-  const [passData, setPassData] = useState({
-    oldPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
-
+  const [passData, setPassData] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [loading, setLoading] = useState(false);
   const [passLoading, setPassLoading] = useState(false);
   const [error, setError] = useState('');
   const [passError, setPassError] = useState('');
 
+  const validatePassword = (password) => {
+    if (password.length < 8) return "Mật khẩu phải từ 8 ký tự trở lên.";
+    if (!/[A-Z]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 chữ hoa.";
+    if (!/[a-z]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 chữ thường.";
+    if (!/[0-9]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 chữ số.";
+    if (!/[!@#$%^&*]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt.";
+    return null;
+  };
+
   const handleInfoChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }));
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handlePassChange = (e) => {
-    setPassData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }));
+    const { name, value } = e.target;
+    setPassData(prev => ({ ...prev, [name]: value }));
   };
 
-  // ================= AVATAR =================
   const handleAvatarUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     const fd = new FormData();
     fd.append('file', file);
-
     try {
       const res = await profileService.uploadAvatar(fd);
-      const updatedProfile = {
-        ...profile,
-        avatarUrl: res.data.avatarUrl
-      };
-
+      const updatedProfile = { ...profile, avatarUrl: res.data.avatarUrl };
       setProfile(updatedProfile);
       updateUser(updatedProfile);
-
       onSuccess('Tải ảnh đại diện thành công!');
     } catch (err) {
-      console.error(err);
       setError('Lỗi khi tải ảnh lên');
     }
   };
 
-  // ================= UPDATE INFO =================
   const handleSaveInfo = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError('');
+    if (!formData.fullName) { setError("Họ tên không được để trống"); return; }
 
+    setLoading(true);
     try {
       const res = await profileService.updateProfile(formData);
-
       setProfile(res.data);
       updateUser(res.data);
-
       onSuccess('Cập nhật thông tin thành công!');
       onCancel();
     } catch (err) {
@@ -89,213 +77,93 @@ export default function ProfileEditForm({
     }
   };
 
-  // ================= CHANGE PASSWORD =================
   const handleChangePassword = async (e) => {
     e.preventDefault();
     setPassError('');
-
     if (passData.newPassword !== passData.confirmPassword) {
       setPassError('Mật khẩu xác nhận không khớp');
       return;
     }
-
+    const validationError = validatePassword(passData.newPassword);
+    if (validationError) {
+      setPassError(validationError);
+      return;
+    }
     setPassLoading(true);
-
     try {
       await profileService.changePassword(passData);
-
       onSuccess('Đổi mật khẩu thành công!');
-      setPassData({
-        oldPassword: '',
-        newPassword: '',
-        confirmPassword: ''
-      });
+      setPassData({ oldPassword: '', newPassword: '', confirmPassword: '', confirmPassword: '' });
     } catch (err) {
-      setPassError(
-        err.response?.data?.error || 'Lỗi đổi mật khẩu'
-      );
+      setPassError(err.response?.data?.message || 'Lỗi đổi mật khẩu');
     } finally {
       setPassLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      {error && (
-        <div className="text-red-500 bg-red-50 p-3 rounded">
-          {error}
-        </div>
-      )}
-
-      {/* ===== INFO SECTION ===== */}
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Avatar */}
-        <div className="flex flex-col items-center gap-4 w-full md:w-1/3">
-          <div className="w-32 h-32 rounded-full overflow-hidden bg-gray-200 border-2 border-gray-300">
-            {profile?.avatarUrl ? (
-              <img
-                src={profile.avatarUrl}
-                alt="Avatar"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="w-full h-full flex items-center justify-center text-gray-500 text-5xl font-bold uppercase">
-                {profile?.email?.charAt(0) || 'U'}
-              </span>
-            )}
+    <div className="max-w-xl mx-auto p-8 bg-zinc-900 rounded-2xl border border-zinc-800 shadow-2xl text-gray-200">
+      <div className="flex flex-col items-center mb-10">
+        <div className="relative group">
+          <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-zinc-700 ring-4 ring-zinc-800 transition-transform group-hover:scale-105">
+            {profile?.avatarUrl ? <img src={profile.avatarUrl} className="w-full h-full object-cover" /> :
+              <div className="w-full h-full bg-gradient-to-br from-zinc-700 to-zinc-600 flex items-center justify-center text-3xl font-bold text-zinc-300">
+                {profile?.email?.[0] || 'U'}
+              </div>
+            }
           </div>
-
-          <label className="cursor-pointer bg-gray-200 text-black px-4 py-2 rounded text-sm hover:bg-gray-300 transition">
-            Đổi ảnh đại diện
-            <input
-              type="file"
-              className="hidden"
-              accept="image/*"
-              onChange={handleAvatarUpload}
-            />
+          <label className="absolute bottom-0 right-0 bg-white text-black p-2 rounded-full shadow-lg cursor-pointer hover:bg-zinc-200 transition">
+            <input type="file" className="hidden" accept="image/*" onChange={handleAvatarUpload} />
+            ✎
           </label>
         </div>
-
-        {/* FORM INFO */}
-        <form
-          onSubmit={handleSaveInfo}
-          className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4"
-        >
-          <h3 className="col-span-2 text-lg font-semibold border-b pb-2">
-            Chỉnh sửa thông tin
-          </h3>
-
-          <div className="col-span-2">
-            <label className="text-sm text-gray-600">Email</label>
-            <input
-              value={profile?.email || ''}
-              readOnly
-              className="w-full border p-2 bg-gray-100 text-gray-500"
-            />
-          </div>
-
-          <div className="col-span-2">
-            <label>Họ và tên</label>
-            <input
-              name="fullName"
-              value={formData.fullName}
-              onChange={handleInfoChange}
-              className="w-full border p-2"
-              required
-            />
-          </div>
-
-          <div>
-            <label>Số điện thoại</label>
-            <input
-              name="phone"
-              value={formData.phone}
-              onChange={handleInfoChange}
-              className="w-full border p-2"
-            />
-          </div>
-
-          <div>
-            <label>Giới tính</label>
-            <select
-              name="gender"
-              value={formData.gender?.toLowerCase()}
-              onChange={handleInfoChange}
-              className="w-full border p-2"
-            >
-              <option value="">Chọn</option>
-              <option value="male">Nam</option>
-              <option value="female">Nữ</option>
-              <option value="other">Khác</option>
-            </select>
-          </div>
-
-          <div>
-            <label>Ngày sinh</label>
-            <input
-              type="date"
-              name="dateOfBirth"
-              value={formData.dateOfBirth}
-              onChange={handleInfoChange}
-              className="w-full border p-2"
-            />
-          </div>
-
-          <div className="col-span-2">
-            <label>Địa chỉ</label>
-            <textarea
-              name="address"
-              value={formData.address}
-              onChange={handleInfoChange}
-              className="w-full border p-2"
-            />
-          </div>
-
-          <div className="col-span-2 flex gap-4">
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 bg-black text-white py-2"
-            >
-              {loading ? 'Đang lưu...' : 'Lưu'}
-            </button>
-
-            <button
-              type="button"
-              onClick={onCancel}
-              className="bg-gray-300 px-4"
-            >
-              Hủy
-            </button>
-          </div>
-        </form>
       </div>
 
-      {/* ===== PASSWORD ===== */}
-      <form
-        onSubmit={handleChangePassword}
-        className="max-w-md mx-auto border p-6 bg-gray-50"
-      >
-        <h3 className="font-semibold mb-4">Đổi mật khẩu</h3>
+      <form onSubmit={handleSaveInfo} className="space-y-6">
+        <h3 className="text-zinc-100 font-semibold tracking-wide border-b border-zinc-800 pb-3 mb-6">Thông tin cá nhân</h3>
+        <input value={profile?.email || ''} readOnly className={`${inputStyle} opacity-50 cursor-not-allowed`} />
 
-        {passError && (
-          <div className="text-red-500 mb-2">
-            {passError}
+        <div className="grid grid-cols-1 gap-6">
+          <div>
+            <label className={labelStyle}>Họ và tên</label>
+            <input name="fullName" value={formData.fullName} onChange={handleInfoChange} className={inputStyle} required />
           </div>
-        )}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelStyle}>Số điện thoại</label>
+              <input name="phone" value={formData.phone} onChange={handleInfoChange} className={inputStyle} />
+            </div>
+            <div>
+              <label className={labelStyle}>Giới tính</label>
+              <select name="gender" value={formData.gender} onChange={handleInfoChange} className={inputStyle}>
+                <option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className={labelStyle}>Ngày sinh</label>
+            <input type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleInfoChange} className={inputStyle} />
+          </div>
+          {/* TRƯỜNG ĐỊA CHỈ */}
+          <div>
+            <label className={labelStyle}>Địa chỉ</label>
+            <textarea name="address" value={formData.address} onChange={handleInfoChange} className={`${inputStyle} min-h-[80px] resize-none`} />
+          </div>
+        </div>
 
-        <input
-          name="oldPassword"
-          type="password"
-          placeholder="Mật khẩu cũ"
-          value={passData.oldPassword}
-          onChange={handlePassChange}
-          className="w-full border p-2 mb-2"
-        />
+        {error && <p className={errorStyle}>{error}</p>}
+        <button type="submit" disabled={loading} className="w-full py-4 bg-zinc-100 hover:bg-white text-black font-bold text-xs uppercase tracking-[0.2em] rounded-lg transition active:scale-[0.98]">
+          {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
+        </button>
+      </form>
 
-        <input
-          name="newPassword"
-          type="password"
-          placeholder="Mật khẩu mới"
-          value={passData.newPassword}
-          onChange={handlePassChange}
-          className="w-full border p-2 mb-2"
-        />
-
-        <input
-          name="confirmPassword"
-          type="password"
-          placeholder="Xác nhận mật khẩu"
-          value={passData.confirmPassword}
-          onChange={handlePassChange}
-          className="w-full border p-2 mb-2"
-        />
-
-        <button
-          type="submit"
-          disabled={passLoading}
-          className="w-full bg-red-600 text-white py-2"
-        >
+      <form onSubmit={handleChangePassword} className="mt-10 pt-10 border-t border-zinc-800 space-y-4">
+        <h3 className="text-zinc-100 font-semibold tracking-wide mb-4">Bảo mật</h3>
+        <input name="oldPassword" type="password" placeholder="Mật khẩu cũ" value={passData.oldPassword} onChange={handlePassChange} className={inputStyle} required />
+        <input name="newPassword" type="password" placeholder="Mật khẩu mới" value={passData.newPassword} onChange={handlePassChange} className={inputStyle} required />
+        <input name="confirmPassword" type="password" placeholder="Xác nhận mật khẩu" value={passData.confirmPassword} onChange={handlePassChange} className={inputStyle} required />
+        {passError && <p className={errorStyle}>{passError}</p>}
+        <button type="submit" disabled={passLoading} className="w-full py-3 border border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500 rounded-lg text-xs font-bold uppercase tracking-widest transition">
           {passLoading ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
         </button>
       </form>

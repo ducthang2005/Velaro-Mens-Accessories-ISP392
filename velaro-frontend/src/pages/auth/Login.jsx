@@ -133,6 +133,15 @@ export default function Login() {
               Đăng ký ngay
             </span>
           </p>
+          <p className="text-[15px] text-center mt-8 text-gray-400 font-light">
+            Quên mật khẩu?{" "}
+            <span
+              onClick={() => navigate('/reset-password')}
+              className="text-white cursor-pointer font-medium hover:underline ml-1"
+            >
+              Đặt lại mật khẩu
+            </span>
+          </p>
         </div>
 
         {/* FOOTER */}

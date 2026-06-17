@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import ProfileView from '../../components/profile/ProfileView';
 import ProfileEditForm from '../../components/profile/ProfileEditForm';
-import api from '../../services/api';
-import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import profileService from '../../services/profileService';
 
 export default function Profile() {
   const [profile, setProfile] = useState(null);
@@ -13,7 +12,7 @@ export default function Profile() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await api.get(API_ENDPOINTS.ACCOUNT_PROFILE);
+        const response = await profileService.getProfile();
         setProfile(response.data);
       } catch (error) {
         console.error('Error fetching profile:', error);

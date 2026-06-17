@@ -30,7 +30,7 @@ export default function LoginForm({ onSubmit, loading, error }) {
                     value={form.email}
                     onChange={handleChange}
                     className="w-full px-4 py-3 text-sm text-white rounded border border-zinc-800 bg-zinc-900/30 focus:border-zinc-500 focus:bg-zinc-900/60 outline-none transition duration-200 placeholder-zinc-700"
-                    placeholder="ten@veridian.com"
+                    placeholder="ten@velaro.com"
                     required
                 />
             </div>

@@ -34,6 +34,7 @@ export const API_ENDPOINTS = {
 
     // Payment
     PAYMENT_CREATE: "/payments/momo/create",
+    PAYMENT_RETRY: "/payments/momo/retry",
     PAYMENT_VERIFY: "/payments/momo/verify",
     PAYMENT_SUCCESS: "/payments/success",
     PAYMENT_FAILED: "/payments/failed",

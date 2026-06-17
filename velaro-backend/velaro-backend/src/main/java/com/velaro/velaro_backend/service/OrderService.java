@@ -1,0 +1,14 @@
+package com.velaro.velaro_backend.service;
+
+import com.velaro.velaro_backend.entity.Order;
+import com.velaro.velaro_backend.dto.response.OrderResponse;
+import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
+import java.math.BigDecimal;
+import java.util.List;
+
+public interface OrderService {
+    Order createOrderFromCart(String email);
+    void processMomoIpn(String orderCode, int resultCode, BigDecimal amount, String transId);
+    List<OrderResponse> getUserOrders(String email);
+    OrderDetailResponse getOrderDetail(String email, int orderId);
+}

@@ -68,8 +68,8 @@ const OrderDetail = () => {
                         </div>
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
-                            <div className="inline-block">
-                                <span className={`py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 ${
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                                <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${
                                     order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
                                     order.orderStatus === 'failed' ? 'bg-red-50 text-red-700 border border-red-200' :
                                     'bg-yellow-50 text-yellow-700 border border-yellow-200'
@@ -78,6 +78,26 @@ const OrderDetail = () => {
                                     {order.orderStatus === 'paid' ? 'Đã Thanh Toán' : 
                                      order.orderStatus === 'failed' ? 'Thất Bại' : 'Chờ Xử Lý'}
                                 </span>
+                                {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && (
+                                    <button 
+                                        onClick={async () => {
+                                            try {
+                                                const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
+                                                    orderCode: order.orderCode,
+                                                    amount: order.totalAmount
+                                                });
+                                                if (res.data && res.data.payUrl) {
+                                                    window.location.href = res.data.payUrl;
+                                                }
+                                            } catch (err) {
+                                                alert("Không thể tạo yêu cầu thanh toán mới. Vui lòng thử lại sau.");
+                                            }
+                                        }}
+                                        className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 text-xs font-semibold shadow-md transition-colors w-fit"
+                                    >
+                                        Tiếp tục thanh toán qua MoMo
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </div>

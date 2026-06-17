@@ -171,7 +171,7 @@ const RegisterForm = ({ onSubmit }) => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="ten@veridian.com"
+                    placeholder="ten@velaro.com"
                     className={inputStyle}
                 />
                 {errors.email && <p className={errorStyle}>{errors.email}</p>}

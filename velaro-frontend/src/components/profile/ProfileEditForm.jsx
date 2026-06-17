@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import api from '../../services/api';
-import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import profileService from '../../services/profileService';
 import { useAuth } from '../../context/AuthContext';
 
 export default function ProfileEditForm({
@@ -53,16 +52,7 @@ export default function ProfileEditForm({
     fd.append('file', file);
 
     try {
-      const res = await api.post(
-        API_ENDPOINTS.ACCOUNT_UPLOAD_AVATAR,
-        fd,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        }
-      );
-
+      const res = await profileService.uploadAvatar(fd);
       const updatedProfile = {
         ...profile,
         avatarUrl: res.data.avatarUrl
@@ -85,10 +75,7 @@ export default function ProfileEditForm({
     setError('');
 
     try {
-      const res = await api.put(
-        API_ENDPOINTS.ACCOUNT_PROFILE,
-        formData
-      );
+      const res = await profileService.updateProfile(formData);
 
       setProfile(res.data);
       updateUser(res.data);
@@ -115,10 +102,7 @@ export default function ProfileEditForm({
     setPassLoading(true);
 
     try {
-      await api.put(
-        API_ENDPOINTS.ACCOUNT_CHANGE_PASSWORD,
-        passData
-      );
+      await profileService.changePassword(passData);
 
       onSuccess('Đổi mật khẩu thành công!');
       setPassData({

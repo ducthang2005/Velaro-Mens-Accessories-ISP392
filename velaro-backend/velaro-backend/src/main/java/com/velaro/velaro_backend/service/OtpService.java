@@ -12,26 +12,22 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class OtpService {
 
-    private static final long OTP_EXPIRY_MINUTES = 5;
+    private static final long OTP_EXPIRY_MINUTES = 30;
     private static final long RESET_TOKEN_EXPIRY_MINUTES = 10;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final Map<String, OtpEntry> otpStorage = new ConcurrentHashMap<>();
     private final Map<String, ResetTokenEntry> resetTokenStorage = new ConcurrentHashMap<>();
 
-    public enum OtpType {
-        LOGIN, RESET_PASSWORD
-    }
-
     // Tao OTP 6 so, luu tam trong memory voi thoi gian het han
-    public String generateOtp(String email, OtpType type) {
+    public String generateOtp(String email, String type) {
         String otp = String.format("%06d", RANDOM.nextInt(1000000));
         otpStorage.put(buildKey(email, type), new OtpEntry(otp, LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES)));
         return otp;
     }
 
     // Kiem tra OTP, neu dung va con han thi xoa luon (dung 1 lan)
-    public boolean verifyOtp(String email, String otp, OtpType type) {
+    public boolean verifyOtp(String email, String otp, String type) {
         String key = buildKey(email, type);
         OtpEntry entry = otpStorage.get(key);
         if (entry == null || LocalDateTime.now().isAfter(entry.getExpiryTime())) {
@@ -61,7 +57,7 @@ public class OtpService {
         return entry.getEmail();
     }
 
-    private String buildKey(String email, OtpType type) {
+    private String buildKey(String email, String type) {
         return email + ":" + type;
     }
 

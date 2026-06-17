@@ -1,5 +1,5 @@
 // src/services/authService.js
-import api from './api'; 
+import api from './api';
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 
 /**
@@ -24,5 +24,18 @@ export const login = async (email, password) => {
  */
 export const register = async (formData) => {
   const response = await api.post(API_ENDPOINTS.AUTH_REGISTER, formData);
+  return response.data;
+}; export const verifyRegisterOtp = async (email, otp) => {
+  const response = await api.post(API_ENDPOINTS.AUTH_VERIFY_REGISTER_OTP, {
+    email,
+    otp,
+  });
+  return response.data;
+};
+
+export const resendRegisterOtp = async (email) => {
+  const response = await api.post(API_ENDPOINTS.AUTH_RESEND_REGISTER_OTP, {
+    email,
+  });
   return response.data;
 };

@@ -26,7 +26,6 @@ public class AuthService {
     private final OtpService otpService;
     private final EmailService emailService;
 
-    // Buoc 1: check email/password, neu dung thi gui OTP qua email, CHUA tra JWT
     public LoginResponse login(LoginRequest request) {
         Account account = accountRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
@@ -34,6 +33,10 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
             securityLogService.logAction(request.getEmail(), "LOGIN_FAILED", "Sai mật khẩu");
             throw new RuntimeException("Sai mật khẩu");
+        }
+
+        if ("pending".equals(account.getStatus())) {
+            throw new RuntimeException("Tài khoản chưa xác thực email. Vui lòng kiểm tra email để lấy mã OTP.");
         }
 
         if (!"active".equals(account.getStatus())) {
@@ -46,30 +49,26 @@ public class AuthService {
         return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
     }
 
-    // Buoc 2: verify OTP, neu dung thi tra JWT (tuong tu login cu)
-    public LoginResponse verifyLoginOtp(VerifyOtpRequest request) {
-        Account account = accountRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
-
-        if (!otpService.verifyOtp(account.getEmail(), request.getOtp(), OtpService.OtpType.LOGIN)) {
-            securityLogService.logAction(request.getEmail(), "LOGIN_FAILED", "OTP không hợp lệ hoặc đã hết hạn");
-            throw new RuntimeException("OTP không hợp lệ hoặc đã hết hạn");
-        }
-
-        securityLogService.logAction(request.getEmail(), "LOGIN_SUCCESS", "Đăng nhập thành công");
-        String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
-        return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
-    }
-
     public void register(RegisterRequest request) {
-        if (accountRepository.existsByEmail(request.getEmail())) {
+        Account account = accountRepository.findByEmail(request.getEmail()).orElse(null);
+
+        if (account != null && "active".equals(account.getStatus())) {
             throw new RuntimeException("Email đã được sử dụng");
         }
-        if (accountRepository.existsByPhone(request.getPhone())) {
-            throw new RuntimeException("Số điện thoại đã được sử dụng");
+
+        if (account == null) {
+            if (accountRepository.existsByPhone(request.getPhone())) {
+                throw new RuntimeException("Số điện thoại đã được sử dụng");
+            }
+            account = new Account();
+        } else {
+            // tai khoan cu dang pending -> cho phep dang ky lai, chi check sdt trung voi
+            // NGUOI KHAC
+            if (accountRepository.existsByPhoneAndAccountIdNot(request.getPhone(), account.getAccountId())) {
+                throw new RuntimeException("Số điện thoại đã được sử dụng");
+            }
         }
 
-        Account account = new Account();
         account.setFullName(request.getFullName());
         account.setEmail(request.getEmail());
         account.setPhone(request.getPhone());
@@ -77,11 +76,44 @@ public class AuthService {
         account.setGender(request.getGender());
         account.setAddress(request.getAddress());
         account.setPasswordHash(passwordEncoder.encode(request.getPasswordHash()));
-        account.setStatus("active");
+        account.setStatus("pending");
         account.setRole("customer");
 
         accountRepository.save(account);
-        securityLogService.logAction(request.getEmail(), "REGISTER_SUCCESS", "Đăng ký tài khoản khách hàng");
+
+        String otp = otpService.generateOtp(account.getEmail(), "REGISTER");
+        emailService.sendOtpEmail(account.getEmail(), otp, "xac thuc tai khoan");
+
+        securityLogService.logAction(request.getEmail(), "REGISTER_SUCCESS", "Đăng ký thành công, chờ xác thực OTP");
+    }
+
+    public Map<String, String> verifyRegisterOtp(VerifyOtpRequest request) {
+        Account account = accountRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
+
+        if (!otpService.verifyOtp(account.getEmail(), request.getOtp(), "REGISTER")) {
+            throw new RuntimeException("OTP không hợp lệ hoặc đã hết hạn");
+        }
+
+        account.setStatus("active");
+        accountRepository.save(account);
+        securityLogService.logAction(request.getEmail(), "REGISTER_VERIFIED", "Xác thực email đăng ký thành công");
+
+        return Map.of("message", "Xác thực thành công, bạn có thể đăng nhập");
+    }
+
+    public Map<String, String> resendRegisterOtp(String email) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
+
+        if ("active".equals(account.getStatus())) {
+            throw new RuntimeException("Tài khoản đã được xác thực");
+        }
+
+        String otp = otpService.generateOtp(account.getEmail(), "REGISTER");
+        emailService.sendOtpEmail(account.getEmail(), otp, "xac thuc tai khoan");
+
+        return Map.of("message", "Đã gửi lại mã OTP");
     }
 
     // Quen mat khau - buoc 1: gui OTP
@@ -89,7 +121,7 @@ public class AuthService {
         Account account = accountRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
 
-        String otp = otpService.generateOtp(account.getEmail(), OtpService.OtpType.RESET_PASSWORD);
+        String otp = otpService.generateOtp(account.getEmail(), "RESET_PASSWORD");
         emailService.sendOtpEmail(account.getEmail(), otp, "dat lai mat khau");
         securityLogService.logAction(request.getEmail(), "FORGOT_PASSWORD_OTP_SENT", "Đã gửi OTP đặt lại mật khẩu");
 
@@ -101,7 +133,7 @@ public class AuthService {
         Account account = accountRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
 
-        if (!otpService.verifyOtp(account.getEmail(), request.getOtp(), OtpService.OtpType.RESET_PASSWORD)) {
+        if (!otpService.verifyOtp(account.getEmail(), request.getOtp(), "RESET_PASSWORD")) {
             throw new RuntimeException("OTP không hợp lệ hoặc đã hết hạn");
         }
 
@@ -123,4 +155,5 @@ public class AuthService {
         accountRepository.save(account);
         securityLogService.logAction(email, "RESET_PASSWORD_SUCCESS", "Đặt lại mật khẩu thành công");
     }
+
 }

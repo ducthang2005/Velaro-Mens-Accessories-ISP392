@@ -22,20 +22,6 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(
-            @Valid @RequestBody LoginRequest request) {
-
-                System.out.println("LOGIN API HIT: " + request.getEmail());
-
-        return ResponseEntity.ok(authService.login(request));
-    }
-
-    @PostMapping("/verify-login-otp")
-    public ResponseEntity<LoginResponse> verifyLoginOtp(@RequestBody VerifyOtpRequest request) {
-        return ResponseEntity.ok(authService.verifyLoginOtp(request));
-    }
-
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         System.out.println("REGISTER API HIT: " + request.getEmail());
@@ -57,5 +43,15 @@ public class AuthController {
     public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ResponseEntity.ok(Map.of("message", "Đặt lại mật khẩu thành công"));
+    }
+
+    @PostMapping("/verify-register-otp")
+    public ResponseEntity<Map<String, String>> verifyRegisterOtp(@RequestBody VerifyOtpRequest request) {
+        return ResponseEntity.ok(authService.verifyRegisterOtp(request));
+    }
+
+    @PostMapping("/resend-register-otp")
+    public ResponseEntity<Map<String, String>> resendRegisterOtp(@RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(authService.resendRegisterOtp(body.get("email")));
     }
 }

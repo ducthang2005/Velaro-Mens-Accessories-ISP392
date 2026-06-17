@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Integer> {
+    java.util.List<Payment> findByOrderOrderId(Integer orderId);
+
     @Query("SELECT SUM(p.amount) FROM Payment p WHERE p.order.account.accountId = :accountId AND p.paymentStatus = 'success'")
     BigDecimal sumAmountByAccount(@Param("accountId") Integer accountId);
 }

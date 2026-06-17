@@ -1,7 +1,162 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import api from '../../services/api';
+import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+
 const OrderDetail = () => {
+    const { id } = useParams();
+    const [order, setOrder] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        api.get(API_ENDPOINTS.ORDER_DETAIL(id))
+            .then(res => {
+                setOrder(res.data);
+                setLoading(false);
+            })
+            .catch(err => {
+                console.error("Lỗi lấy chi tiết đơn hàng:", err);
+                setLoading(false);
+            });
+    }, [id]);
+
+    if (loading) return <div className="p-8 text-center">Đang tải chi tiết đơn hàng...</div>;
+    if (!order) return <div className="p-8 text-center text-red-500">Không tìm thấy đơn hàng.</div>;
+
     return (
-        <div>
-            <h1>Order Detail Page</h1>
+        <div className="max-w-5xl mx-auto p-6 md:p-10 mt-10 mb-20 bg-white rounded-3xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden">
+            {/* Ambient Background Glow */}
+            <div className="absolute top-0 left-1/4 w-96 h-96 bg-yellow-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-200 pb-8 mb-10 gap-6 relative z-10">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-900 tracking-wide">
+                        ĐƠN HÀNG <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-yellow-600">#{order.orderCode}</span>
+                    </h1>
+                    <p className="text-gray-500 mt-2 text-sm flex items-center gap-3">
+                        <span className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse shadow-[0_0_8px_rgba(234,179,8,0.5)]"></span>
+                        Đã đặt lúc: {new Date(order.createdAt).toLocaleString('vi-VN')}
+                    </p>
+                </div>
+                <Link to="/customer/orders" className="px-6 py-2.5 rounded-full border border-gray-300 text-gray-600 hover:text-gray-900 hover:border-yellow-500 hover:bg-yellow-50 transition-all text-sm font-medium flex items-center gap-2">
+                    &larr; Lịch sử mua hàng
+                </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12 relative z-10">
+                {/* Thông tin giao hàng Card */}
+                <div className="bg-gray-50/50 rounded-2xl p-8 border border-gray-100 relative overflow-hidden shadow-sm group hover:border-yellow-500/30 hover:shadow-md transition-all duration-300">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-gray-200/50 rounded-full blur-3xl transition-all group-hover:bg-gray-200"></div>
+                    
+                    <h2 className="text-sm font-bold text-gray-800 uppercase tracking-widest mb-8 flex items-center gap-3">
+                        <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        Thông tin giao hàng
+                    </h2>
+                    
+                    <div className="grid grid-cols-2 gap-y-8 gap-x-4">
+                        <div>
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Người nhận</p>
+                            <p className="text-gray-900 text-base font-bold">{order.customerName || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Số điện thoại</p>
+                            <p className="text-gray-900 text-base font-bold">{order.customerPhone || 'N/A'}</p>
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Địa chỉ</p>
+                            <p className="text-gray-900 text-base font-bold leading-relaxed">{order.customerAddress || 'N/A'}</p>
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
+                            <div className="inline-block">
+                                <span className={`py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 ${
+                                    order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
+                                    order.orderStatus === 'failed' ? 'bg-red-50 text-red-700 border border-red-200' :
+                                    'bg-yellow-50 text-yellow-700 border border-yellow-200'
+                                }`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${order.orderStatus === 'paid' ? 'bg-green-500' : order.orderStatus === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
+                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' : 
+                                     order.orderStatus === 'failed' ? 'Thất Bại' : 'Chờ Xử Lý'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Thông tin thanh toán Card */}
+                <div className="bg-gray-50/50 rounded-2xl p-8 border border-gray-100 relative overflow-hidden shadow-sm group hover:border-yellow-500/30 hover:shadow-md transition-all duration-300">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-gray-200/50 rounded-full blur-3xl transition-all group-hover:bg-gray-200"></div>
+                    
+                    <h2 className="text-sm font-bold text-gray-800 uppercase tracking-widest mb-8 flex items-center gap-3">
+                        <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                        Thanh toán
+                    </h2>
+
+                    <div className="grid grid-cols-2 gap-y-8 gap-x-4">
+                        <div>
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Phương thức</p>
+                            <p className="text-gray-900 text-base font-bold">{order.paymentMethod || 'Chưa rõ'}</p>
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Mã giao dịch</p>
+                            <p className="text-gray-900 text-base font-bold font-mono">{order.transactionCode || 'N/A'}</p>
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Phí vận chuyển</p>
+                            <p className="text-green-600 text-base font-bold">{(order.shippingFee || 0) === 0 ? 'Miễn phí' : `${(order.shippingFee).toLocaleString('vi-VN')} ₫`}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="mt-8 pt-6 border-t border-gray-200">
+                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Tổng thanh toán</p>
+                        <p className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-yellow-600">
+                            {order.totalAmount.toLocaleString('vi-VN')} ₫
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Chi tiết sản phẩm */}
+            <div className="relative z-10">
+                <h2 className="text-sm font-bold text-gray-800 uppercase tracking-widest mb-6 flex items-center gap-3">
+                    <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                    Sản phẩm đã đặt
+                </h2>
+                <div className="bg-gray-50/50 rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="border-b border-gray-200 text-gray-500 text-[10px] uppercase tracking-widest bg-gray-100/50">
+                                    <th className="py-5 px-6 font-bold">Sản phẩm</th>
+                                    <th className="py-5 px-6 font-bold text-center">Phân loại</th>
+                                    <th className="py-5 px-6 font-bold text-center">Đơn giá</th>
+                                    <th className="py-5 px-6 font-bold text-center">Số lượng</th>
+                                    <th className="py-5 px-6 font-bold text-right">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody className="text-gray-700 text-sm">
+                                {order.items && order.items.map((item, idx) => (
+                                    <tr key={item.orderItemId} className={`hover:bg-gray-100/50 transition-colors ${idx !== order.items.length - 1 ? 'border-b border-gray-100' : ''}`}>
+                                        <td className="py-5 px-6 font-medium text-gray-900 flex items-center gap-4">
+                                            {/* Removed image to keep it clean and avoid broken placeholder, focused on text */}
+                                            <div>
+                                                <p className="text-base font-bold">{item.productName}</p>
+                                                <p className="text-xs text-gray-500 mt-1 block md:hidden">{item.color || '-'} / {item.size || '-'}</p>
+                                            </div>
+                                        </td>
+                                        <td className="py-5 px-6 text-center text-gray-600 hidden md:table-cell">
+                                            {item.color || '-'} {item.size ? `• ${item.size}` : ''}
+                                        </td>
+                                        <td className="py-5 px-6 text-center text-gray-600">{item.unitPrice.toLocaleString('vi-VN')} ₫</td>
+                                        <td className="py-5 px-6 text-center font-bold">{item.quantity}</td>
+                                        <td className="py-5 px-6 text-right font-bold text-yellow-600">{item.subtotal.toLocaleString('vi-VN')} ₫</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     );
 };

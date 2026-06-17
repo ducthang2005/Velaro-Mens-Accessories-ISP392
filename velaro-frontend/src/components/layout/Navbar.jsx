@@ -21,6 +21,10 @@ export default function Navbar() {
                 <nav className="flex items-center gap-10">
                     <a href={ROUTES.HOME} className={navLinkClass}>TRANG CHỦ</a>
                     <a href={ROUTES.PRODUCTS} className={navLinkClass}>SẢN PHẨM</a>
+                    
+                    {user && user.role?.toLowerCase() === "customer" && (
+                        <a href={ROUTES.ORDERS} className={navLinkClass}>ĐƠN HÀNG</a>
+                    )}
 
                     {user ? (
                         <>

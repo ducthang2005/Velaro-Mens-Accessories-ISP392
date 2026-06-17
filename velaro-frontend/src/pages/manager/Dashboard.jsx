@@ -52,6 +52,8 @@ export default function Dashboard() {
                 let productsData = "—";
                 let usersData = "—";
                 let categoryDistribution = [];
+                let ordersData = "—";
+                let revenueDataNum = 0;
 
                 try {
                     const pRes = await api.get(API_ENDPOINTS.PRODUCTS);
@@ -80,9 +82,6 @@ export default function Dashboard() {
                 try {
                     const oRes = await api.get(API_ENDPOINTS.ORDERS);
                     if (oRes?.data && Array.isArray(oRes.data)) {
-                        ordersData = oRes.data.length;
-                        revenueDataNum = oRes.data.reduce((sum, o) => sum + Number(o.totalAmount || o.totalPrice || 0), 0);
-                        
                         // Calculate total revenue by year and month for the chart
                         const currentYear = new Date().getFullYear();
                         const monthlyData = Array.from({length: 12}, (_, i) => ({
@@ -145,7 +144,6 @@ export default function Dashboard() {
         { id: "dashboard", label: "Tổng quan", icon: LayoutDashboard },
         { id: "products", label: "Sản phẩm", icon: Package },
         { id: "categories", label: "Danh mục", icon: FolderTree },
-        { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
         { id: "customers", label: "Khách hàng", icon: Users },
         { id: "reports", label: "Báo cáo", icon: FileText },
         { id: "brands", label: "Thương hiệu", icon: Tags },
@@ -352,11 +350,6 @@ export default function Dashboard() {
                             <CustomerList />
                         </div>
                     </div>
-                    {activeTab === 'orders' && (
-                        <div className="bg-[#0f0f0f] rounded-2xl shadow-xl p-6 border border-gray-800 text-center min-h-[300px] flex items-center justify-center">
-                            <p className="text-gray-500 tracking-wide">Tính năng Đơn hàng đang được phát triển...</p>
-                        </div>
-                    )}
                     {activeTab === 'reports' && (
                         <div className="bg-[#0f0f0f] rounded-2xl shadow-xl p-6 border border-gray-800 text-center min-h-[300px] flex items-center justify-center">
                             <p className="text-gray-500 tracking-wide">Tính năng Báo cáo đang được phát triển...</p>

@@ -6,10 +6,10 @@ import com.velaro.velaro_backend.dto.request.RegisterRequest;
 import com.velaro.velaro_backend.dto.request.ResetPasswordRequest;
 import com.velaro.velaro_backend.dto.request.VerifyOtpRequest;
 import com.velaro.velaro_backend.dto.response.LoginResponse;
-import com.velaro.velaro_backend.entity.Account;
+
 import com.velaro.velaro_backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
@@ -25,9 +25,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        // Gọi phương thức từ service đã được inject vào
-        LoginResponse response = authService.login(request);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(authService.login(request));
     }
 
     @PostMapping("/register")

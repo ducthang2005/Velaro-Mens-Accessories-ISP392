@@ -33,10 +33,12 @@ export const API_ENDPOINTS = {
     CHECKOUT: "/checkout",
 
     // Payment
-    PAYMENT_CREATE: "/payments/create",
-    PAYMENT_VERIFY: "/payments/verify",
+    PAYMENT_CREATE: "/payments/momo/create",
+    PAYMENT_VERIFY: "/payments/momo/verify",
     PAYMENT_SUCCESS: "/payments/success",
     PAYMENT_FAILED: "/payments/failed",
+
+
 
     // Voucher
     VOUCHER_VALIDATE: "/vouchers/validate",

@@ -19,7 +19,7 @@ export default function Register() {
       setStep('verify');
     } catch (error) {
       console.error(error);
-      alert("Đăng ký thất bại. Email hoặc Số điện thoại có thể đã tồn tại.");
+      alert(error.response?.data?.message || "Đăng ký thất bại, vui lòng thử lại.");
     }
   };
 

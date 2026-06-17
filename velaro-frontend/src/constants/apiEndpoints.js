@@ -2,7 +2,8 @@ export const API_ENDPOINTS = {
     // AuthController
     AUTH_LOGIN: "/auth/login",
     AUTH_REGISTER: "/auth/register",
-
+    AUTH_VERIFY_REGISTER_OTP: "/auth/verify-register-otp",
+    AUTH_RESEND_REGISTER_OTP: "/auth/resend-register-otp",
     // AccountController 
     ACCOUNT_PROFILE: "/accounts/profile",
     ACCOUNT_UPLOAD_AVATAR: "/accounts/profile/avatar",

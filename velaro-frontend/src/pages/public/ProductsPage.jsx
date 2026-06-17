@@ -3,6 +3,7 @@ import productService from "../../services/productService";
 
 import ProductControls from "../../components/product/ProductControls";
 import ProductGrid from "../../components/product/ProductGrid";
+import AiAdvisorWidget from "../../components/ai/AiAdvisorWidget";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
@@ -31,12 +32,13 @@ export default function ProductsPage() {
 
     console.log("Thêm vào giỏ:", product.productId);
   };
-
   return (
+
     <div className="bg-surface-variant text-on-surface font-body min-h-screen">
       <ProductControls
         search={search}
         setSearch={setSearch}
+
       />
 
       <main className="max-w-7xl mx-auto px-6 md:px-20 py-20">
@@ -46,6 +48,8 @@ export default function ProductsPage() {
           onAddToCart={handleAddToCart}
         />
       </main>
+      <AiAdvisorWidget />
     </div>
+
   );
 }

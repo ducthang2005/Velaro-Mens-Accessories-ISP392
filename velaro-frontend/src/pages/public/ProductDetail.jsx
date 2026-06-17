@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import api from "../../services/api";
 import cartService from "../../services/cartService";
 import api from "../../services/api";
 const formatVND = (n) =>

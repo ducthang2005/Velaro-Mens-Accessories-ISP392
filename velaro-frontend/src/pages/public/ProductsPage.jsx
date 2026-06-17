@@ -4,6 +4,7 @@ import productService from "../../services/productService";
 import ProductControls from "../../components/product/ProductControls";
 import ProductGrid from "../../components/product/ProductGrid";
 import AiAdvisorWidget from "../../components/ai/AiAdvisorWidget";
+import AiChatBox from "../../components/ai/AiChatBox";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
@@ -48,7 +49,7 @@ export default function ProductsPage() {
           onAddToCart={handleAddToCart}
         />
       </main>
-      <AiAdvisorWidget />
+      <AiChatBox />
     </div>
 
   );

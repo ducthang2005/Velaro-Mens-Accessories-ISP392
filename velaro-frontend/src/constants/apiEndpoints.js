@@ -52,4 +52,8 @@ export const API_ENDPOINTS = {
     // Merged from stash
     USERS: "/users",
     PRODUCT_VARIANTS: "/products/variants",
+
+
+    // AI
+    AI_RECOMMEND: "/api/ai/chat",
 };

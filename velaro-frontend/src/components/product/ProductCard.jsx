@@ -49,7 +49,7 @@ export default function ProductCard({ product, onAddToCart }) {
                 <div className="p-5 flex flex-col flex-1 bg-black rounded-b-xl">
                     {/* Nhóm thương hiệu & tên sản phẩm */}
                     <div className="space-y-1.5">
-                        <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
                             {product.brandName || "THE VAULT"} — {product.categoryName || "WATCHES"}
                         </p>
                         <h4 className="text-[18px] font-semibold font-light text-white/90 leading-tight tracking-wide line-clamp-2 min-h-[2.4em] group-hover:text-[#f1d299] transition-colors duration-300">

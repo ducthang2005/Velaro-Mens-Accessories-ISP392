@@ -34,10 +34,10 @@ export default function FeaturedProduct() {
 
                 <div className="flex justify-between items-end mb-20">
                     <div className="space-y-4">
-                        <p className="text-neutral-500 text-[20px] uppercase tracking-[0.4em]">
+                        <p className="text-4xl font-display uppercase tracking-wider mb-8 leading-tight">
                             Bộ sưu tập
                         </p>
-                        <h3 className="text-4xl font-display uppercase tracking-[0.2em] font-light">
+                        <h3 className="text-3xl font-display tracking-wider mb-8 leading-tight">
                             Sản phẩm tiêu biểu
                         </h3>
                     </div>
@@ -69,13 +69,12 @@ export default function FeaturedProduct() {
                             </div>
 
                             <div className="space-y-2 text-center md:text-left">
+                                <p className="text-secondary font-semibold">
+                                    {product.minPrice?.toLocaleString("vi-VN")}₫
+                                </p>
                                 <h4 className="text-[20px] uppercase tracking-[0.2em] font-medium">
                                     {product.productName}
                                 </h4>
-
-                                <p className="text-[20px] text-neutral-500">
-                                    {Number(product.price).toLocaleString("vi-VN")}₫
-                                </p>
                             </div>
                         </Link>
                     ))}

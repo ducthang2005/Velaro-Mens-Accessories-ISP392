@@ -1,6 +1,8 @@
 package com.velaro.velaro_backend.dto.response;
 
 import lombok.Data;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 @Data
@@ -16,4 +18,6 @@ public class ProductResponse {
     private LocalDateTime updatedAt;
     private String imageUrl; // ảnh thumbnail, dùng cho trang danh sách
     private List<String> images; // tất cả ảnh (thumbnail + gallery), dùng cho trang chi tiết
+
+    private BigDecimal minPrice;
 }

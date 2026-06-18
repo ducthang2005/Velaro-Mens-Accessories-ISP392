@@ -1,4 +1,3 @@
-// components/product/ProductCard.jsx
 import { Link } from "react-router-dom";
 import { useState } from "react";
 
@@ -50,17 +49,17 @@ export default function ProductCard({ product, onAddToCart }) {
                 <div className="p-5 flex flex-col flex-1 bg-black rounded-b-xl">
                     {/* Nhóm thương hiệu & tên sản phẩm */}
                     <div className="space-y-1.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                        <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-white/40">
                             {product.brandName || "THE VAULT"} — {product.categoryName || "WATCHES"}
                         </p>
-                        <h4 className="text-xl font-light text-white/90 leading-tight tracking-wide line-clamp-2 min-h-[2.4em] group-hover:text-[#f1d299] transition-colors duration-300">
+                        <h4 className="text-[18px] font-semibold font-light text-white/90 leading-tight tracking-wide line-clamp-2 min-h-[2.4em] group-hover:text-[#f1d299] transition-colors duration-300">
                             {product.productName}
                         </h4>
                     </div>
 
                     {/* Nhóm giá tiền & Nút Trái tim - Dùng mt-auto kết hợp khoảng cách vừa phải */}
-                    <div className="mt-auto pt-5 border-t border-white/5 flex items-center justify-between">
-                        <p className="text-lg font-bold text-[#f1d299] tracking-wide">
+                    <div className="mt-auto pt-1 border-t border-white/5 flex items-center justify-between">
+                        <p className="text-[17px] font-bold text-white/90 tracking-wide">
                             {product.minPrice?.toLocaleString("vi-VN")}₫
                         </p>
 
@@ -82,14 +81,6 @@ export default function ProductCard({ product, onAddToCart }) {
                     </div>
                 </div>
             </Link>
-
-            {/* Nút Thêm vào giỏ hàng */}
-            <button
-                onClick={handleAddToCart}
-                className="absolute top-[45%] left-1/2 -translate-x-1/2 bg-white text-black text-[10px] font-bold uppercase tracking-[0.2em] px-5 py-3 rounded-none shadow-2xl opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100 group-hover:pointer-events-auto transition-all duration-300 hover:bg-[#f1d299] hover:text-black"
-            >
-                Thêm vào giỏ
-            </button>
         </div>
     );
 }

@@ -1,6 +1,3 @@
-//components/product/ProductControls.jsx
-// components/product/ProductControls.jsx
-
 export default function ProductControls({
     search,
     setSearch,

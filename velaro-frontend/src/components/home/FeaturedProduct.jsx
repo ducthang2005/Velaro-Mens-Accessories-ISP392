@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import productService from "../../services/productService";
 import { Link } from "react-router-dom";
+import { PATHS } from "../../constants/paths";
 
 export default function FeaturedProduct() {
     const [products, setProducts] = useState([]);
@@ -47,7 +48,7 @@ export default function FeaturedProduct() {
                     {products.slice(0, 4).map((product) => (
                         <Link
                             key={product.productId}
-                            to={`/products/${product.productId}`}
+                            to={PATHS.productDetail(product.productId)}
                             className="group cursor-pointer"
                         >
                             <div className="relative aspect-[3/4] overflow-hidden bg-neutral-200 mb-8 shadow-sm">

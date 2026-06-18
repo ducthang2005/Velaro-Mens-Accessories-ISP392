@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import productService from "../../services/productService";
-
 import ProductControls from "../../components/product/ProductControls";
 import ProductGrid from "../../components/product/ProductGrid";
 import AiAdvisorWidget from "../../components/ai/AiAdvisorWidget";

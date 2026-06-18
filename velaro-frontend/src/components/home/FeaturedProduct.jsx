@@ -59,20 +59,13 @@ export default function FeaturedProduct() {
 
                                 {/* Overlay */}
                                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-500" />
-
-                                {/* Text hiện khi hover */}
-                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
-                                    <span className="px-4 py-2 border border-white text-white uppercase tracking-widest text-sm">
-                                        Xem chi tiết
-                                    </span>
-                                </div>
                             </div>
 
                             <div className="space-y-2 text-center md:text-left">
-                                <p className="text-secondary font-semibold">
+                                <p className="text-[17px] font-bold text-white/90 tracking-wide">
                                     {product.minPrice?.toLocaleString("vi-VN")}₫
                                 </p>
-                                <h4 className="text-[20px] uppercase tracking-[0.2em] font-medium">
+                                <h4 className="text-[18px] font-semibold font-light text-white/90 leading-tight tracking-wide line-clamp-2 min-h-[2.4em] group-hover:text-[#f1d299] transition-colors duration-300">
                                     {product.productName}
                                 </h4>
                             </div>

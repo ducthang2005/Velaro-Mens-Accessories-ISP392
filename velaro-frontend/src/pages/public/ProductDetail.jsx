@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import api from "../../services/api";
 import cartService from "../../services/cartService";
-import api from "../../services/api";
+import productService from "../../services/productService";
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
@@ -21,8 +20,8 @@ export default function ProductDetail() {
     useEffect(() => {
         setLoading(true);
         Promise.all([
-            api.get(`/products/${id}`),
-            api.get(`/products/${id}/variants`),
+            productService.getById(id),
+            productService.getVariants(id),
         ])
             .then(([productRes, variantsRes]) => {
                 const p = productRes.data;

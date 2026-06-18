@@ -168,6 +168,12 @@ public class ProductServiceImpl implements ProductService {
                         .map(ProductImage::getImageUrl)
                         .collect(Collectors.toList()));
 
+        var variants = variantRepository.findByProductProductId(p.getProductId());
+        res.setMinPrice(
+                variants.stream()
+                        .map(ProductVariant::getPrice)
+                        .min(java.math.BigDecimal::compareTo)
+                        .orElse(java.math.BigDecimal.ZERO));
         return res;
     }
 

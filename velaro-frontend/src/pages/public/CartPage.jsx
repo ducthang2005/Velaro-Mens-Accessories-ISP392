@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import cartService from "../../services/cartService";
+import { ROUTES } from '../../constants/routes';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -48,7 +49,7 @@ export default function CartPage() {
                 {items.length === 0 ? (
                     <div className="text-center py-20 opacity-40 uppercase tracking-widest text-sm">
                         Giỏ hàng trống.{" "}
-                        <Link to="/products" className="underline">Tiếp tục mua sắm</Link>
+                        <Link to={ROUTES.PRODUCTS} className="underline">Tiếp tục mua sắm</Link>
                     </div>
                 ) : (
                     <>
@@ -108,7 +109,7 @@ export default function CartPage() {
                                     <span>{formatVND(cart.totalAmount)}</span>
                                 </div>
                                 <Link
-                                    to="/customer/checkout"
+                                    to={ROUTES.CHECKOUT}
                                     className="block w-full text-center bg-gray-900 text-white font-bold uppercase tracking-widest py-4 hover:opacity-90 transition"
                                 >
                                     Tiến hành đặt hàng

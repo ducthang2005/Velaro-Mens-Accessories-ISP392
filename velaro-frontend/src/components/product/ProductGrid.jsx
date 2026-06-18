@@ -1,8 +1,3 @@
-// components/product/ProductGrid.jsx
-// List UI
-
-// components/product/ProductGrid.jsx
-
 import ProductCard from "./ProductCard";
 
 export default function ProductGrid({

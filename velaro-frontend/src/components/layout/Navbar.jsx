@@ -5,7 +5,7 @@ export default function Navbar() {
     const { user, logout } = useAuth();
 
     // Helper cho các link nav để tạo hiệu ứng đồng nhất
-    const navLinkClass = "relative uppercase tracking-[0.3em] text-sm text-gray-300 hover:text-white transition-colors duration-300 after:content-[''] after:absolute after:left-0 after:-bottom-2 after:w-0 after:h-[1px] after:bg-white after:transition-all after:duration-300 hover:after:w-full";
+    const navLinkClass = "relative uppercase tracking-[0.3em] text-sm text-gray-300 font-semibold hover:text-[#f1d299] transition-colors duration-300 after:content-[''] after:absolute after:left-0 after:-bottom-2 after:w-0 after:h-[1px] after:bg-white after:transition-all after:duration-300 hover:after:w-full";
 
     return (
         <header className="fixed top-0 left-0 w-full z-50 transition-all duration-500 bg-black/50 backdrop-blur-md border-b border-white/5">
@@ -34,15 +34,11 @@ export default function Navbar() {
                                 </a>
                             )}
 
-                            <a href={ROUTES.CART} className="hover:text-white text-gray-300 transition-colors" title="Giỏ hàng">
+                            <a href={ROUTES.CART} className="text-white/60 hover:text-[#f1d299] transition-colors duration-300" title="Giỏ hàng">
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                             </a>
-
-                            <span className="text-[12px] tracking-[0.2em] font-body italic text-outline font-medium text-white">
-                                Xin chào, {user.fullName || user.email?.split("@")[0]}
-                            </span>
 
                             {["admin", "manager", "staff"].includes(user.role?.toLowerCase()) && (
                                 <button onClick={logout} className="text-[10px] uppercase tracking-[0.2em] text-red-400 hover:text-white transition-colors">

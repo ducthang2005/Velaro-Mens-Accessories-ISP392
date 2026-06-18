@@ -1,5 +1,6 @@
 import { ROUTES } from "../../constants/routes";
 import { useAuth } from "../../context/AuthContext";
+import NotificationBell from "../../components/Notification/NotificationBell";
 
 export default function Navbar() {
     const { user, logout } = useAuth();
@@ -21,7 +22,7 @@ export default function Navbar() {
                 <nav className="flex items-center gap-10">
                     <a href={ROUTES.HOME} className={navLinkClass}>TRANG CHỦ</a>
                     <a href={ROUTES.PRODUCTS} className={navLinkClass}>SẢN PHẨM</a>
-                    
+
                     {user && user.role?.toLowerCase() === "customer" && (
                         <a href={ROUTES.ORDERS} className={navLinkClass}>ĐƠN HÀNG</a>
                     )}
@@ -39,7 +40,7 @@ export default function Navbar() {
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                             </a>
-
+                            <NotificationBell />
                             {["admin", "manager", "staff"].includes(user.role?.toLowerCase()) && (
                                 <button onClick={logout} className="text-[10px] uppercase tracking-[0.2em] text-red-400 hover:text-white transition-colors">
                                     Logout

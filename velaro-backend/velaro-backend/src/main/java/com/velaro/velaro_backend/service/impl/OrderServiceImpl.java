@@ -1,10 +1,12 @@
 package com.velaro.velaro_backend.service.impl;
 
+import com.velaro.velaro_backend.constant.NotificationType;
 import com.velaro.velaro_backend.dto.response.OrderResponse;
 import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import com.velaro.velaro_backend.dto.response.OrderItemDto;
 import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
+import com.velaro.velaro_backend.service.NotificationService;
 import com.velaro.velaro_backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentMethodRepository paymentMethodRepository;
+    private final NotificationService notificationService; // <-- field mới, Lombok tự thêm vào constructor
 
     @Override
     @Transactional
@@ -49,7 +52,7 @@ public class OrderServiceImpl implements OrderService {
         order.setOrderStatus("pending");
         order.setShippingFee(BigDecimal.ZERO);
         order.setCreatedAt(LocalDateTime.now());
-        
+
         Order savedOrder = orderRepository.save(order);
 
         for (CartItem item : cartItems) {
@@ -62,6 +65,14 @@ public class OrderServiceImpl implements OrderService {
         }
 
         cartItemRepository.deleteAll(cartItems);
+
+        // === THÔNG BÁO: đặt hàng thành công ===
+        notificationService.createNotification(
+                account.getAccountId(),
+                "Đặt hàng thành công",
+                "Đơn hàng " + savedOrder.getOrderCode() + " của bạn đã được tạo thành công và đang chờ xác nhận.",
+                NotificationType.ORDER_SUCCESS
+        );
 
         return savedOrder;
     }
@@ -89,10 +100,19 @@ public class OrderServiceImpl implements OrderService {
         payment.setPaymentStatus(resultCode == 0 ? "completed" : "failed");
         payment.setPaidAt(LocalDateTime.now());
         paymentRepository.save(payment);
+
+        // === THÔNG BÁO: kết quả thanh toán MoMo ===
+        notificationService.createNotification(
+                order.getAccount().getAccountId(),
+                resultCode == 0 ? "Thanh toán thành công" : "Thanh toán thất bại",
+                resultCode == 0
+                        ? "Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua MoMo."
+                        : "Thanh toán cho đơn hàng " + order.getOrderCode() + " không thành công. Vui lòng thử lại.",
+                resultCode == 0 ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED
+        );
     }
 
     private PaymentMethod getOrCreateMomoMethod() {
-        // Find existing MoMo method or create a new one
         List<PaymentMethod> methods = paymentMethodRepository.findAll();
         for (PaymentMethod m : methods) {
             if ("MoMo".equalsIgnoreCase(m.getMethodName())) {
@@ -139,7 +159,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
 
-        if (!order.getAccount().getAccountId().equals(account.getAccountId()) && 
+        if (!order.getAccount().getAccountId().equals(account.getAccountId()) &&
             !account.getRole().equalsIgnoreCase("MANAGER")) {
             throw new RuntimeException("No permission to view this order");
         }
@@ -153,8 +173,7 @@ public class OrderServiceImpl implements OrderService {
         res.setOrderStatus(order.getOrderStatus());
         res.setShippingFee(order.getShippingFee());
         res.setCreatedAt(order.getCreatedAt());
-        
-        // Map customer info
+
         res.setCustomerName(account.getFullName());
         res.setCustomerPhone(account.getPhone());
         res.setCustomerAddress(account.getAddress());
@@ -176,8 +195,6 @@ public class OrderServiceImpl implements OrderService {
             dto.setOrderItemId(i.getOrderItemId());
             dto.setProductId(i.getVariant().getProduct().getProductId());
             dto.setProductName(i.getVariant().getProduct().getProductName());
-            // Since we don't inject ImageRepo here easily, we'll skip image url for simplicity or leave it null,
-            // normally you'd map it like CartServiceImpl.
             dto.setColor(i.getVariant().getColor());
             dto.setSize(i.getVariant().getSize());
             dto.setQuantity(i.getQuantity());

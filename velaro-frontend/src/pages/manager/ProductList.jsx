@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import productService from "../../services/productService";
 import categoryService from "../../services/categoryService";
 import brandService from "../../services/brandService";
+import api from "../../services/api";
 
 export default function ProductList() {
   const [products, setProducts] = useState([]);

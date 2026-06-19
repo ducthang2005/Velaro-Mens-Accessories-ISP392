@@ -30,6 +30,7 @@ export const ROUTES = {
     MANAGER_BRANDS: "/manager/brands",
     MANAGER_CUSTOMERS: "/manager/customers",
     MANAGER_CATEGORIES: "/manager/categories",
+    MANAGER_ORDERS: "/manager/orders",
 
     // Staff
     STAFF_DASHBOARD: "/staff/dashboard",

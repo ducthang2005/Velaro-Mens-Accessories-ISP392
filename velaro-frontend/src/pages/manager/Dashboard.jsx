@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import userService from "../../services/userService";
 import orderService from "../../services/orderService";
+import productService from "../../services/productService";
 import {
     LayoutDashboard, Package, FolderTree,
     ShoppingCart, Users, FileText, Tags,
@@ -15,6 +16,7 @@ import ProductList from './ProductList';
 import CategoryList from './CategoryList';
 import CustomerList from './CustomerList';
 import BrandListPage from './BrandListPage';
+import OrderList from './OrderList';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -42,6 +44,7 @@ export default function Dashboard() {
         categoryData: [],
     });
     const [loading, setLoading] = useState(true);
+    const [revenueData, setRevenueData] = useState([]);
 
     useEffect(() => {
         if (activeTab !== "dashboard") return;
@@ -52,6 +55,10 @@ export default function Dashboard() {
                 let productsData = "—";
                 let usersData = "—";
                 let categoryDistribution = [];
+                let ordersData = 0;
+                let revenueDataNum = 0;
+                let pendingData = 0;
+                let revenueDataArr = [];
 
                 try {
                     const products = await productService.getAll();
@@ -87,45 +94,55 @@ export default function Dashboard() {
                 }
 
                 try {
-                    const orders = await orderService.getAll();
+                    const orders = await orderService.getAllManager();
 
                     if (Array.isArray(orders)) {
-                        ordersData = orders.length;
+                        ordersData = orders.filter(o => o.orderStatus !== 'cancelled').length;
                         revenueDataNum = orders.reduce(
-                            (sum, order) =>
-                                sum + Number(order.totalAmount || order.totalPrice || 0),
+                            (sum, order) => {
+                                const isValid = ['paid', 'completed', 'delivered'].includes(order.orderStatus);
+                                return isValid ? sum + Number(order.totalAmount || 0) : sum;
+                            },
                             0
                         );
+                        
+                        pendingData = orders.filter(o => o.orderStatus === 'pending').length;
 
                         // Calculate total revenue by year and month for the chart
                         const currentYear = new Date().getFullYear();
 
                         const monthlyData = Array.from({ length: 12 }, (_, i) => ({
                             name: `T${i + 1}`,
-                            current: 0,
+                            revenue: 0, // renamed current to revenue for Recharts
                             previous: 0,
                         }));
 
                         orders.forEach((order) => {
                             if (!order.createdAt) return;
 
-                            const d = new Date(order.createdAt);
+                            let d;
+                            if (Array.isArray(order.createdAt)) {
+                                const [year, month, day, hour, minute, second] = order.createdAt;
+                                d = new Date(year, month - 1, day, hour || 0, minute || 0, second || 0);
+                            } else {
+                                d = new Date(order.createdAt);
+                            }
                             const year = d.getFullYear();
                             const monthIndex = d.getMonth(); // 0-11
                             const amount = Number(
                                 order.totalAmount || order.totalPrice || 0
                             );
 
-                            if (year === currentYear) {
-                                monthlyData[monthIndex].current += amount;
-                            } else if (year === currentYear - 1) {
-                                monthlyData[monthIndex].previous += amount;
+                            if (order.orderStatus === 'paid' || order.orderStatus === 'completed' || order.orderStatus === 'delivered') {
+                                if (year === currentYear) {
+                                    monthlyData[monthIndex].revenue += amount;
+                                } else if (year === currentYear - 1) {
+                                    monthlyData[monthIndex].previous += amount;
+                                }
                             }
                         });
 
-                        if (isMounted) {
-                            setRevenueData(monthlyData);
-                        }
+                        revenueDataArr = monthlyData;
                     }
                 } catch (error) {
                     console.error("Failed to fetch orders", error);
@@ -141,13 +158,17 @@ export default function Dashboard() {
                 }
 
                 if (isMounted) {
-                    setStats(prev => ({
-                        ...prev,
+                    setStats({
                         totalProducts: productsData,
                         totalUsers: usersData,
+                        totalRevenue: revenueDataNum,
+                        totalOrders: ordersData,
+                        pendingOrders: pendingData,
+                        lowStock: 0,
                         totalCategories: categoryDistribution.length || "—",
                         categoryData: categoryDistribution,
-                    }));
+                    });
+                    setRevenueData(revenueDataArr);
                 }
             } finally {
                 if (isMounted) {
@@ -165,7 +186,6 @@ export default function Dashboard() {
         { id: "categories", label: "Danh mục", icon: FolderTree },
         { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
         { id: "customers", label: "Khách hàng", icon: Users },
-        { id: "reports", label: "Báo cáo", icon: FileText },
         { id: "brands", label: "Thương hiệu", icon: Tags },
     ];
 
@@ -276,7 +296,7 @@ export default function Dashboard() {
                                     </h3>
                                     <div className="h-64 w-full">
                                         <ResponsiveContainer width="100%" height="100%">
-                                            <AreaChart data={mockRevenueData}>
+                                            <AreaChart data={revenueData && revenueData.length > 0 ? revenueData : mockRevenueData}>
                                                 <defs>
                                                     <linearGradient id="colorRevenueLuxury" x1="0" y1="0" x2="0" y2="1">
                                                         <stop offset="5%" stopColor="#ffffff" stopOpacity={0.2} />
@@ -369,16 +389,11 @@ export default function Dashboard() {
                             <CustomerList />
                         </div>
                     </div>
-                    {activeTab === 'orders' && (
-                        <div className="bg-[#0f0f0f] rounded-2xl shadow-xl p-6 border border-gray-800 text-center min-h-[300px] flex items-center justify-center">
-                            <p className="text-gray-500 tracking-wide">Tính năng Đơn hàng đang được phát triển...</p>
+                    <div className={activeTab === 'orders' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <OrderList />
                         </div>
-                    )}
-                    {activeTab === 'reports' && (
-                        <div className="bg-[#0f0f0f] rounded-2xl shadow-xl p-6 border border-gray-800 text-center min-h-[300px] flex items-center justify-center">
-                            <p className="text-gray-500 tracking-wide">Tính năng Báo cáo đang được phát triển...</p>
-                        </div>
-                    )}
+                    </div>
                 </div>
             </div>
         </div>

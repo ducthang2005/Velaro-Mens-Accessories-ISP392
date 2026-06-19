@@ -201,6 +201,35 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public List<OrderResponse> getAllOrders() {
+        List<Order> orders = orderRepository.findAllByOrderByCreatedAtDesc();
+
+        return orders.stream().map(order -> {
+            OrderResponse res = new OrderResponse();
+            res.setOrderId(order.getOrderId());
+            res.setOrderCode(order.getOrderCode());
+            res.setOrderStatus(order.getOrderStatus());
+            res.setCreatedAt(order.getCreatedAt());
+
+            List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
+            BigDecimal subtotal = items.stream()
+                    .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            
+            BigDecimal discount = BigDecimal.ZERO;
+            if (order.getVoucher() != null) {
+                discount = calculateDiscountAmount(order.getVoucher(), subtotal);
+            }
+            
+            BigDecimal totalAmount = subtotal.subtract(discount)
+                    .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
+            
+            res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
+
+            return res;
+        }).collect(Collectors.toList());
+    }
+    @Override
     public OrderDetailResponse getOrderDetail(String email, int orderId) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));

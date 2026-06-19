@@ -37,6 +37,7 @@ import ProtectedRoute from '../guards/ProtectedRoute'
 import ProductList from '../pages/manager/ProductList'
 import BrandListPage from '../pages/manager/BrandListPage'
 import CustomerList from '../pages/manager/CustomerList'
+import OrderList from '../pages/manager/OrderList'
 
 // ADMIN PAGES
 import InternalAccounts from '../pages/admin/InternalAccounts'
@@ -80,6 +81,7 @@ export default function AppRoutes() {
       <Route path={ROUTES.MANAGER_PRODUCTS} element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ProductList /></MainLayout></ProtectedRoute>}/>
       <Route path={ROUTES.MANAGER_BRANDS}element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><BrandListPage /></MainLayout></ProtectedRoute>}/>
       <Route path={ROUTES.MANAGER_CUSTOMERS}element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><CustomerList /></MainLayout></ProtectedRoute>}/>
+      <Route path={ROUTES.MANAGER_ORDERS} element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><OrderList /></MainLayout></ProtectedRoute>}/>
 
       {/*STAFF*/}
       <Route path={ROUTES.STAFF_DASHBOARD} element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}/>

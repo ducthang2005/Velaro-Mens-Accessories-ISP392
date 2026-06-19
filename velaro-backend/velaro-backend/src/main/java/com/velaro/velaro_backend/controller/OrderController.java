@@ -22,6 +22,11 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getUserOrders(authentication.getName()));
     }
 
+    @GetMapping("/manager/all")
+    public ResponseEntity<List<OrderResponse>> getAllOrders() {
+        return ResponseEntity.ok(orderService.getAllOrders());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<OrderDetailResponse> getOrderDetail(Authentication authentication, @PathVariable int id) {
         return ResponseEntity.ok(orderService.getOrderDetail(authentication.getName(), id));

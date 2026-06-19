@@ -7,6 +7,11 @@ const orderService = {
         return data;
     },
 
+    getAllManager: async () => {
+        const { data } = await api.get(API_ENDPOINTS.MANAGER_ORDERS);
+        return data;
+    },
+
     getById: async (id) => {
         const { data } = await api.get(API_ENDPOINTS.ORDER_DETAIL(id));
         return data;

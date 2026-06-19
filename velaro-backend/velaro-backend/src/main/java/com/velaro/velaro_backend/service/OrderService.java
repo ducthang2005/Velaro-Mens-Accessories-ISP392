@@ -10,5 +10,6 @@ public interface OrderService {
     Order createOrderFromCart(String email, String voucherCode);
     void processMomoIpn(String orderCode, int resultCode, BigDecimal amount, String transId);
     List<OrderResponse> getUserOrders(String email);
+    List<OrderResponse> getAllOrders();
     OrderDetailResponse getOrderDetail(String email, int orderId);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../../services/api";
+import categoryService from "../../services/categoryService";
 
 export default function CategoryList() {
   const [categories, setCategories] = useState([]);
@@ -14,12 +14,17 @@ export default function CategoryList() {
     fetchCategories();
   }, []);
 
-  const fetchCategories = () => {
-    setLoading(true);
-    api.get("/categories")
-      .then(res => setCategories(res.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const fetchCategories = async () => {
+    try {
+      setLoading(true);
+
+      const categories = await categoryService.getAll();
+      setCategories(categories);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const openCreate = () => {
@@ -44,9 +49,9 @@ export default function CategoryList() {
     setSubmitting(true);
     try {
       if (editItem) {
-        await api.put(`/categories/${editItem.categoryId}`, form);
+        await categoryService.update(editItem.categoryId, form);
       } else {
-        await api.post("/categories", form);
+        await categoryService.create(form);
       }
       setShowModal(false);
       fetchCategories();
@@ -60,7 +65,7 @@ export default function CategoryList() {
   const handleDelete = async (id) => {
     if (!window.confirm("Xác nhận xóa danh mục này?")) return;
     try {
-      await api.delete(`/categories/${id}`);
+      await categoryService.delete(id);
       fetchCategories();
     } catch {
       alert("Xóa thất bại!");
@@ -92,37 +97,37 @@ export default function CategoryList() {
             </tr>
           </thead>
           <tbody>
-          {categories.length === 0 ? (
-            <tr>
-              <td colSpan={4} className="text-center py-4 text-gray-400">
-                Chưa có danh mục nào
-              </td>
-            </tr>
-          ) : (
-            categories.map(c => (
-              <tr key={c.categoryId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
-                <td className="px-4 py-3">{c.categoryId}</td>
-                <td className="px-4 py-3 font-medium text-white">{c.categoryName}</td>
-                <td className="px-4 py-3 text-gray-400">{c.description}</td>
-                <td className="px-4 py-3 text-center">
-                  <button
-                    onClick={() => openEdit(c)}
-                    className="text-blue-400 hover:text-blue-300 font-medium transition-colors mr-3"
-                  >
-                    Sửa
-                  </button>
-                  <button
-                    onClick={() => handleDelete(c.categoryId)}
-                    className="text-red-500 hover:text-red-400 font-medium transition-colors"
-                  >
-                    Xóa
-                  </button>
+            {categories.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="text-center py-4 text-gray-400">
+                  Chưa có danh mục nào
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              categories.map(c => (
+                <tr key={c.categoryId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
+                  <td className="px-4 py-3">{c.categoryId}</td>
+                  <td className="px-4 py-3 font-medium text-white">{c.categoryName}</td>
+                  <td className="px-4 py-3 text-gray-400">{c.description}</td>
+                  <td className="px-4 py-3 text-center">
+                    <button
+                      onClick={() => openEdit(c)}
+                      className="text-blue-400 hover:text-blue-300 font-medium transition-colors mr-3"
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      onClick={() => handleDelete(c.categoryId)}
+                      className="text-red-500 hover:text-red-400 font-medium transition-colors"
+                    >
+                      Xóa
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* MODAL */}

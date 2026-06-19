@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import productService from "../../services/productService";
-import api from "../../services/api";
+import categoryService from "../../services/categoryService";
+import brandService from "../../services/brandService";
 
 export default function ProductList() {
   const [products, setProducts] = useState([]);
@@ -77,15 +78,27 @@ export default function ProductList() {
   };
 
   useEffect(() => {
-    productService.getAll()
-      .then(res => setProducts(res.data))
-      .catch(() => setError("Không thể tải danh sách sản phẩm"))
-      .finally(() => setLoading(false));
+    const fetchData = async () => {
+      try {
+        const [products, categories, brands] = await Promise.all([
+          productService.getAll(),
+          categoryService.getAll(),
+          brandService.getAll(),
+        ]);
 
-    api.get("/categories").then(res => setCategories(res.data)).catch(() => { });
-    api.get("/brands").then(res => setBrands(res.data)).catch(() => { });
+        setProducts(products);
+        setCategories(categories);
+        setBrands(brands);
+      } catch (error) {
+        setError("Không thể tải dữ liệu");
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
   }, []);
-
   const resetModal = () => {
     setShowModal(false);
     setEditingId(null);
@@ -124,17 +137,17 @@ export default function ProductList() {
 
     // Load ảnh hiện tại
     try {
-      const res = await api.get(`/products/${product.productId}/images/detail`);
-      setExistingImages(res.data);
+      const images = await productService.getImages(product.productId);
+      setExistingImages(images);
     } catch {
       setExistingImages([]);
     }
 
     // Load biến thể hiện tại
     try {
-      const vRes = await api.get(`/products/${product.productId}/variants`);
-      if (vRes.data && vRes.data.length > 0) {
-        setVariants(vRes.data);
+      const variants = await productService.getVariants(product.productId);
+      if (variants && variants.length > 0) {
+        setVariants(variants);
       } else {
         setVariants([{ sku: "", size: "", color: "", price: "", status: "active" }]);
       }
@@ -147,11 +160,16 @@ export default function ProductList() {
 
   const handleDelete = async (id) => {
     if (!window.confirm("Bạn có chắc muốn xóa sản phẩm này?")) return;
+
     try {
-      await api.delete(`/products/${id}`);
-      setProducts(prev => prev.filter(p => p.productId !== id));
+      await productService.delete(id);
+      setProducts((prev) =>
+        prev.filter((p) => p.productId !== id)
+      );
     } catch {
-      alert("Xóa sản phẩm thất bại. Sản phẩm có thể đang có ảnh/biến thể liên kết.");
+      alert(
+        "Xóa sản phẩm thất bại. Sản phẩm có thể đang có ảnh/biến thể liên kết."
+      );
     }
   };
 
@@ -171,10 +189,10 @@ export default function ProductList() {
 
       let currentProductId = editingId;
       if (editingId) {
-        await api.put(`/products/${editingId}`, payload);
+        await productService.update(editingId, payload);
       } else {
-        const res = await productService.create(payload);
-        currentProductId = res.data.productId;
+        const result = await productService.create(payload);
+        currentProductId = result.productId;
       }
 
       for (const v of variants) {
@@ -208,9 +226,8 @@ export default function ProductList() {
         const fd = new FormData();
         fd.append("file", thumbnail);
         fd.append("isThumbnail", "true");
-        await api.post(`/products/${currentProductId}/images`, fd, {
-          headers: { "Content-Type": "multipart/form-data" }
-        });
+
+        await productService.uploadImage(currentProductId, fd);
       }
 
       // Upload ảnh phụ mới
@@ -218,13 +235,12 @@ export default function ProductList() {
         const fd = new FormData();
         fd.append("file", file);
         fd.append("isThumbnail", "false");
-        await api.post(`/products/${currentProductId}/images`, fd, {
-          headers: { "Content-Type": "multipart/form-data" }
-        });
+
+        await productService.uploadImage(currentProductId, fd);
       }
 
       const freshProducts = await productService.getAll();
-      setProducts(freshProducts.data);
+      setProducts(freshProducts);
 
       resetModal();
     } catch (err) {

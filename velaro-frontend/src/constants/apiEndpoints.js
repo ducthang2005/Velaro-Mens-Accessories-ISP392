@@ -8,11 +8,13 @@ export const API_ENDPOINTS = {
     ACCOUNT_PROFILE: "/accounts/profile",
     ACCOUNT_UPLOAD_AVATAR: "/accounts/profile/avatar",
     ACCOUNT_CHANGE_PASSWORD: "/accounts/profile/password",
+    USERS: "/users",
 
     // ProductController
     PRODUCTS: "/products",
     PRODUCT_DETAIL: (id) => `/products/${id}`,
-    PRODUCT_VARIANT_DETAIL: (variantId) => `/products/variants/${variantId}`,
+    PRODUCT_IMAGES: (productId) => `/products/${productId}/images/detail`,
+    PRODUCT_UPLOAD_IMAGE: (productId) => `/products/${productId}/images`,
 
     PRODUCT_VARIANTS: (productId) => `/products/${productId}/variants`,
     PRODUCT_VARIANT: "/products/variants",
@@ -26,14 +28,20 @@ export const API_ENDPOINTS = {
     CART_REMOVE: "/cart/remove",
     CART_CLEAR: "/cart/clear",
 
+    // CategoryController
+    CATEGORIES: "/categories",
+    CATEGORY_DETAIL: (id) => `/categories/${id}`,
+
+    // BrandController
+    BRANDS: "/brands",
+    BRAND_DETAIL: (id) => `/brands/${id}`,
+    BRAND_UPLOAD_LOGO: "/brands/upload-logo",
+
     // Orders
     ORDERS: "/orders",
     ORDER_DETAIL: (id) => `/orders/${id}`,
     ORDER_CREATE: "/orders/create",
     ORDER_CANCEL: (id) => `/orders/${id}/cancel`,
-
-    //Brand
-    BRANDS: "/brands",
 
     // Checkout
     CHECKOUT: "/checkout",
@@ -45,8 +53,6 @@ export const API_ENDPOINTS = {
     PAYMENT_SUCCESS: "/payments/success",
     PAYMENT_FAILED: "/payments/failed",
 
-
-
     // Voucher
     VOUCHER_VALIDATE: "/vouchers/validate",
 
@@ -55,9 +61,10 @@ export const API_ENDPOINTS = {
     ADMIN_ACCOUNTS: "/admin/accounts",
     ADMIN_ORDERS: "/admin/orders",
     ADMIN_PRODUCTS: "/admin/products",
-    // Merged from stash
-    USERS: "/users",
-
+    ADMIN_SECURITY_LOGS: "/admin/security-logs",
+    ADMIN_BACKUPS: "/admin/backups",
+    ADMIN_RESTORE_BACKUP: (fileName) => `/admin/backups/restore/${fileName}`,
+    ADMIN_DELETE_BACKUP: (fileName) => `/admin/backups/${fileName}`,
 
     // AI
     AI_RECOMMEND: "/ai/chat",

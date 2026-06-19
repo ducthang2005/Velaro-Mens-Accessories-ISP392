@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import BrandTable from '../../components/manager/BrandTable';
 import BrandModal from '../../components/manager/BrandModal';
-import { brandService } from '../../services/brandService';
+import brandService from "../../services/brandService";
 
 export default function BrandListPage() {
     const [brands, setBrands] = useState([]);
@@ -17,8 +17,9 @@ export default function BrandListPage() {
     const fetchBrands = async () => {
         try {
             setLoading(true);
-            const response = await brandService.getAllBrands();
-            setBrands(response.data);
+
+            const brands = await brandService.getAll();
+            setBrands(brands);
         } catch (error) {
             alert("Không thể tải danh sách thương hiệu");
         } finally {
@@ -34,8 +35,9 @@ export default function BrandListPage() {
             if (logoFile) {
                 const formData = new FormData();
                 formData.append("file", logoFile);
-                const uploadRes = await brandService.uploadLogo(formData);
-                finalLogoUrl = uploadRes.data.url;
+
+                const uploadResult = await brandService.uploadLogo(formData);
+                finalLogoUrl = uploadResult.url;
             }
 
             const payload = {
@@ -45,11 +47,19 @@ export default function BrandListPage() {
             };
 
             if (editingBrand) {
-                const response = await brandService.updateBrand(editingBrand.brandId, payload);
-                setBrands(brands.map(b => b.brandId === editingBrand.brandId ? response.data : b));
+                const updatedBrand = await brandService.update(
+                    editingBrand.brandId,
+                    payload
+                );
+
+                setBrands(
+                    brands.map((b) =>
+                        b.brandId === editingBrand.brandId ? updatedBrand : b
+                    )
+                );
             } else {
-                const response = await brandService.createBrand(payload);
-                setBrands([...brands, response.data]);
+                const newBrand = await brandService.create(payload);
+                setBrands([...brands, newBrand]);
             }
 
             alert("Lưu thương hiệu thành công!");

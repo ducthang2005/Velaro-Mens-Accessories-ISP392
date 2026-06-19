@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../services/api';
-import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import paymentService from '../../services/paymentService';
 import cartService from '../../services/cartService';
 import { useNavigate } from 'react-router-dom';
 
@@ -21,27 +20,36 @@ const CheckoutPage = () => {
     });
 
     useEffect(() => {
-        // Fetch User Profile
-        api.get(API_ENDPOINTS.ACCOUNT_PROFILE).then(res => {
-            const user = res.data;
-            if (user) {
-                setShippingInfo(prev => ({
-                    ...prev,
-                    fullName: user.fullName || '',
-                    phone: user.phone || '',
-                    email: user.email || '',
-                    address: user.address || ''
-                }));
-            }
-        }).catch(err => console.error("Lỗi lấy thông tin user:", err));
+        const fetchData = async () => {
+            try {
+                const user = await profileService.getProfile();
 
-        // Fetch Cart
-        cartService.getCart().then(res => {
-            if (res.data) {
-                setAmount(res.data.totalAmount || 0);
-                setCartItems(res.data.items || []);
+                if (user) {
+                    setShippingInfo((prev) => ({
+                        ...prev,
+                        fullName: user.fullName || "",
+                        phone: user.phone || "",
+                        email: user.email || "",
+                        address: user.address || "",
+                    }));
+                }
+            } catch (error) {
+                console.error("Lỗi lấy thông tin user:", error);
             }
-        }).catch(err => console.error("Lỗi lấy giỏ hàng:", err));
+
+            try {
+                const cart = await cartService.getCart();
+
+                if (cart) {
+                    setAmount(cart.totalAmount || 0);
+                    setCartItems(cart.items || []);
+                }
+            } catch (error) {
+                console.error("Lỗi lấy giỏ hàng:", error);
+            }
+        };
+
+        fetchData();
     }, []);
 
     const handleInputChange = (e) => {
@@ -51,22 +59,26 @@ const CheckoutPage = () => {
 
     const handlePayment = async () => {
         setLoading(true);
+
         try {
-            if (paymentMethod === 'momo') {
-                const response = await api.post(API_ENDPOINTS.PAYMENT_CREATE, {
-                    amount: amount
+            if (paymentMethod === "momo") {
+                const payment = await paymentService.createPayment({
+                    amount,
                 });
-                if (response.data && response.data.payUrl) {
-                    window.location.href = response.data.payUrl;
+
+                if (payment?.payUrl) {
+                    window.location.href = payment.payUrl;
                 } else {
-                    alert('Không lấy được URL thanh toán từ MoMo.');
+                    alert("Không lấy được URL thanh toán từ MoMo.");
                 }
             } else {
-                alert('Phương thức thanh toán này hiện chưa được hỗ trợ. Vui lòng chọn MoMo.');
+                alert(
+                    "Phương thức thanh toán này hiện chưa được hỗ trợ. Vui lòng chọn MoMo."
+                );
             }
         } catch (error) {
-            console.error('Lỗi khi tạo thanh toán MoMo:', error);
-            alert('Có lỗi xảy ra khi gọi API thanh toán.');
+            console.error("Lỗi khi tạo thanh toán MoMo:", error);
+            alert("Có lỗi xảy ra khi gọi API thanh toán.");
         } finally {
             setLoading(false);
         }
@@ -80,14 +92,14 @@ const CheckoutPage = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                 {/* CỘT TRÁI: THÔNG TIN GIAO HÀNG & THANH TOÁN */}
                 <div className="lg:col-span-2 space-y-10">
-                    
+
                     {/* THÔNG TIN GIAO HÀNG */}
                     <section>
                         <h2 className="text-lg font-bold text-white uppercase tracking-widest mb-8 flex items-center gap-4">
                             <span className="w-8 h-[1px] bg-yellow-500"></span>
                             Thông tin giao hàng
                         </h2>
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                             <div>
                                 <label className={labelClass}>Họ và tên</label>
@@ -158,7 +170,7 @@ const CheckoutPage = () => {
                                     </div>
                                 </div>
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
                                 </svg>
                             </label>
                         </div>
@@ -206,14 +218,14 @@ const CheckoutPage = () => {
                             <span className="text-2xl font-bold text-yellow-600">{amount.toLocaleString('vi-VN')}₫</span>
                         </div>
 
-                        <button 
-                            onClick={handlePayment} 
+                        <button
+                            onClick={handlePayment}
                             disabled={loading || amount <= 0}
                             className={`w-full py-4 rounded-lg font-bold text-white tracking-widest uppercase transition-all duration-300 shadow-md ${(loading || amount <= 0) ? 'bg-gray-400 cursor-not-allowed' : 'bg-gray-900 hover:bg-black hover:shadow-xl'}`}
                         >
                             {loading ? 'Đang xử lý...' : 'Hoàn tất đặt hàng'}
                         </button>
-                        
+
                         <p className="text-xs text-center text-gray-500 mt-4 leading-relaxed px-4">
                             Bằng cách nhấn đặt hàng, bạn đồng ý với <a href="#" className="underline hover:text-gray-800">Điều khoản dịch vụ</a> và <a href="#" className="underline hover:text-gray-800">Chính sách bảo mật</a> của VELARO.
                         </p>

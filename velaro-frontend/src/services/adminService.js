@@ -1,83 +1,55 @@
-import api from './api';
-import { API_ENDPOINTS } from '../constants/apiEndpoints';
+import api from "./api";
+import { API_ENDPOINTS } from "../constants/apiEndpoints";
 
 const adminService = {
-  // Lấy danh sách tài khoản nội bộ
   getInternalAccounts: async () => {
-    try {
-      const response = await api.get(API_ENDPOINTS.ADMIN_ACCOUNTS);
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Không thể lấy danh sách tài khoản';
-    }
+    const { data } = await api.get(API_ENDPOINTS.ADMIN_ACCOUNTS);
+    return data;
   },
 
-  // Tạo tài khoản nội bộ mới
   createInternalAccount: async (accountData) => {
-    try {
-      const response = await api.post(API_ENDPOINTS.ADMIN_ACCOUNTS, accountData);
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Lỗi khi tạo tài khoản';
-    }
+    const { data } = await api.post(
+      API_ENDPOINTS.ADMIN_ACCOUNTS,
+      accountData
+    );
+    return data;
   },
 
-  // Thay đổi trạng thái tài khoản
   toggleAccountStatus: async (accountId) => {
-    try {
-      const response = await api.patch(`${API_ENDPOINTS.ADMIN_ACCOUNTS}/${accountId}/status`);
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Lỗi khi thay đổi trạng thái';
-    }
+    const { data } = await api.patch(
+      `${API_ENDPOINTS.ADMIN_ACCOUNTS}/${accountId}/status`
+    );
+    return data;
   },
 
-  // Lấy nhật ký bảo mật
   getSecurityLogs: async () => {
-    try {
-      const response = await api.get('/admin/security-logs');
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Không thể tải nhật ký bảo mật';
-    }
+    const { data } = await api.get(API_ENDPOINTS.ADMIN_SECURITY_LOGS);
+    return data;
   },
 
-  // Khôi phục & Sao lưu
   getBackups: async () => {
-    try {
-      const response = await api.get('/admin/backups');
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Không thể tải danh sách sao lưu';
-    }
+    const { data } = await api.get(API_ENDPOINTS.ADMIN_BACKUPS);
+    return data;
   },
-  
+
   createBackup: async () => {
-    try {
-      const response = await api.post('/admin/backups');
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Không thể tạo sao lưu mới';
-    }
+    const { data } = await api.post(API_ENDPOINTS.ADMIN_BACKUPS);
+    return data;
   },
 
   restoreBackup: async (fileName) => {
-    try {
-      const response = await api.post(`/admin/backups/restore/${fileName}`);
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Không thể khôi phục sao lưu';
-    }
+    const { data } = await api.post(
+      API_ENDPOINTS.ADMIN_RESTORE_BACKUP(fileName)
+    );
+    return data;
   },
 
   deleteBackup: async (fileName) => {
-    try {
-      const response = await api.delete(`/admin/backups/${fileName}`);
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || 'Không thể xóa bản sao lưu';
-    }
-  }
+    const { data } = await api.delete(
+      API_ENDPOINTS.ADMIN_DELETE_BACKUP(fileName)
+    );
+    return data;
+  },
 };
 
 export default adminService;

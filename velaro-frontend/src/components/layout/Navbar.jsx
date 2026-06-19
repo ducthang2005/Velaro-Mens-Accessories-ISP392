@@ -1,6 +1,7 @@
 import { ROUTES } from "../../constants/routes";
 import { useAuth } from "../../context/AuthContext";
-import NotificationBell from "../../components/Notification/NotificationBell";
+import { ROLES } from "../../constants/role";
+import NotificationBell from "../notification/NotificationBell";
 
 export default function Navbar() {
     const { user, logout } = useAuth();
@@ -29,8 +30,8 @@ export default function Navbar() {
 
                     {user ? (
                         <>
-                            {(user.role?.toLowerCase() === "admin" || user.role?.toLowerCase() === "manager" || user.role?.toLowerCase() === "staff") && (
-                                <a href={user.role?.toLowerCase() === "admin" ? ROUTES.ADMIN_DASHBOARD : ROUTES.MANAGER_DASHBOARD} className={navLinkClass}>
+                            {(user.role?.toLowerCase() === ROLES.ADMIN || user.role?.toLowerCase() === ROLES.MANAGER || user.role?.toLowerCase() === ROLES.STAFF) && (
+                                <a href={user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : ROUTES.MANAGER_DASHBOARD} className={navLinkClass}>
                                     Dashboard
                                 </a>
                             )}
@@ -40,14 +41,14 @@ export default function Navbar() {
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                             </a>
-                            <NotificationBell />
-                            {["admin", "manager", "staff"].includes(user.role?.toLowerCase()) && (
+                            <NotificationBell/>
+                            {[ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) && (
                                 <button onClick={logout} className="text-[10px] uppercase tracking-[0.2em] text-red-400 hover:text-white transition-colors">
                                     Logout
                                 </button>
                             )}
 
-                            {user.role?.toLowerCase() === "customer" && (
+                            {user.role?.toLowerCase() === ROLES.CUSTOMER && (
                                 <a href={ROUTES.CUSTOMER_PROFILE} className="group relative">
                                     {user.avatarUrl ? (
                                         <img src={user.avatarUrl} alt="Avatar" className="w-8 h-8 rounded-full object-cover border border-white/20 group-hover:border-white transition-all" />

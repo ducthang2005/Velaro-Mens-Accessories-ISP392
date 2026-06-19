@@ -10,11 +10,9 @@ export default function FeaturedProduct() {
     useEffect(() => {
         const fetchProducts = async () => {
             try {
-                const response = await productService.getAll();
-
-                console.log(response.data);
-
-                setProducts(response.data);
+                const products = await productService.getAll();
+                console.log(products);
+                setProducts(products);
             } catch (error) {
                 console.error("Lỗi lấy sản phẩm:", error);
             } finally {

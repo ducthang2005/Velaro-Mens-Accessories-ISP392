@@ -1,20 +1,48 @@
-import api from './api'; // ĐÃ SỬA: Bỏ cặp dấu ngoặc nhọn { } đi để khớp với export default của api.js
+import api from "./api";
+import { API_ENDPOINTS } from "../constants/apiEndpoints";
 
-export const brandService = {
-    // 1. Lấy danh sách thương hiệu
-    getAllBrands: () => api.get('/brands'), // Lưu ý: Do baseURL đã có sẵn "/api", ở đây chỉ cần gọi "/brands"
-    
-    // 2. Upload ảnh logo lên Cloudflare R2
-    uploadLogo: (formData) => api.post('/brands/upload-logo', formData, {
-        headers: { "Content-Type": "multipart/form-data" }
-    }),
-    
-    // 3. Tạo mới thương hiệu
-    createBrand: (data) => api.post('/brands', data),
-    
-    // 4. Cập nhật thương hiệu
-    updateBrand: (id, data) => api.put(`/brands/${id}`, data),
-    
-    // 5. Xóa thương hiệu (Ẩn trạng thái theo BR-06)
-    deleteBrand: (id) => api.delete(`/brands/${id}`)
+const brandService = {
+
+    getAll: async () => {
+        const { data } = await api.get(API_ENDPOINTS.BRANDS);
+        return data;
+    },
+
+    uploadLogo: async (formData) => {
+        const { data } = await api.post(
+            API_ENDPOINTS.BRAND_UPLOAD_LOGO,
+            formData,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+        return data;
+    },
+
+    create: async (brandData) => {
+        const { data } = await api.post(
+            API_ENDPOINTS.BRANDS,
+            brandData
+        );
+        return data;
+    },
+
+    update: async (id, brandData) => {
+        const { data } = await api.put(
+            `${API_ENDPOINTS.BRANDS}/${id}`,
+            brandData
+        );
+        return data;
+    },
+
+    deleteBrand: async (id) => {
+        const { data } = await api.delete(
+            `${API_ENDPOINTS.BRANDS}/${id}`
+        );
+        return data;
+    }
 };
+
+export default brandService;

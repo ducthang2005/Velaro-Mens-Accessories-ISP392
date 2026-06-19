@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import api from "../../services/api";
-import { API_ENDPOINTS } from "../../constants/apiEndpoints";
+import userService from "../../services/userService";
+import orderService from "../../services/orderService";
 import {
     LayoutDashboard, Package, FolderTree,
     ShoppingCart, Users, FileText, Tags,
@@ -45,7 +45,7 @@ export default function Dashboard() {
 
     useEffect(() => {
         if (activeTab !== "dashboard") return;
-        
+
         let isMounted = true;
         const fetchStats = async () => {
             try {
@@ -54,49 +54,67 @@ export default function Dashboard() {
                 let categoryDistribution = [];
 
                 try {
-                    const pRes = await api.get(API_ENDPOINTS.PRODUCTS);
-                    if (pRes?.data && Array.isArray(pRes.data)) {
-                        const products = pRes.data;
+                    const products = await productService.getAll();
+
+                    if (Array.isArray(products)) {
                         productsData = products.length;
 
                         const categoryCount = {};
-                        products.forEach(p => {
+
+                        products.forEach((p) => {
                             const catName = p.categoryName || "Khác";
                             categoryCount[catName] = (categoryCount[catName] || 0) + 1;
                         });
 
                         // Colorful palette for Pie chart
-                        const COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#ec4899'];
+                        const COLORS = [
+                            "#3b82f6",
+                            "#f59e0b",
+                            "#10b981",
+                            "#8b5cf6",
+                            "#ef4444",
+                            "#ec4899",
+                        ];
+
                         categoryDistribution = Object.keys(categoryCount).map((key, index) => ({
                             name: key,
                             value: categoryCount[key],
-                            color: COLORS[index % COLORS.length]
+                            color: COLORS[index % COLORS.length],
                         }));
                     }
-                } catch (e) {
-                    console.error("Failed to fetch products", e);
+                } catch (error) {
+                    console.error("Failed to fetch products", error);
                 }
 
                 try {
-                    const oRes = await api.get(API_ENDPOINTS.ORDERS);
-                    if (oRes?.data && Array.isArray(oRes.data)) {
-                        ordersData = oRes.data.length;
-                        revenueDataNum = oRes.data.reduce((sum, o) => sum + Number(o.totalAmount || o.totalPrice || 0), 0);
-                        
+                    const orders = await orderService.getAll();
+
+                    if (Array.isArray(orders)) {
+                        ordersData = orders.length;
+                        revenueDataNum = orders.reduce(
+                            (sum, order) =>
+                                sum + Number(order.totalAmount || order.totalPrice || 0),
+                            0
+                        );
+
                         // Calculate total revenue by year and month for the chart
                         const currentYear = new Date().getFullYear();
-                        const monthlyData = Array.from({length: 12}, (_, i) => ({
+
+                        const monthlyData = Array.from({ length: 12 }, (_, i) => ({
                             name: `T${i + 1}`,
                             current: 0,
-                            previous: 0
+                            previous: 0,
                         }));
 
-                        oRes.data.forEach(order => {
+                        orders.forEach((order) => {
                             if (!order.createdAt) return;
+
                             const d = new Date(order.createdAt);
                             const year = d.getFullYear();
                             const monthIndex = d.getMonth(); // 0-11
-                            const amount = Number(order.totalAmount || order.totalPrice || 0);
+                            const amount = Number(
+                                order.totalAmount || order.totalPrice || 0
+                            );
 
                             if (year === currentYear) {
                                 monthlyData[monthIndex].current += amount;
@@ -109,17 +127,17 @@ export default function Dashboard() {
                             setRevenueData(monthlyData);
                         }
                     }
-                } catch (e) {
-                    console.error("Failed to fetch orders", e);
+                } catch (error) {
+                    console.error("Failed to fetch orders", error);
                 }
-
                 try {
-                    const uRes = await api.get(API_ENDPOINTS.USERS);
-                    if (uRes?.data && Array.isArray(uRes.data)) {
-                        usersData = uRes.data.length;
+                    const users = await userService.getAll();
+
+                    if (Array.isArray(users)) {
+                        usersData = users.length;
                     }
-                } catch (e) {
-                    console.error("Failed to fetch users", e);
+                } catch (error) {
+                    console.error("Failed to fetch users", error);
                 }
 
                 if (isMounted) {
@@ -187,11 +205,10 @@ export default function Dashboard() {
                                     <button
                                         key={link.id}
                                         onClick={() => setActiveTab(link.id)}
-                                        className={`group flex items-center p-3 rounded-xl transition-all duration-300 w-full text-left ${
-                                            isActive 
-                                                ? "bg-white text-black shadow-lg" 
-                                                : "bg-transparent text-gray-400 hover:bg-[#1a1a1a] hover:text-white"
-                                        }`}
+                                        className={`group flex items-center p-3 rounded-xl transition-all duration-300 w-full text-left ${isActive
+                                            ? "bg-white text-black shadow-lg"
+                                            : "bg-transparent text-gray-400 hover:bg-[#1a1a1a] hover:text-white"
+                                            }`}
                                     >
                                         <div className={`p-2 rounded-lg transition-colors ${isActive ? "text-black" : "text-gray-500 group-hover:text-white"}`}>
                                             <Icon size={18} />

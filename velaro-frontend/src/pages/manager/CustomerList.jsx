@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../../services/api";
-import { API_ENDPOINTS } from "../../constants/apiEndpoints";
+import userService from "../../services/userService";
 
 export default function CustomerList() {
   const [customers, setCustomers] = useState([]);
@@ -8,10 +7,18 @@ export default function CustomerList() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    api.get(API_ENDPOINTS.USERS)
-      .then(res => setCustomers(res.data))
-      .catch(() => setError("Không thể tải danh sách khách hàng"))
-      .finally(() => setLoading(false));
+    const fetchCustomers = async () => {
+      try {
+        const customers = await userService.getAll();
+        setCustomers(customers);
+      } catch (error) {
+        setError("Không thể tải danh sách khách hàng");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCustomers();
   }, []);
 
   const formatVND = (price) => {
@@ -56,33 +63,33 @@ export default function CustomerList() {
             </tr>
           </thead>
           <tbody>
-          {customers.length === 0 ? (
-            <tr>
-              <td colSpan={6} className="text-center py-4 text-gray-400">
-                Chưa có khách hàng nào
-              </td>
-            </tr>
-          ) : (
-            customers.map(c => (
-              <tr key={c.accountId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
-                <td className="px-4 py-3">{c.accountId}</td>
-                <td className="px-4 py-3 font-medium text-white">{c.fullName || "—"}</td>
-                <td className="px-4 py-3">
-                  <div className="text-gray-300">{c.email}</div>
-                  <div className="text-xs text-gray-500">{c.phone || "—"}</div>
-                </td>
-                <td className="px-4 py-3 text-center font-medium">{c.totalOrders || 0}</td>
-                <td className="px-4 py-3 text-right text-green-400 font-semibold">{formatVND(c.totalSpent)}</td>
-                <td className="px-4 py-3 text-center">
-                  <span className={`px-2 py-1 rounded text-xs font-medium border ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
-                    {c.status}
-                  </span>
+            {customers.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="text-center py-4 text-gray-400">
+                  Chưa có khách hàng nào
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              customers.map(c => (
+                <tr key={c.accountId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
+                  <td className="px-4 py-3">{c.accountId}</td>
+                  <td className="px-4 py-3 font-medium text-white">{c.fullName || "—"}</td>
+                  <td className="px-4 py-3">
+                    <div className="text-gray-300">{c.email}</div>
+                    <div className="text-xs text-gray-500">{c.phone || "—"}</div>
+                  </td>
+                  <td className="px-4 py-3 text-center font-medium">{c.totalOrders || 0}</td>
+                  <td className="px-4 py-3 text-right text-green-400 font-semibold">{formatVND(c.totalSpent)}</td>
+                  <td className="px-4 py-3 text-center">
+                    <span className={`px-2 py-1 rounded text-xs font-medium border ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                      {c.status}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );

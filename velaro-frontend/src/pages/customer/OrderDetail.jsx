@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import api from '../../services/api';
-import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import orderService from '../../services/orderService';
 
 const OrderDetail = () => {
     const { id } = useParams();
@@ -9,15 +8,18 @@ const OrderDetail = () => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        api.get(API_ENDPOINTS.ORDER_DETAIL(id))
-            .then(res => {
-                setOrder(res.data);
+        const fetchOrder = async () => {
+            try {
+                const order = await orderService.getById(id);
+                setOrder(order);
+            } catch (error) {
+                console.error("Lỗi lấy chi tiết đơn hàng:", error);
+            } finally {
                 setLoading(false);
-            })
-            .catch(err => {
-                console.error("Lỗi lấy chi tiết đơn hàng:", err);
-                setLoading(false);
-            });
+            }
+        };
+
+        fetchOrder();
     }, [id]);
 
     if (loading) return <div className="p-8 text-center">Đang tải chi tiết đơn hàng...</div>;
@@ -47,12 +49,12 @@ const OrderDetail = () => {
                 {/* Thông tin giao hàng Card */}
                 <div className="bg-gray-50/50 rounded-2xl p-8 border border-gray-100 relative overflow-hidden shadow-sm group hover:border-yellow-500/30 hover:shadow-md transition-all duration-300">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-gray-200/50 rounded-full blur-3xl transition-all group-hover:bg-gray-200"></div>
-                    
+
                     <h2 className="text-sm font-bold text-gray-800 uppercase tracking-widest mb-8 flex items-center gap-3">
                         <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                         Thông tin giao hàng
                     </h2>
-                    
+
                     <div className="grid grid-cols-2 gap-y-8 gap-x-4">
                         <div>
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Người nhận</p>
@@ -69,17 +71,16 @@ const OrderDetail = () => {
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                                <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${
-                                    order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
-                                    order.orderStatus === 'failed' ? 'bg-red-50 text-red-700 border border-red-200' :
-                                    'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                                }`}>
+                                <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
+                                        order.orderStatus === 'failed' ? 'bg-red-50 text-red-700 border border-red-200' :
+                                            'bg-yellow-50 text-yellow-700 border border-yellow-200'
+                                    }`}>
                                     <span className={`w-1.5 h-1.5 rounded-full ${order.orderStatus === 'paid' ? 'bg-green-500' : order.orderStatus === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
-                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' : 
-                                     order.orderStatus === 'failed' ? 'Thất Bại' : 'Chờ Xử Lý'}
+                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
+                                        order.orderStatus === 'failed' ? 'Thất Bại' : 'Chờ Xử Lý'}
                                 </span>
                                 {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && (
-                                    <button 
+                                    <button
                                         onClick={async () => {
                                             try {
                                                 const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
@@ -106,7 +107,7 @@ const OrderDetail = () => {
                 {/* Thông tin thanh toán Card */}
                 <div className="bg-gray-50/50 rounded-2xl p-8 border border-gray-100 relative overflow-hidden shadow-sm group hover:border-yellow-500/30 hover:shadow-md transition-all duration-300">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-gray-200/50 rounded-full blur-3xl transition-all group-hover:bg-gray-200"></div>
-                    
+
                     <h2 className="text-sm font-bold text-gray-800 uppercase tracking-widest mb-8 flex items-center gap-3">
                         <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
                         Thanh toán
@@ -126,7 +127,7 @@ const OrderDetail = () => {
                             <p className="text-green-600 text-base font-bold">{(order.shippingFee || 0) === 0 ? 'Miễn phí' : `${(order.shippingFee).toLocaleString('vi-VN')} ₫`}</p>
                         </div>
                     </div>
-                    
+
                     <div className="mt-8 pt-6 border-t border-gray-200">
                         <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Tổng thanh toán</p>
                         <p className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-yellow-600">

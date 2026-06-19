@@ -11,11 +11,18 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    productService
-      .getAll()
-      .then((res) => setProducts(res.data))
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
+    const fetchProducts = async () => {
+      try {
+        const products = await productService.getAll();
+        setProducts(products);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
   }, []);
 
   const filtered = products.filter(

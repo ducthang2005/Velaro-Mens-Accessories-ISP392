@@ -1,3 +1,5 @@
+import { ROUTES } from "../constants/routes";
+
 export const redirectByRole = (role, navigate) => {
     switch (role) {
         case "admin":
@@ -5,16 +7,16 @@ export const redirectByRole = (role, navigate) => {
             break;
 
         case "manager":
-            navigate("/manager/dashboard");
+            navigate(ROUTES.MANAGER_DASHBOARD);
             break;
 
         case "staff":
-            navigate("/staff/dashboard");
+            navigate(ROUTES.STAFF_DASHBOARD);
             break;
 
         case "customer":
         default:
-            navigate("/");
+            navigate(ROUTES.HOME);
             break;
     }
 };

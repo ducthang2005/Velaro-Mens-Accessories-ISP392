@@ -18,19 +18,30 @@ export default function ProductDetail() {
     const [quantity, setQuantity] = useState(1);
 
     useEffect(() => {
-        setLoading(true);
-        Promise.all([
-            productService.getById(id),
-            productService.getVariants(id),
-        ])
-            .then(([productRes, variantsRes]) => {
-                const p = productRes.data;
-                setProduct(p);
-                setVariants(variantsRes.data || []);
-                setMainImage(p.imageUrl || (p.images && p.images[0]) || "/assets/images/product1.jpg");
-            })
-            .catch(() => setError("Không thể tải thông tin sản phẩm"))
-            .finally(() => setLoading(false));
+        const fetchProductData = async () => {
+            setLoading(true);
+
+            try {
+                const [product, variants] = await Promise.all([
+                    productService.getById(id),
+                    productService.getVariants(id),
+                ]);
+
+                setProduct(product);
+                setVariants(variants || []);
+                setMainImage(
+                    product.imageUrl ||
+                    (product.images && product.images[0]) ||
+                    "/assets/images/product1.jpg"
+                );
+            } catch (error) {
+                setError("Không thể tải thông tin sản phẩm");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchProductData();
     }, [id]);
 
     const sizes = [...new Set(variants.map(v => v.size).filter(Boolean))];

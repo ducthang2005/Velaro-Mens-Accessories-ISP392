@@ -65,8 +65,7 @@ public class MomoService {
         return restTemplate.postForObject(
                 momoConfig.getEndpoint(),
                 entity,
-                MomoPaymentResponse.class
-        );
+                MomoPaymentResponse.class);
     }
 
     private String signHmacSHA256(String data, String secretKey) throws Exception {
@@ -77,7 +76,8 @@ public class MomoService {
         StringBuilder hexString = new StringBuilder();
         for (byte b : hash) {
             String hex = Integer.toHexString(0xff & b);
-            if (hex.length() == 1) hexString.append('0');
+            if (hex.length() == 1)
+                hexString.append('0');
             hexString.append(hex);
         }
         return hexString.toString();

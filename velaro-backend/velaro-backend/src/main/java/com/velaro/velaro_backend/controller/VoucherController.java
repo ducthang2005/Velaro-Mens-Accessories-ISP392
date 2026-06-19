@@ -1,0 +1,51 @@
+package com.velaro.velaro_backend.controller;
+
+import com.velaro.velaro_backend.dto.request.VoucherRequest;
+import com.velaro.velaro_backend.dto.response.VoucherResponse;
+import com.velaro.velaro_backend.service.VoucherService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/vouchers")
+@RequiredArgsConstructor
+public class VoucherController {
+
+    private final VoucherService voucherService;
+
+    // Manager endpoints
+    @PostMapping
+    public ResponseEntity<VoucherResponse> createVoucher(@RequestBody VoucherRequest request) {
+        return ResponseEntity.ok(voucherService.createVoucher(request));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<VoucherResponse> updateVoucher(@PathVariable int id, @RequestBody VoucherRequest request) {
+        return ResponseEntity.ok(voucherService.updateVoucher(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteVoucher(@PathVariable int id) {
+        voucherService.deleteVoucher(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public ResponseEntity<List<VoucherResponse>> getAllVouchers() {
+        return ResponseEntity.ok(voucherService.getAllVouchers());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<VoucherResponse> getVoucherById(@PathVariable int id) {
+        return ResponseEntity.ok(voucherService.getVoucherById(id));
+    }
+
+    // Customer endpoint (optional, e.g. for checking voucher status without applying)
+    @GetMapping("/check/{code}")
+    public ResponseEntity<VoucherResponse> checkVoucher(@PathVariable String code) {
+        return ResponseEntity.ok(voucherService.getVoucherByCode(code));
+    }
+}

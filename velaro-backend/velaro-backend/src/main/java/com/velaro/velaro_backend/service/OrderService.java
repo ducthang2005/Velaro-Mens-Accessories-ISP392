@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public interface OrderService {
-    Order createOrderFromCart(String email);
+    Order createOrderFromCart(String email, String voucherCode);
     void processMomoIpn(String orderCode, int resultCode, BigDecimal amount, String transId);
     List<OrderResponse> getUserOrders(String email);
     OrderDetailResponse getOrderDetail(String email, int orderId);

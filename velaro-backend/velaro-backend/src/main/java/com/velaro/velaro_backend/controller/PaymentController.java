@@ -28,8 +28,9 @@ public class PaymentController {
         try {
             Double parsedAmount = Double.parseDouble(payload.getOrDefault("amount", 50000).toString());
             Long amount = Math.round(parsedAmount);
+            String voucherCode = payload.containsKey("voucherCode") ? payload.get("voucherCode").toString() : null;
 
-            Order order = orderService.createOrderFromCart(authentication.getName());
+            Order order = orderService.createOrderFromCart(authentication.getName(), voucherCode);
             String orderId = order.getOrderCode();
             String orderInfo = "Thanh toan don hang " + orderId;
             System.out.println("DEBUG: Calculated amount to send to MoMo: " + amount);

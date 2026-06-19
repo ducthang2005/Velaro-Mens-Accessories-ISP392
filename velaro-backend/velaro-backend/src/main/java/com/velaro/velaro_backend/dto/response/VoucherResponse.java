@@ -2,20 +2,20 @@ package com.velaro.velaro_backend.dto.response;
 
 import lombok.Data;
 import java.math.BigDecimal;
-import java.sql.Timestamp;
+import java.time.LocalDateTime;
 
 @Data
 public class VoucherResponse {
     private int voucherId;
-    private String voucher_code;
-    private String voucher_name;
-    private String discount_type;
-    private BigDecimal discount_value;
-    private BigDecimal min_order_value;
-    private BigDecimal max_discount;
-    private Timestamp start_date;
-    private Timestamp end_date;
-    private Integer usage_limit;
-    private Integer used_count;
+    private String voucherCode;
+    private String voucherName;
+    private String discountType;
+    private BigDecimal discountValue;
+    private BigDecimal minOrderValue;
+    private BigDecimal maxDiscount;
+    private LocalDateTime startDate;
+    private LocalDateTime endDate;
+    private Integer usageLimit;
+    private Integer usedCount;
     private String status;
 }

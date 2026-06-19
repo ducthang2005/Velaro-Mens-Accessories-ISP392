@@ -1,7 +1,7 @@
 package com.velaro.velaro_backend.dto.request;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import lombok.Data;
 
 @Data
@@ -12,8 +12,8 @@ public class VoucherRequest {
     private BigDecimal discountValue;
     private BigDecimal minOrderValue;
     private BigDecimal maxDiscount;
-    private Timestamp startDate;
-    private Timestamp endDate;
+    private LocalDateTime startDate;
+    private LocalDateTime endDate;
     private Integer usageLimit;
     private String status;
 }

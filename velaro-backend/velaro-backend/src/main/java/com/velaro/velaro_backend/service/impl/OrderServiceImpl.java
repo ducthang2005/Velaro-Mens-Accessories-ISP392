@@ -8,14 +8,15 @@ import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
 import com.velaro.velaro_backend.service.NotificationService;
 import com.velaro.velaro_backend.service.OrderService;
+import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -30,11 +31,14 @@ public class OrderServiceImpl implements OrderService {
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentMethodRepository paymentMethodRepository;
-    private final NotificationService notificationService; // <-- field mới, Lombok tự thêm vào constructor
+    private final NotificationService notificationService;
+    private final VoucherService voucherService;
+    private final VoucherRepository voucherRepository;
+    private final UserVoucherRepository userVoucherRepository;
 
     @Override
     @Transactional
-    public Order createOrderFromCart(String email) {
+    public Order createOrderFromCart(String email, String voucherCode) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
@@ -46,12 +50,38 @@ public class OrderServiceImpl implements OrderService {
             throw new RuntimeException("Cart is empty");
         }
 
+        BigDecimal totalCartValue = cartItems.stream()
+                .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Voucher appliedVoucher = null;
+        if (voucherCode != null && !voucherCode.trim().isEmpty()) {
+            // Validates BR-11, MSG10
+            voucherService.calculateDiscountAndValidate(voucherCode, email, totalCartValue);
+            appliedVoucher = voucherRepository.findByVoucherCode(voucherCode)
+                    .orElseThrow(() -> new RuntimeException("MSG10: Voucher is invalid or expired."));
+        }
+
         Order order = new Order();
         order.setAccount(account);
         order.setOrderCode("ORDER_" + UUID.randomUUID().toString().substring(0, 8));
         order.setOrderStatus("pending");
         order.setShippingFee(BigDecimal.ZERO);
         order.setCreatedAt(LocalDateTime.now());
+        
+        if (appliedVoucher != null) {
+            order.setVoucher(appliedVoucher);
+            // BR-09: Increment usedCount
+            appliedVoucher.setUsedCount(appliedVoucher.getUsedCount() + 1);
+            voucherRepository.save(appliedVoucher);
+
+            UserVoucher uv = new UserVoucher();
+            uv.setAccount(account);
+            uv.setVoucher(appliedVoucher);
+            uv.setUsedAt(LocalDateTime.now());
+            uv.setStatus("used");
+            userVoucherRepository.save(uv);
+        }
 
         Order savedOrder = orderRepository.save(order);
 
@@ -66,7 +96,6 @@ public class OrderServiceImpl implements OrderService {
 
         cartItemRepository.deleteAll(cartItems);
 
-        // === THÔNG BÁO: đặt hàng thành công ===
         notificationService.createNotification(
                 account.getAccountId(),
                 "Đặt hàng thành công",
@@ -87,6 +116,19 @@ public class OrderServiceImpl implements OrderService {
             order.setOrderStatus("paid");
         } else {
             order.setOrderStatus("failed");
+            // BR-18: Restore voucher if failed
+            if (order.getVoucher() != null) {
+                Voucher v = order.getVoucher();
+                v.setUsedCount(Math.max(0, v.getUsedCount() - 1));
+                voucherRepository.save(v);
+
+                userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(
+                        order.getAccount().getAccountId(), v.getVoucherId()
+                ).ifPresent(uv -> {
+                    uv.setStatus("available");
+                    userVoucherRepository.save(uv);
+                });
+            }
         }
         orderRepository.save(order);
 
@@ -101,7 +143,6 @@ public class OrderServiceImpl implements OrderService {
         payment.setPaidAt(LocalDateTime.now());
         paymentRepository.save(payment);
 
-        // === THÔNG BÁO: kết quả thanh toán MoMo ===
         notificationService.createNotification(
                 order.getAccount().getAccountId(),
                 resultCode == 0 ? "Thanh toán thành công" : "Thanh toán thất bại",
@@ -141,11 +182,19 @@ public class OrderServiceImpl implements OrderService {
             res.setCreatedAt(order.getCreatedAt());
 
             List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
-            BigDecimal totalAmount = items.stream()
+            BigDecimal subtotal = items.stream()
                     .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            
+            BigDecimal discount = BigDecimal.ZERO;
+            if (order.getVoucher() != null) {
+                discount = calculateDiscountAmount(order.getVoucher(), subtotal);
+            }
+            
+            BigDecimal totalAmount = subtotal.subtract(discount)
                     .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
-            res.setTotalAmount(totalAmount);
+            
+            res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
 
             return res;
         }).collect(Collectors.toList());
@@ -178,11 +227,19 @@ public class OrderServiceImpl implements OrderService {
         res.setCustomerPhone(account.getPhone());
         res.setCustomerAddress(account.getAddress());
 
-        BigDecimal totalAmount = items.stream()
+        BigDecimal subtotal = items.stream()
                 .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal discount = BigDecimal.ZERO;
+        if (order.getVoucher() != null) {
+            discount = calculateDiscountAmount(order.getVoucher(), subtotal);
+        }
+
+        BigDecimal totalAmount = subtotal.subtract(discount)
                 .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
-        res.setTotalAmount(totalAmount);
+        
+        res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
 
         if (!payments.isEmpty()) {
             Payment p = payments.get(0);
@@ -206,5 +263,19 @@ public class OrderServiceImpl implements OrderService {
         res.setItems(itemDtos);
 
         return res;
+    }
+    
+    private BigDecimal calculateDiscountAmount(Voucher voucher, BigDecimal subtotal) {
+        BigDecimal discount = BigDecimal.ZERO;
+        if ("percentage".equalsIgnoreCase(voucher.getDiscountType())) {
+            BigDecimal percentage = voucher.getDiscountValue().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+            discount = subtotal.multiply(percentage);
+            if (voucher.getMaxDiscount() != null && discount.compareTo(voucher.getMaxDiscount()) > 0) {
+                discount = voucher.getMaxDiscount();
+            }
+        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType()) || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
+            discount = voucher.getDiscountValue();
+        }
+        return discount.min(subtotal);
     }
 }

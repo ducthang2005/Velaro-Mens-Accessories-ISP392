@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Bell } from "lucide-react";
-import api from "../../api/axiosConfig";
+import notificationService from "../../services/notificationService";
 const POLL_INTERVAL = 30000; // 30s
 
 export default function NotificationBell() {
@@ -11,8 +11,8 @@ export default function NotificationBell() {
 
     const fetchUnreadCount = useCallback(async () => {
         try {
-            const res = await api.get("/api/notifications/unread-count");
-            setUnreadCount(res.data.unreadCount);
+            const result = await notificationService.getUnreadCount();
+            setUnreadCount(result.unreadCount);
         } catch (err) {
             console.error("Lỗi khi lấy số thông báo chưa đọc:", err);
         }
@@ -20,8 +20,8 @@ export default function NotificationBell() {
 
     const fetchNotifications = useCallback(async () => {
         try {
-            const res = await api.get("/api/notifications?page=0&size=10");
-            setNotifications(res.data.content); // Spring Page -> field "content"
+            const result = await notificationService.getNotifications();
+            setNotifications(result.content);
         } catch (err) {
             console.error("Lỗi khi lấy danh sách thông báo:", err);
         }
@@ -51,10 +51,16 @@ export default function NotificationBell() {
 
     const handleMarkAsRead = async (id) => {
         try {
-            await api.put(`/api/notifications/${id}/read`);
+            await notificationService.markAsRead(id);
+
             setNotifications((prev) =>
-                prev.map((n) => (n.notificationId === id ? { ...n, isRead: true } : n))
+                prev.map((n) =>
+                    n.notificationId === id
+                        ? { ...n, isRead: true }
+                        : n
+                )
             );
+
             setUnreadCount((prev) => Math.max(0, prev - 1));
         } catch (err) {
             console.error("Lỗi khi đánh dấu đã đọc:", err);
@@ -63,8 +69,12 @@ export default function NotificationBell() {
 
     const handleMarkAllAsRead = async () => {
         try {
-            await api.put("/api/notifications/read-all");
-            setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+            await notificationService.markAllAsRead();
+
+            setNotifications((prev) =>
+                prev.map((n) => ({ ...n, isRead: true }))
+            );
+
             setUnreadCount(0);
         } catch (err) {
             console.error("Lỗi khi đánh dấu tất cả đã đọc:", err);
@@ -104,9 +114,8 @@ export default function NotificationBell() {
                             <div
                                 key={n.notificationId}
                                 onClick={() => !n.isRead && handleMarkAsRead(n.notificationId)}
-                                className={`px-4 py-3 border-b border-gray-50 cursor-pointer hover:bg-gray-50 ${
-                                    !n.isRead ? "bg-blue-50" : ""
-                                }`}
+                                className={`px-4 py-3 border-b border-gray-50 cursor-pointer hover:bg-gray-50 ${!n.isRead ? "bg-blue-50" : ""
+                                    }`}
                             >
                                 <div className="flex items-start gap-2">
                                     {!n.isRead && (

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import cartService from "../../services/cartService";
 import { ROUTES } from '../../constants/routes';
+import { toast } from "react-toastify";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -12,27 +13,37 @@ export default function CartPage() {
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        cartService.getCart()
-            .then(res => setCart(res.data))
-            .catch(() => setError("Không thể tải giỏ hàng. Vui lòng đăng nhập."))
-            .finally(() => setLoading(false));
+        const fetchCart = async () => {
+            try {
+                const cart = await cartService.getCart();
+                setCart(cart);
+            } catch {
+                setError("Không thể tải giỏ hàng. Vui lòng đăng nhập.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchCart();
     }, []);
 
     const handleQuantityChange = async (cartItemId, newQty) => {
         try {
-            const res = await cartService.updateItem(cartItemId, newQty);
-            setCart(res.data);
+            const updatedCart = await cartService.updateItem(cartItemId, newQty);
+            setCart(updatedCart);
         } catch {
-            alert("Cập nhật số lượng thất bại.");
+            toast.error("Cập nhật số lượng thất bại.");
         }
     };
 
     const handleRemove = async (cartItemId) => {
         try {
-            const res = await cartService.removeItem(cartItemId);
-            setCart(res.data);
+            const updatedCart = await cartService.removeItem(cartItemId);
+            setCart(updatedCart);
+
+            toast.success("Đã xóa sản phẩm khỏi giỏ hàng.");
         } catch {
-            alert("Xóa sản phẩm thất bại.");
+            toast.error("Xóa sản phẩm thất bại.");
         }
     };
 

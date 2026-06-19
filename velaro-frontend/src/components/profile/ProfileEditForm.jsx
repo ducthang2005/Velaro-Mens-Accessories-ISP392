@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import profileService from '../../services/profileService';
 import { useAuth } from '../../context/AuthContext';
+import { toast } from "react-toastify";
 
 export default function ProfileEditForm({ profile, setProfile, onCancel, onSuccess }) {
   const { updateUser } = useAuth();
@@ -49,13 +50,15 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     const fd = new FormData();
     fd.append('file', file);
     try {
-      const res = await profileService.uploadAvatar(fd);
-      const updatedProfile = { ...profile, avatarUrl: res.data.avatarUrl };
+      const result = await profileService.uploadAvatar(fd);
+      const updatedProfile = {
+        ...profile, avatarUrl: result.avatarUrl
+      };
       setProfile(updatedProfile);
       updateUser(updatedProfile);
-      onSuccess('Tải ảnh đại diện thành công!');
+      toast.success('Tải ảnh đại diện thành công!')
     } catch (err) {
-      setError('Lỗi khi tải ảnh lên');
+      toast.error("Lỗi khi tải ảnh lên");
     }
   };
 
@@ -65,13 +68,13 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
 
     setLoading(true);
     try {
-      const res = await profileService.updateProfile(formData);
-      setProfile(res.data);
-      updateUser(res.data);
-      onSuccess('Cập nhật thông tin thành công!');
+      const updatedProfile = await profileService.updateProfile(formData);
+      setProfile(updatedProfile);
+      updateUser(updatedProfile);
+      toast.success('Cập nhật thông tin thành công!');
       onCancel();
     } catch (err) {
-      setError(err.response?.data?.message || 'Lỗi cập nhật thông tin');
+      toast.error(err.response?.data?.message || 'Lỗi cập nhật thông tin');
     } finally {
       setLoading(false);
     }
@@ -81,7 +84,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     e.preventDefault();
     setPassError('');
     if (passData.newPassword !== passData.confirmPassword) {
-      setPassError('Mật khẩu xác nhận không khớp');
+      toast.error('Mật khẩu xác nhận không khớp');
       return;
     }
     const validationError = validatePassword(passData.newPassword);
@@ -92,10 +95,14 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     setPassLoading(true);
     try {
       await profileService.changePassword(passData);
-      onSuccess('Đổi mật khẩu thành công!');
-      setPassData({ oldPassword: '', newPassword: '', confirmPassword: '', confirmPassword: '' });
+      toast.success("Đổi mật khẩu thành công!");
+      setPassData({
+        oldPassword: "",
+        newPassword: "",
+        confirmPassword: ""
+      });
     } catch (err) {
-      setPassError(err.response?.data?.message || 'Lỗi đổi mật khẩu');
+      toast.error(err.response?.data?.message || "Lỗi đổi mật khẩu");
     } finally {
       setPassLoading(false);
     }

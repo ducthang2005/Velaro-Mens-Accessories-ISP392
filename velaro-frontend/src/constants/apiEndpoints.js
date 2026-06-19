@@ -12,9 +12,15 @@ export const API_ENDPOINTS = {
     // ProductController
     PRODUCTS: "/products",
     PRODUCT_DETAIL: (id) => `/products/${id}`,
+    PRODUCT_VARIANT_DETAIL: (variantId) => `/products/variants/${variantId}`,
+
+    PRODUCT_VARIANTS: (productId) => `/products/${productId}/variants`,
+    PRODUCT_VARIANT: "/products/variants",
+    PRODUCT_VARIANT_DETAIL: (variantId) => `/products/variants/${variantId}`,
 
     // CartController
     CART: "/cart",
+    CART_ITEMS: "/cart/items",
     CART_ADD: "/cart/add",
     CART_UPDATE: "/cart/update",
     CART_REMOVE: "/cart/remove",
@@ -51,9 +57,14 @@ export const API_ENDPOINTS = {
     ADMIN_PRODUCTS: "/admin/products",
     // Merged from stash
     USERS: "/users",
-    PRODUCT_VARIANTS: "/products/variants",
 
 
     // AI
-    AI_RECOMMEND: "/api/ai/chat",
+    AI_RECOMMEND: "/ai/chat",
+
+    // NotificationController
+    NOTIFICATIONS: "/notifications",
+    NOTIFICATION_UNREAD_COUNT: "/notifications/unread-count",
+    NOTIFICATION_MARK_READ: (id) => `/notifications/${id}/read`,
+    NOTIFICATION_MARK_ALL_READ: "/notifications/read-all",
 };

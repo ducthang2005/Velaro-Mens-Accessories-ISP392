@@ -6,6 +6,7 @@ const OrderDetail = () => {
     const { id } = useParams();
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [timeLeft, setTimeLeft] = useState(0);
 
     useEffect(() => {
         const fetchOrder = async () => {
@@ -21,6 +22,33 @@ const OrderDetail = () => {
 
         fetchOrder();
     }, [id]);
+
+    useEffect(() => {
+        if (order && order.orderStatus === 'pending') {
+            const expireTime = new Date(order.createdAt).getTime() + 15 * 60 * 1000;
+            
+            const updateTimer = () => {
+                const now = new Date().getTime();
+                const diff = expireTime - now;
+                if (diff <= 0) {
+                    setTimeLeft(0);
+                } else {
+                    setTimeLeft(diff);
+                }
+            };
+            
+            updateTimer();
+            const interval = setInterval(updateTimer, 1000);
+            return () => clearInterval(interval);
+        }
+    }, [order]);
+
+    const formatTime = (ms) => {
+        const totalSeconds = Math.floor(ms / 1000);
+        const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+        const s = (totalSeconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    };
 
     if (loading) return <div className="p-8 text-center">Đang tải chi tiết đơn hàng...</div>;
     if (!order) return <div className="p-8 text-center text-red-500">Không tìm thấy đơn hàng.</div>;
@@ -72,14 +100,29 @@ const OrderDetail = () => {
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                                 <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
-                                        order.orderStatus === 'failed' ? 'bg-red-50 text-red-700 border border-red-200' :
+                                        order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
                                             'bg-yellow-50 text-yellow-700 border border-yellow-200'
                                     }`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${order.orderStatus === 'paid' ? 'bg-green-500' : order.orderStatus === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${order.orderStatus === 'paid' ? 'bg-green-500' : order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
                                     {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
-                                        order.orderStatus === 'failed' ? 'Thất Bại' : 'Chờ Xử Lý'}
+                                        order.orderStatus === 'failed' ? 'Thất Bại' : 
+                                        order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>
-                                {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && (
+                                
+                                {order.orderStatus === 'pending' && timeLeft > 0 && (
+                                    <span className="text-red-500 text-sm font-bold flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-md border border-red-100">
+                                        <svg className="w-4 h-4 animate-spin-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        Hết hạn sau: {formatTime(timeLeft)}
+                                    </span>
+                                )}
+
+                                {order.orderStatus === 'pending' && timeLeft === 0 && (
+                                    <span className="text-gray-500 text-sm font-medium italic">
+                                        Đơn hàng đã hết hạn thanh toán
+                                    </span>
+                                )}
+
+                                {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && !(order.orderStatus === 'pending' && timeLeft === 0) && (
                                     <button
                                         onClick={async () => {
                                             try {

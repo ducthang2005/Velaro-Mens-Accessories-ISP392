@@ -6,6 +6,14 @@ import { Link } from 'react-router-dom';
 const OrderPage = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [currentTime, setCurrentTime] = useState(new Date().getTime());
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setCurrentTime(new Date().getTime());
+        }, 1000);
+        return () => clearInterval(interval);
+    }, []);
 
     useEffect(() => {
         api.get(API_ENDPOINTS.ORDERS)
@@ -18,6 +26,27 @@ const OrderPage = () => {
                 setLoading(false);
             });
     }, []);
+
+    const renderTimer = (order) => {
+        if (order.orderStatus !== 'pending') return null;
+        
+        const expireTime = new Date(order.createdAt).getTime() + 15 * 60 * 1000;
+        const diff = expireTime - currentTime;
+        
+        if (diff <= 0) {
+            return <span className="text-[10px] text-gray-500 italic">(Hết hạn)</span>;
+        }
+
+        const totalSeconds = Math.floor(diff / 1000);
+        const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+        const s = (totalSeconds % 60).toString().padStart(2, '0');
+        
+        return (
+            <span className="text-[11px] text-red-400 font-semibold animate-pulse tracking-wider">
+                {m}:{s}
+            </span>
+        );
+    };
 
     if (loading) return <div className="p-8 text-center">Đang tải lịch sử đơn hàng...</div>;
 
@@ -54,14 +83,18 @@ const OrderPage = () => {
                                             {order.totalAmount.toLocaleString('vi-VN')} đ
                                         </td>
                                         <td className="py-4 px-6">
-                                            <span className={`py-1 px-3 rounded-md text-xs font-medium border ${
-                                                order.orderStatus === 'paid' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                                                order.orderStatus === 'failed' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-                                                'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                                            }`}>
-                                                {order.orderStatus === 'paid' ? 'Đã Thanh Toán' : 
-                                                 order.orderStatus === 'failed' ? 'Thất Bại' : 'Chờ Xử Lý'}
-                                            </span>
+                                            <div className="flex items-center gap-2">
+                                                <span className={`py-1 px-3 rounded-md text-xs font-medium border ${
+                                                    order.orderStatus === 'paid' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                    order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                                                    'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
+                                                }`}>
+                                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' : 
+                                                     order.orderStatus === 'failed' ? 'Thất Bại' : 
+                                                     order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                                </span>
+                                                {renderTimer(order)}
+                                            </div>
                                         </td>
                                         <td className="py-4 px-6 text-right">
                                             <Link to={`/customer/orders/${order.orderId}`} className="text-blue-500 hover:text-blue-400 text-sm">

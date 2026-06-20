@@ -25,6 +25,14 @@ const paymentService = {
         );
         return data;
     },
+
+    syncMomoIpn: async (paymentData) => {
+        const { data } = await api.post(
+            API_ENDPOINTS.PAYMENT_IPN,
+            paymentData
+        );
+        return data;
+    },
 };
 
 export default paymentService;

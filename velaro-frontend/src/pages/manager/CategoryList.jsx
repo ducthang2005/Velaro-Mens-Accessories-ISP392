@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import categoryService from "../../services/categoryService";
+import { toast } from "react-toastify";
 
 export default function CategoryList() {
   const [categories, setCategories] = useState([]);
@@ -56,7 +57,7 @@ export default function CategoryList() {
       setShowModal(false);
       fetchCategories();
     } catch {
-      setFormError("Thao tác thất bại. Vui lòng thử lại.");
+      toast.error("Thao tác thất bại. Vui lòng thử lại.");
     } finally {
       setSubmitting(false);
     }
@@ -68,7 +69,7 @@ export default function CategoryList() {
       await categoryService.delete(id);
       fetchCategories();
     } catch {
-      alert("Xóa thất bại!");
+      toast.error("Xóa danh mục thất bại. Vui lòng thử lại.");
     }
   };
 

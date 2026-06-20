@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { ROUTES } from '../../constants/routes';
 import orderService from '../../services/orderService';
+import paymentService from "../../services/paymentService";
+
 
 const OrderDetail = () => {
     const { id } = useParams();
@@ -26,7 +29,7 @@ const OrderDetail = () => {
     useEffect(() => {
         if (order && order.orderStatus === 'pending') {
             const expireTime = new Date(order.createdAt).getTime() + 15 * 60 * 1000;
-            
+
             const updateTimer = () => {
                 const now = new Date().getTime();
                 const diff = expireTime - now;
@@ -36,7 +39,7 @@ const OrderDetail = () => {
                     setTimeLeft(diff);
                 }
             };
-            
+
             updateTimer();
             const interval = setInterval(updateTimer, 1000);
             return () => clearInterval(interval);
@@ -68,7 +71,7 @@ const OrderDetail = () => {
                         Đã đặt lúc: {new Date(order.createdAt).toLocaleString('vi-VN')}
                     </p>
                 </div>
-                <Link to="/customer/orders" className="px-6 py-2.5 rounded-full border border-gray-300 text-gray-600 hover:text-gray-900 hover:border-yellow-500 hover:bg-yellow-50 transition-all text-sm font-medium flex items-center gap-2">
+                <Link to={ROUTES.ORDERS} className="px-6 py-2.5 rounded-full border border-gray-300 text-gray-600 hover:text-gray-900 hover:border-yellow-500 hover:bg-yellow-50 transition-all text-sm font-medium flex items-center gap-2">
                     &larr; Lịch sử mua hàng
                 </Link>
             </div>
@@ -100,15 +103,15 @@ const OrderDetail = () => {
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                                 <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
-                                        order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
-                                            'bg-yellow-50 text-yellow-700 border border-yellow-200'
+                                    order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
+                                        'bg-yellow-50 text-yellow-700 border border-yellow-200'
                                     }`}>
                                     <span className={`w-1.5 h-1.5 rounded-full ${order.orderStatus === 'paid' ? 'bg-green-500' : order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
                                     {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
-                                        order.orderStatus === 'failed' ? 'Thất Bại' : 
-                                        order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                        order.orderStatus === 'failed' ? 'Thất Bại' :
+                                            order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>
-                                
+
                                 {order.orderStatus === 'pending' && timeLeft > 0 && (
                                     <span className="text-red-500 text-sm font-bold flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-md border border-red-100">
                                         <svg className="w-4 h-4 animate-spin-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -126,12 +129,13 @@ const OrderDetail = () => {
                                     <button
                                         onClick={async () => {
                                             try {
-                                                const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
+                                                const response = await paymentService.retryPayment({
                                                     orderCode: order.orderCode,
                                                     amount: order.totalAmount
                                                 });
-                                                if (res.data && res.data.payUrl) {
-                                                    window.location.href = res.data.payUrl;
+
+                                                if (response?.payUrl) {
+                                                    window.location.href = response.payUrl;
                                                 }
                                             } catch (err) {
                                                 alert("Không thể tạo yêu cầu thanh toán mới. Vui lòng thử lại sau.");

@@ -1,4 +1,4 @@
 export const PATHS = {
-    productDetail: (id) => `/products/${id}`,
-    orderDetail: (id) => `/customer/orders/${id}`,
+    PRODUCT_DETAIL: (id) => `/products/${id}`,
+    ORDER_DETAIL: (id) => `/customer/orders/${id}`,
 };

@@ -22,7 +22,7 @@ export default function ProductCard({ product, onAddToCart }) {
         <div className="group relative flex flex-col justify-between overflow-hidden bg-[#0a0a0a] border border-white/5 transition-all duration-300 h-full text-white rounded-xl">
 
             {/* Toàn bộ vùng nhấn để xem chi tiết */}
-            <Link to={PATHS.productDetail(product.productId)} className="flex flex-col flex-1">
+            <Link to={PATHS.PRODUCT_DETAIL(product.productId)} className="flex flex-col flex-1">
                 
                 {/* Image Section */}
                 <div className="relative aspect-[1/1] w-full overflow-hidden bg-[#121212] rounded-t-xl">

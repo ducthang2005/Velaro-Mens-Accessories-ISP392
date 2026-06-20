@@ -3,11 +3,10 @@ import CategorySection from "../../components/home/CategorySection";
 import ProductList from "../../components/home/FeaturedProduct";
 import AiChatBox from "../../components/ai/AiChatBox";
 export default function HomePage() {
-  // Lưu ý: Tốt nhất nên lấy user từ Context thay vì localStorage trực tiếp
+
   const userRole = localStorage.getItem("role");
 
   return (
-    // Dùng bg-neutral-50 cho nền sáng hài hòa
     <div>
 
       {/* 1. Hero Section */}

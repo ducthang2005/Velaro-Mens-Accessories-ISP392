@@ -46,7 +46,7 @@ export default function FeaturedProduct() {
                     {products.slice(0, 4).map((product) => (
                         <Link
                             key={product.productId}
-                            to={PATHS.productDetail(product.productId)}
+                            to={PATHS.PRODUCT_DETAIL(product.productId)}
                             className="group cursor-pointer"
                         >
                             <div className="relative aspect-[3/4] overflow-hidden bg-neutral-200 mb-8 shadow-sm">

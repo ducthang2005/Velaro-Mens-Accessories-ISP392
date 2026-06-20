@@ -16,7 +16,7 @@ export default function ProductGrid({
     if (products.length === 0) {
         return (
             <div className="text-center py-20 opacity-40 uppercase tracking-widest text-sm">
-                No products found.
+                Không tìm thấy sản phẩm.
             </div>
         );
     }

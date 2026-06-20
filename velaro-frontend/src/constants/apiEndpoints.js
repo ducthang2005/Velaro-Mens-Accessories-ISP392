@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
     PAYMENT_VERIFY: "/payments/momo/verify",
     PAYMENT_SUCCESS: "/payments/success",
     PAYMENT_FAILED: "/payments/failed",
+    PAYMENT_IPN: "/payments/momo/ipn",
 
     // Voucher
     VOUCHER_VALIDATE: "/vouchers/validate",

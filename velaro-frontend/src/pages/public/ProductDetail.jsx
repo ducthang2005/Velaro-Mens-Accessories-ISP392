@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import cartService from "../../services/cartService";
 import productService from "../../services/productService";
+import { toast } from "react-toastify";
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
@@ -63,25 +64,28 @@ export default function ProductDetail() {
 
     const handleAddToCart = async () => {
         if (sizes.length > 0 && !selectedSize) {
-            alert("Vui lòng chọn size");
+            toast.warning("Vui lòng chọn size");
             return;
         }
+
         if (colors.length > 0 && !selectedColor) {
-            alert("Vui lòng chọn màu");
+            toast.warning("Vui lòng chọn màu");
             return;
         }
+
         if (!selectedVariant) {
-            alert("Sản phẩm này hiện chưa có sẵn");
+            toast.error("Sản phẩm này hiện chưa có sẵn");
             return;
         }
+
         try {
             await cartService.addItem(selectedVariant.variantId, quantity);
-            alert("Đã thêm vào giỏ hàng!");
+            toast.success("Đã thêm vào giỏ hàng!");
         } catch (err) {
             if (err.response?.status === 401) {
-                alert("Vui lòng đăng nhập để thêm vào giỏ hàng.");
+                toast.info("Vui lòng đăng nhập để thêm vào giỏ hàng.");
             } else {
-                alert("Thêm vào giỏ hàng thất bại.");
+                toast.error("Thêm vào giỏ hàng thất bại.");
             }
         }
     };

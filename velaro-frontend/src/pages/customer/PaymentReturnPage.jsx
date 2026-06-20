@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import api from "../../services/api";
+import { toast } from "react-toastify";
+import { ROUTES } from "../../constants/routes";
+import paymentService from "../../services/paymentService";
 
 const PaymentReturnPage = () => {
     const [searchParams] = useSearchParams();
@@ -19,23 +21,23 @@ const PaymentReturnPage = () => {
             // Gửi API cập nhật trạng thái ngay từ Frontend (Dành cho môi trường Local)
             if (orderId) {
                 try {
-                    await api.post("/payments/momo/ipn", {
-                        orderId: orderId,
+                    await paymentService.syncMomoIpn({
+                        orderId,
                         resultCode: parseInt(resultCode || "0"),
                         amount: parseInt(amount),
-                        transId: transId
+                        transId
                     });
                 } catch (err) {
-                    console.error("Failed to sync payment status with backend", err);
+                    console.error("Không thể đồng bộ trạng thái thanh toán với hệ thống", err);
                 }
             }
 
             if (resultCode === "0") {
                 setStatus("success");
-                setMessage("Thanh toán thành công cho đơn hàng " + orderId);
+                toast.success("Thanh toán thành công cho đơn hàng " + orderId);
             } else {
                 setStatus("failed");
-                setMessage(message || "Giao dịch bị từ chối hoặc có lỗi xảy ra.");
+                toast.error("Giao dịch bị từ chối hoặc có lỗi xảy ra với " + orderId);
             }
         };
 
@@ -49,7 +51,7 @@ const PaymentReturnPage = () => {
                     <h2 className="text-2xl font-bold text-gray-700">Đang xử lý kết quả...</h2>
                 </div>
             )}
-            
+
             {status === "success" && (
                 <div className="py-10">
                     <div className="w-20 h-20 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -57,7 +59,7 @@ const PaymentReturnPage = () => {
                     </div>
                     <h2 className="text-3xl font-bold text-green-600 mb-2">Thanh toán thành công!</h2>
                     <p className="text-gray-600 mb-6">{message}</p>
-                    <button onClick={() => navigate('/customer/orders')} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Xem đơn hàng</button>
+                    <button onClick={() => navigate(ROUTES.CUSTOMER_ORDERS)} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Xem đơn hàng</button>
                 </div>
             )}
 
@@ -69,8 +71,8 @@ const PaymentReturnPage = () => {
                     <h2 className="text-3xl font-bold text-red-600 mb-2">Thanh toán thất bại!</h2>
                     <p className="text-gray-600 mb-6">{message}</p>
                     <div className="flex gap-4 justify-center">
-                        <button onClick={() => navigate('/customer/checkout')} className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Thử lại</button>
-                        <button onClick={() => navigate('/')} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Về trang chủ</button>
+                        <button onClick={() => navigate(ROUTES.CUSTOMER_CHECKOUT)} className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Thử lại</button>
+                        <button onClick={() => navigate(ROUTES.HOME)} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Về trang chủ</button>
                     </div>
                 </div>
             )}

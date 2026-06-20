@@ -3,6 +3,7 @@ import Select from 'react-select';
 import paymentService from '../../services/paymentService';
 import cartService from '../../services/cartService';
 import { useNavigate } from 'react-router-dom';
+import { toast } from "react-toastify";
 
 const CheckoutPage = () => {
     const [loading, setLoading] = useState(false);
@@ -181,16 +182,16 @@ const CheckoutPage = () => {
                 if (payment?.payUrl) {
                     window.location.href = payment.payUrl;
                 } else {
-                    alert("Không lấy được URL thanh toán từ MoMo.");
+                    toast.error("Không lấy được URL thanh toán từ MoMo.");
                 }
             } else {
-                alert(
+                toast.error(
                     "Phương thức thanh toán này hiện chưa được hỗ trợ. Vui lòng chọn MoMo."
                 );
             }
         } catch (error) {
             console.error("Lỗi khi tạo thanh toán MoMo:", error);
-            alert("Có lỗi xảy ra khi gọi API thanh toán.");
+            toast.error("Có lỗi xảy ra khi gọi API thanh toán.");
         } finally {
             setLoading(false);
         }

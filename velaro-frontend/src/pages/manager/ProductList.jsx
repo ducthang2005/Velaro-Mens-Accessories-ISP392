@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import productService from "../../services/productService";
 import categoryService from "../../services/categoryService";
 import brandService from "../../services/brandService";
-import api from "../../services/api";
+import { toast } from "react-toastify";
 
 export default function ProductList() {
   const [products, setProducts] = useState([]);
@@ -71,10 +71,10 @@ export default function ProductList() {
   const handleDeleteExistingImage = async (imageId) => {
     if (!window.confirm("Bạn có chắc muốn xóa ảnh này?")) return;
     try {
-      await api.delete(`/products/images/${imageId}`);
+      await productService.deleteImage(imageId);
       setExistingImages(prev => prev.filter(img => img.imageId !== imageId));
     } catch {
-      alert("Xóa ảnh thất bại.");
+      toast.error("Xóa ảnh thất bại.");
     }
   };
 
@@ -212,14 +212,19 @@ export default function ProductList() {
           status: v.status || "active",
         };
         if (v.variantId) {
-          await api.put(`/products/variants/${v.variantId}`, varPayload);
+          await productService.updateVariant(
+            v.variantId,
+            varPayload
+          );
         } else {
-          await api.post("/products/variants", varPayload);
+          await productService.createVariant(
+            varPayload
+          );
         }
       }
 
       for (const id of deletedVariants) {
-        await api.delete(`/products/variants/${id}`);
+        await productService.deleteVariant(id);
       }
 
       // Upload thumbnail mới

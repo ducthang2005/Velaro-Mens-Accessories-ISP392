@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../services/api';
-import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import orderService from "../../services/orderService";
 import { Link } from 'react-router-dom';
+import { PATHS } from "../../constants/paths";
 
 const OrderPage = () => {
     const [orders, setOrders] = useState([]);
@@ -16,23 +16,26 @@ const OrderPage = () => {
     }, []);
 
     useEffect(() => {
-        api.get(API_ENDPOINTS.ORDERS)
-            .then(res => {
-                setOrders(res.data);
-                setLoading(false);
-            })
-            .catch(err => {
+        const fetchOrders = async () => {
+            try {
+                const orders = await orderService.getAll();
+                setOrders(orders);
+            } catch (err) {
                 console.error("Lỗi lấy danh sách đơn hàng:", err);
+            } finally {
                 setLoading(false);
-            });
+            }
+        };
+
+        fetchOrders();
     }, []);
 
     const renderTimer = (order) => {
         if (order.orderStatus !== 'pending') return null;
-        
+
         const expireTime = new Date(order.createdAt).getTime() + 15 * 60 * 1000;
         const diff = expireTime - currentTime;
-        
+
         if (diff <= 0) {
             return <span className="text-[10px] text-gray-500 italic">(Hết hạn)</span>;
         }
@@ -40,7 +43,7 @@ const OrderPage = () => {
         const totalSeconds = Math.floor(diff / 1000);
         const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
         const s = (totalSeconds % 60).toString().padStart(2, '0');
-        
+
         return (
             <span className="text-[11px] text-red-400 font-semibold animate-pulse tracking-wider">
                 {m}:{s}
@@ -54,7 +57,7 @@ const OrderPage = () => {
         <div className="max-w-6xl mx-auto p-6 mt-10 mb-20 text-white">
             <h1 className="text-3xl font-bold text-white mb-2">Lịch sử Đơn hàng</h1>
             <p className="text-gray-400 mb-8 text-sm">Danh sách các đơn hàng bạn đã đặt trên hệ thống</p>
-            
+
             {orders.length === 0 ? (
                 <div className="text-center text-gray-500 py-10">Bạn chưa có đơn hàng nào.</div>
             ) : (
@@ -84,20 +87,19 @@ const OrderPage = () => {
                                         </td>
                                         <td className="py-4 px-6">
                                             <div className="flex items-center gap-2">
-                                                <span className={`py-1 px-3 rounded-md text-xs font-medium border ${
-                                                    order.orderStatus === 'paid' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                                                    order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-                                                    'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                                                }`}>
-                                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' : 
-                                                     order.orderStatus === 'failed' ? 'Thất Bại' : 
-                                                     order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                                <span className={`py-1 px-3 rounded-md text-xs font-medium border ${order.orderStatus === 'paid' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                        order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                                                            'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
+                                                    }`}>
+                                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
+                                                        order.orderStatus === 'failed' ? 'Thất Bại' :
+                                                            order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                                 </span>
                                                 {renderTimer(order)}
                                             </div>
                                         </td>
                                         <td className="py-4 px-6 text-right">
-                                            <Link to={`/customer/orders/${order.orderId}`} className="text-blue-500 hover:text-blue-400 text-sm">
+                                            <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-blue-500 hover:text-blue-400 text-sm">
                                                 Xem Chi Tiết
                                             </Link>
                                         </td>

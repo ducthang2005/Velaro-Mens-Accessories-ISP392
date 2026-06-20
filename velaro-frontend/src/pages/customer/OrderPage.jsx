@@ -8,6 +8,14 @@ const OrderPage = () => {
     const [loading, setLoading] = useState(true);
     const [currentTime, setCurrentTime] = useState(new Date().getTime());
 
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 6;
+
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentOrders = orders.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(orders.length / itemsPerPage);
+
     useEffect(() => {
         const interval = setInterval(() => {
             setCurrentTime(new Date().getTime());
@@ -37,7 +45,7 @@ const OrderPage = () => {
         const diff = expireTime - currentTime;
 
         if (diff <= 0) {
-            return <span className="text-[10px] text-gray-500 italic">(Hết hạn)</span>;
+            return <span className="text-[10px] text-gray-500 italic px-2 py-0.5 border border-gray-800 rounded bg-gray-900/50">(Hết hạn)</span>;
         }
 
         const totalSeconds = Math.floor(diff / 1000);
@@ -45,7 +53,7 @@ const OrderPage = () => {
         const s = (totalSeconds % 60).toString().padStart(2, '0');
 
         return (
-            <span className="text-[11px] text-red-400 font-semibold animate-pulse tracking-wider">
+            <span className="font-mono text-[12px] text-red-400 font-bold bg-red-500/10 px-2 py-1 rounded-md border border-red-500/20 shadow-[0_0_8px_rgba(248,113,113,0.15)] animate-pulse tracking-tight">
                 {m}:{s}
             </span>
         );
@@ -61,7 +69,7 @@ const OrderPage = () => {
             {orders.length === 0 ? (
                 <div className="text-center text-gray-500 py-10">Bạn chưa có đơn hàng nào.</div>
             ) : (
-                <div className="bg-[#0f0f0f] rounded-xl border border-gray-800 overflow-hidden shadow-lg">
+                <div className="bg-[#0f0f0f] rounded-xl border border-gray-800 overflow-hidden shadow-lg min-h-[400px]">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
@@ -74,7 +82,7 @@ const OrderPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="text-gray-400 text-sm">
-                                {orders.map(order => (
+                                {currentOrders.map(order => (
                                     <tr key={order.orderId} className="border-b border-gray-800/50 hover:bg-white/[0.02] transition-colors">
                                         <td className="py-4 px-6 font-medium text-white">
                                             {order.orderCode}
@@ -88,8 +96,8 @@ const OrderPage = () => {
                                         <td className="py-4 px-6">
                                             <div className="flex items-center gap-2">
                                                 <span className={`py-1 px-3 rounded-md text-xs font-medium border ${order.orderStatus === 'paid' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                                                        order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-                                                            'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
+                                                    order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                                                        'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
                                                     }`}>
                                                     {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
                                                         order.orderStatus === 'failed' ? 'Thất Bại' :
@@ -107,7 +115,41 @@ const OrderPage = () => {
                                 ))}
                             </tbody>
                         </table>
+
+
                     </div>
+                </div>
+            )}
+            {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-8">
+                    <button
+                        disabled={currentPage === 1}
+                        onClick={() => setCurrentPage(prev => prev - 1)}
+                        className="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-800 hover:bg-white/10 disabled:opacity-30 transition-all"
+                    >
+                        &lt;
+                    </button>
+
+                    {[...Array(totalPages)].map((_, i) => (
+                        <button
+                            key={i}
+                            onClick={() => setCurrentPage(i + 1)}
+                            className={`w-10 h-10 rounded-lg border transition-all ${currentPage === i + 1
+                                ? "bg-white text-black font-bold"
+                                : "border-black bg-[#0f0f0f] text-gray-400 hover:border-gray-700"
+                                }`}
+                        >
+                            {i + 1}
+                        </button>
+                    ))}
+
+                    <button
+                        disabled={currentPage === totalPages}
+                        onClick={() => setCurrentPage(prev => prev + 1)}
+                        className="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-800 hover:bg-white/10 disabled:opacity-30 transition-all"
+                    >
+                        &gt;
+                    </button>
                 </div>
             )}
         </div>

@@ -64,7 +64,9 @@ public class OrderServiceImpl implements OrderService {
 
         Order order = new Order();
         order.setAccount(account);
-        order.setOrderCode("ORDER_" + UUID.randomUUID().toString().substring(0, 8));
+        String datePart = java.time.format.DateTimeFormatter.ofPattern("yyMMdd").format(LocalDateTime.now());
+        String randomPart = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+        order.setOrderCode("VLR-" + datePart + "-" + randomPart);
         order.setOrderStatus("pending");
         order.setShippingFee(BigDecimal.ZERO);
         order.setCreatedAt(LocalDateTime.now());

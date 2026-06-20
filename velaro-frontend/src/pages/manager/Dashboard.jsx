@@ -34,13 +34,13 @@ const mockRevenueData = [
 export default function Dashboard() {
     const [activeTab, setActiveTab] = useState("dashboard");
     const [stats, setStats] = useState({
-        totalProducts: null,
-        totalUsers: null,
-        totalRevenue: 128500000,
-        totalOrders: 342,
-        pendingOrders: 18,
-        lowStock: 7,
-        totalCategories: "—",
+        totalProducts: 0,
+        totalUsers: 0,
+        totalRevenue: 0,
+        totalOrders: 0,
+        pendingOrders: 0,
+        lowStock: 0,
+        totalCategories: 0,
         categoryData: [],
     });
     const [loading, setLoading] = useState(true);
@@ -61,65 +61,51 @@ export default function Dashboard() {
                 let revenueDataArr = [];
 
                 try {
-                    const products = await productService.getAll();
+                    const [productsRes, ordersRes, usersRes] = await Promise.allSettled([
+                        productService.getAll(),
+                        orderService.getAllManager(),
+                        userService.getAll()
+                    ]);
 
-                    if (Array.isArray(products)) {
+                    if (productsRes.status === 'fulfilled' && Array.isArray(productsRes.value)) {
+                        const products = productsRes.value;
                         productsData = products.length;
 
                         const categoryCount = {};
-
                         products.forEach((p) => {
                             const catName = p.categoryName || "Khác";
                             categoryCount[catName] = (categoryCount[catName] || 0) + 1;
                         });
 
-                        // Colorful palette for Pie chart
-                        const COLORS = [
-                            "#3b82f6",
-                            "#f59e0b",
-                            "#10b981",
-                            "#8b5cf6",
-                            "#ef4444",
-                            "#ec4899",
-                        ];
-
+                        const COLORS = ["#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444", "#ec4899"];
                         categoryDistribution = Object.keys(categoryCount).map((key, index) => ({
                             name: key,
                             value: categoryCount[key],
                             color: COLORS[index % COLORS.length],
                         }));
+                    } else if (productsRes.status === 'rejected') {
+                        console.error("Failed to fetch products", productsRes.reason);
                     }
-                } catch (error) {
-                    console.error("Failed to fetch products", error);
-                }
 
-                try {
-                    const orders = await orderService.getAllManager();
-
-                    if (Array.isArray(orders)) {
+                    if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
+                        const orders = ordersRes.value;
                         ordersData = orders.filter(o => o.orderStatus !== 'cancelled').length;
-                        revenueDataNum = orders.reduce(
-                            (sum, order) => {
-                                const isValid = ['paid', 'completed', 'delivered'].includes(order.orderStatus);
-                                return isValid ? sum + Number(order.totalAmount || 0) : sum;
-                            },
-                            0
-                        );
+                        revenueDataNum = orders.reduce((sum, order) => {
+                            const isValid = ['paid', 'completed', 'delivered'].includes(order.orderStatus);
+                            return isValid ? sum + Number(order.totalAmount || 0) : sum;
+                        }, 0);
                         
                         pendingData = orders.filter(o => o.orderStatus === 'pending').length;
 
-                        // Calculate total revenue by year and month for the chart
                         const currentYear = new Date().getFullYear();
-
                         const monthlyData = Array.from({ length: 12 }, (_, i) => ({
                             name: `T${i + 1}`,
-                            revenue: 0, // renamed current to revenue for Recharts
+                            revenue: 0,
                             previous: 0,
                         }));
 
                         orders.forEach((order) => {
                             if (!order.createdAt) return;
-
                             let d;
                             if (Array.isArray(order.createdAt)) {
                                 const [year, month, day, hour, minute, second] = order.createdAt;
@@ -128,12 +114,10 @@ export default function Dashboard() {
                                 d = new Date(order.createdAt);
                             }
                             const year = d.getFullYear();
-                            const monthIndex = d.getMonth(); // 0-11
-                            const amount = Number(
-                                order.totalAmount || order.totalPrice || 0
-                            );
+                            const monthIndex = d.getMonth();
+                            const amount = Number(order.totalAmount || order.totalPrice || 0);
 
-                            if (order.orderStatus === 'paid' || order.orderStatus === 'completed' || order.orderStatus === 'delivered') {
+                            if (['paid', 'completed', 'delivered'].includes(order.orderStatus)) {
                                 if (year === currentYear) {
                                     monthlyData[monthIndex].revenue += amount;
                                 } else if (year === currentYear - 1) {
@@ -143,18 +127,17 @@ export default function Dashboard() {
                         });
 
                         revenueDataArr = monthlyData;
+                    } else if (ordersRes.status === 'rejected') {
+                        console.error("Failed to fetch orders", ordersRes.reason);
                     }
-                } catch (error) {
-                    console.error("Failed to fetch orders", error);
-                }
-                try {
-                    const users = await userService.getAll();
 
-                    if (Array.isArray(users)) {
-                        usersData = users.length;
+                    if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value)) {
+                        usersData = usersRes.value.length;
+                    } else if (usersRes.status === 'rejected') {
+                        console.error("Failed to fetch users", usersRes.reason);
                     }
                 } catch (error) {
-                    console.error("Failed to fetch users", error);
+                    console.error("Dashboard fetch error", error);
                 }
 
                 if (isMounted) {
@@ -176,8 +159,17 @@ export default function Dashboard() {
                 }
             }
         };
+        
+        // Fetch ngay lập tức khi mở tab
         fetchStats();
-        return () => { isMounted = false; };
+
+        // Cập nhật lại mỗi 5 giây (chạy ngầm, không làm chớp UI vì không set lại loading = true)
+        const intervalId = setInterval(fetchStats, 5000);
+
+        return () => { 
+            isMounted = false; 
+            clearInterval(intervalId);
+        };
     }, [activeTab]);
 
     const quickLinks = [
@@ -253,7 +245,7 @@ export default function Dashboard() {
                                     </div>
                                     <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Tổng doanh thu</h3>
                                     <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-white tracking-tight">{formatVND(stats.totalRevenue)}</span>
+                                        <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : formatVND(stats.totalRevenue)}</span>
                                     </div>
                                     <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
                                         <TrendingUp size={16} className="mr-2 text-green-400" />
@@ -266,7 +258,7 @@ export default function Dashboard() {
                                     </div>
                                     <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Tổng đơn hàng</h3>
                                     <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-white tracking-tight">{stats.totalOrders}</span>
+                                        <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : stats.totalOrders}</span>
                                     </div>
                                     <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
                                         <Activity size={16} className="mr-2 text-yellow-400" />
@@ -296,7 +288,7 @@ export default function Dashboard() {
                                     </h3>
                                     <div className="h-64 w-full">
                                         <ResponsiveContainer width="100%" height="100%">
-                                            <AreaChart data={revenueData && revenueData.length > 0 ? revenueData : mockRevenueData}>
+                                            <AreaChart data={loading ? [] : revenueData}>
                                                 <defs>
                                                     <linearGradient id="colorRevenueLuxury" x1="0" y1="0" x2="0" y2="1">
                                                         <stop offset="5%" stopColor="#ffffff" stopOpacity={0.2} />

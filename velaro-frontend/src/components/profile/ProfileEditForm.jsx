@@ -9,7 +9,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
   // --- Styles đồng bộ ---
   const inputStyle = "w-full px-4 py-3 text-sm text-gray-200 rounded-lg border border-zinc-700 bg-zinc-800/50 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 outline-none transition-all duration-300 placeholder-zinc-500";
   const labelStyle = "text-[10px] tracking-[0.2em] font-bold text-zinc-500 uppercase mb-2 block";
-  const errorStyle = "text-[11px] text-red-400 bg-red-900/20 border border-red-900/50 px-3 py-2 rounded-md animate-pulse";
+  const errorStyle = "mt-2 text-[11px] text-red-400 bg-red-900/20 border border-red-900/50 px-3 py-2 rounded-md animate-pulse";
 
   const [formData, setFormData] = useState({
     fullName: profile.fullName || '',
@@ -22,7 +22,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
   const [passData, setPassData] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [loading, setLoading] = useState(false);
   const [passLoading, setPassLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
   const [passError, setPassError] = useState('');
 
   const validatePassword = (password) => {
@@ -34,9 +34,64 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     return null;
   };
 
+  const validateInfo = () => {
+    const newErrors = {};
+
+    // 1. Phone validation
+    const phoneRegex = /^(03[2-9]|08[6]|09[678]|07[0678]|08[9]|09[03]|08[1-6]|08[8]|09[14]|05[268]|09[2]|05[9]|09[9])\d{7}$/;
+    if (formData.phone && !phoneRegex.test(formData.phone)) {
+        newErrors.phone = "Số điện thoại không hợp lệ (10 số, thuộc các nhà mạng VN).";
+    }
+
+    // 2. Full Name validation
+    const trimmedName = formData.fullName.trim();
+    const nameRegex = /^[\p{L}\s]+$/u;
+    if (trimmedName.length < 2 || trimmedName.length > 255) {
+        newErrors.fullName = "Họ tên phải từ 2 đến 255 ký tự.";
+    } else if (!nameRegex.test(trimmedName)) {
+        newErrors.fullName = "Họ tên chỉ được chứa chữ cái và khoảng trắng.";
+    }
+
+    // 3. Date of Birth validation
+    if (formData.dateOfBirth) {
+        const dob = new Date(formData.dateOfBirth);
+        const now = new Date();
+        if (dob > now) {
+            newErrors.dateOfBirth = "Ngày sinh không thể ở tương lai.";
+        } else {
+            let age = now.getFullYear() - dob.getFullYear();
+            const m = now.getMonth() - dob.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) {
+                age--;
+            }
+            if (age < 13) {
+                newErrors.dateOfBirth = "Bạn phải từ 13 tuổi trở lên.";
+            } else if (age > 120) {
+                newErrors.dateOfBirth = "Tuổi không hợp lệ.";
+            }
+        }
+    }
+
+    // 4. Gender validation
+    if (!["MALE", "FEMALE", "OTHER"].includes(formData.gender)) {
+        newErrors.gender = "Giới tính không hợp lệ.";
+    }
+
+    // 5. Address validation
+    if (!formData.address || !formData.address.trim()) {
+        newErrors.address = "Vui lòng nhập địa chỉ.";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleInfoChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+        setErrors(prev => ({ ...prev, [name]: null }));
+    }
   };
 
   const handlePassChange = (e) => {
@@ -64,7 +119,9 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
 
   const handleSaveInfo = async (e) => {
     e.preventDefault();
-    if (!formData.fullName) { setError("Họ tên không được để trống"); return; }
+    if (!validateInfo()) {
+        return;
+    }
 
     setLoading(true);
     try {
@@ -128,37 +185,44 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
 
       <form onSubmit={handleSaveInfo} className="space-y-6">
         <h3 className="text-zinc-100 font-semibold tracking-wide border-b border-zinc-800 pb-3 mb-6">Thông tin cá nhân</h3>
-        <input value={profile?.email || ''} readOnly className={`${inputStyle} opacity-50 cursor-not-allowed`} />
+        <div>
+          <label className={labelStyle}>Địa chỉ Email</label>
+          <input value={profile?.email || ''} readOnly className={`${inputStyle} opacity-50 cursor-not-allowed`} />
+        </div>
 
         <div className="grid grid-cols-1 gap-6">
           <div>
             <label className={labelStyle}>Họ và tên</label>
             <input name="fullName" value={formData.fullName} onChange={handleInfoChange} className={inputStyle} required />
+            {errors.fullName && <p className={errorStyle}>{errors.fullName}</p>}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelStyle}>Số điện thoại</label>
               <input name="phone" value={formData.phone} onChange={handleInfoChange} className={inputStyle} />
+              {errors.phone && <p className={errorStyle}>{errors.phone}</p>}
             </div>
             <div>
               <label className={labelStyle}>Giới tính</label>
               <select name="gender" value={formData.gender} onChange={handleInfoChange} className={inputStyle}>
                 <option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option>
               </select>
+              {errors.gender && <p className={errorStyle}>{errors.gender}</p>}
             </div>
           </div>
           <div>
             <label className={labelStyle}>Ngày sinh</label>
-            <input type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleInfoChange} className={inputStyle} />
+            <input type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleInfoChange} className={`${inputStyle} [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-50 hover:[&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer`} />
+            {errors.dateOfBirth && <p className={errorStyle}>{errors.dateOfBirth}</p>}
           </div>
           {/* TRƯỜNG ĐỊA CHỈ */}
           <div>
             <label className={labelStyle}>Địa chỉ</label>
             <textarea name="address" value={formData.address} onChange={handleInfoChange} className={`${inputStyle} min-h-[80px] resize-none`} />
+            {errors.address && <p className={errorStyle}>{errors.address}</p>}
           </div>
         </div>
 
-        {error && <p className={errorStyle}>{error}</p>}
         <button type="submit" disabled={loading} className="w-full py-4 bg-zinc-100 hover:bg-white text-black font-bold text-xs uppercase tracking-[0.2em] rounded-lg transition active:scale-[0.98]">
           {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
         </button>

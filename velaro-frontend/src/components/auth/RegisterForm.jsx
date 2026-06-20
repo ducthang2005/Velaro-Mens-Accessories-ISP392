@@ -50,7 +50,7 @@ const RegisterForm = ({ onSubmit }) => {
 
         // 4. Full Name validation
         const trimmedName = formData.fullName.trim();
-        const nameRegex = /^[a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠàáâãèéêìíòóôõùúăđĩũơƯĂẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼỀỀỂẾưăạảấầẩẫậắằẳẵặẹẻẽềềểếỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪễệỉịọỏốồổỗộớờởỡợụủứừỬỮỰỲỴÝỶỸửữựỳỵỷỹ\s]+$/;
+        const nameRegex = /^[\p{L}\s]+$/u;
         if (trimmedName.length < 2 || trimmedName.length > 255) {
             newErrors.fullName = "Họ tên phải từ 2 đến 255 ký tự.";
         } else if (!nameRegex.test(trimmedName)) {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import profileService from '../../services/profileService';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from "react-toastify";
+import ChangePasswordForm from '../auth/ChangePasswordForm';
 
 export default function ProfileEditForm({ profile, setProfile, onCancel, onSuccess }) {
   const { updateUser } = useAuth();
@@ -19,20 +20,8 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     address: profile.address || ''
   });
 
-  const [passData, setPassData] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [loading, setLoading] = useState(false);
-  const [passLoading, setPassLoading] = useState(false);
   const [errors, setErrors] = useState({});
-  const [passError, setPassError] = useState('');
-
-  const validatePassword = (password) => {
-    if (password.length < 8) return "Mật khẩu phải từ 8 ký tự trở lên.";
-    if (!/[A-Z]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 chữ hoa.";
-    if (!/[a-z]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 chữ thường.";
-    if (!/[0-9]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 chữ số.";
-    if (!/[!@#$%^&*]/.test(password)) return "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt.";
-    return null;
-  };
 
   const validateInfo = () => {
     const newErrors = {};
@@ -94,10 +83,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     }
   };
 
-  const handlePassChange = (e) => {
-    const { name, value } = e.target;
-    setPassData(prev => ({ ...prev, [name]: value }));
-  };
+
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files[0];
@@ -137,33 +123,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     }
   };
 
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    setPassError('');
-    if (passData.newPassword !== passData.confirmPassword) {
-      toast.error('Mật khẩu xác nhận không khớp');
-      return;
-    }
-    const validationError = validatePassword(passData.newPassword);
-    if (validationError) {
-      setPassError(validationError);
-      return;
-    }
-    setPassLoading(true);
-    try {
-      await profileService.changePassword(passData);
-      toast.success("Đổi mật khẩu thành công!");
-      setPassData({
-        oldPassword: "",
-        newPassword: "",
-        confirmPassword: ""
-      });
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Lỗi đổi mật khẩu");
-    } finally {
-      setPassLoading(false);
-    }
-  };
+
 
   return (
     <div className="max-w-xl mx-auto p-8 bg-zinc-900 rounded-2xl border border-zinc-800 shadow-2xl text-gray-200">
@@ -228,16 +188,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
         </button>
       </form>
 
-      <form onSubmit={handleChangePassword} className="mt-10 pt-10 border-t border-zinc-800 space-y-4">
-        <h3 className="text-zinc-100 font-semibold tracking-wide mb-4">Bảo mật</h3>
-        <input name="oldPassword" type="password" placeholder="Mật khẩu cũ" value={passData.oldPassword} onChange={handlePassChange} className={inputStyle} required />
-        <input name="newPassword" type="password" placeholder="Mật khẩu mới" value={passData.newPassword} onChange={handlePassChange} className={inputStyle} required />
-        <input name="confirmPassword" type="password" placeholder="Xác nhận mật khẩu" value={passData.confirmPassword} onChange={handlePassChange} className={inputStyle} required />
-        {passError && <p className={errorStyle}>{passError}</p>}
-        <button type="submit" disabled={passLoading} className="w-full py-3 border border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500 rounded-lg text-xs font-bold uppercase tracking-widest transition">
-          {passLoading ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
-        </button>
-      </form>
+      <ChangePasswordForm />
     </div>
   );
 }

@@ -28,6 +28,14 @@ const profileService = {
         );
         return data;
     },
+
+    initChangePassword: async (passwordData) => {
+        const { data } = await api.post(
+            API_ENDPOINTS.ACCOUNT_INIT_CHANGE_PASSWORD,
+            passwordData
+        );
+        return data;
+    },
 };
 
 export default profileService;

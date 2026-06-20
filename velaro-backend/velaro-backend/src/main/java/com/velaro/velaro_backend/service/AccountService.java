@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.velaro.velaro_backend.dto.request.ChangePasswordRequest;
+import com.velaro.velaro_backend.service.OtpService;
+import com.velaro.velaro_backend.service.EmailService;
 import java.io.IOException;
 
 @Service
@@ -18,6 +20,8 @@ public class AccountService {
     private final AccountRepository accountRepository;
     private final R2StorageService r2StorageService;
     private final PasswordEncoder passwordEncoder;
+    private final OtpService otpService;
+    private final EmailService emailService;
 
     public ProfileResponse getProfileByEmail(String email) {
         Account account = accountRepository.findByEmail(email)
@@ -49,6 +53,22 @@ public class AccountService {
         return avatarUrl;
     }
 
+    public void initChangePassword(String email, ChangePasswordRequest request) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        if (!passwordEncoder.matches(request.getOldPassword(), account.getPasswordHash())) {
+            throw new RuntimeException("Mật khẩu cũ không chính xác");
+        }
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new RuntimeException("Mật khẩu xác nhận không khớp");
+        }
+
+        String otp = otpService.generateOtp(email, "CHANGE_PASSWORD");
+        emailService.sendOtpEmail(email, otp, "xac nhan thay doi mat khau");
+    }
+
     public void changePassword(String email, ChangePasswordRequest request) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
@@ -59,6 +79,14 @@ public class AccountService {
 
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new RuntimeException("Mật khẩu xác nhận không khớp");
+        }
+
+        if (request.getOtp() == null || request.getOtp().isEmpty()) {
+            throw new RuntimeException("Vui lòng nhập mã OTP");
+        }
+
+        if (!otpService.verifyOtp(email, request.getOtp(), "CHANGE_PASSWORD")) {
+            throw new RuntimeException("OTP không hợp lệ hoặc đã hết hạn");
         }
 
         account.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));

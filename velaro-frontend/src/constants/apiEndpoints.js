@@ -8,6 +8,7 @@ export const API_ENDPOINTS = {
     ACCOUNT_PROFILE: "/accounts/profile",
     ACCOUNT_UPLOAD_AVATAR: "/accounts/profile/avatar",
     ACCOUNT_CHANGE_PASSWORD: "/accounts/profile/password",
+    ACCOUNT_INIT_CHANGE_PASSWORD: "/accounts/profile/password/init-otp",
     USERS: "/users",
 
     // ProductController

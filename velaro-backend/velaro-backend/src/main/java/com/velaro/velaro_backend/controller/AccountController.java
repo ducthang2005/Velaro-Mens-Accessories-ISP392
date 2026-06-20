@@ -45,7 +45,19 @@ public class AccountController {
         }
     }
 
-    // Đổi mật khẩu
+    // Gửi OTP để đổi mật khẩu
+    @PostMapping("/profile/password/init-otp")
+    public ResponseEntity<?> initChangePassword(Authentication authentication, @RequestBody com.velaro.velaro_backend.dto.request.ChangePasswordRequest request) {
+        try {
+            String email = authentication.getName();
+            accountService.initChangePassword(email, request);
+            return ResponseEntity.ok(Map.of("message", "Mã OTP đã được gửi đến email của bạn"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Đổi mật khẩu (xác nhận bằng OTP)
     @PutMapping("/profile/password")
     public ResponseEntity<?> changePassword(Authentication authentication, @RequestBody com.velaro.velaro_backend.dto.request.ChangePasswordRequest request) {
         try {

@@ -84,8 +84,8 @@ public class PaymentController {
         try {
             String orderId = (String) payload.get("orderId");
             // Strip the timestamp suffix if it exists (for retried payments)
-            if (orderId != null && orderId.contains("-")) {
-                orderId = orderId.split("-")[0];
+            if (orderId != null && orderId.matches(".*-\\d{13}$")) {
+                orderId = orderId.substring(0, orderId.lastIndexOf("-"));
             }
             int resultCode = (Integer) payload.get("resultCode");
             Long amountLong = Long.parseLong(payload.get("amount").toString());

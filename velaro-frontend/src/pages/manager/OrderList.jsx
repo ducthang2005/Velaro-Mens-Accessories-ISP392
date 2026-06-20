@@ -13,19 +13,36 @@ export default function OrderList() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchOrders = async () => {
+        let isMounted = true;
+
+        const fetchOrders = async (isInitial = false) => {
+            if (isInitial) setLoading(true);
             try {
                 const data = await orderService.getAllManager();
-                const ordersArray = Array.isArray(data) ? data : (data?.content || []);
-                setOrders(ordersArray);
+                if (isMounted) {
+                    const ordersArray = Array.isArray(data) ? data : (data?.content || []);
+                    setOrders(ordersArray);
+                }
             } catch (error) {
                 console.error("Failed to load orders:", error);
             } finally {
-                setLoading(false);
+                if (isMounted && isInitial) {
+                    setLoading(false);
+                }
             }
         };
 
-        fetchOrders();
+        fetchOrders(true); // Tải lần đầu tiên
+
+        // Tự động làm mới dữ liệu mỗi 5 giây ngầm bên dưới
+        const intervalId = setInterval(() => {
+            fetchOrders(false);
+        }, 5000);
+
+        return () => {
+            isMounted = false;
+            clearInterval(intervalId);
+        };
     }, []);
 
     const getStatusStyle = (status) => {

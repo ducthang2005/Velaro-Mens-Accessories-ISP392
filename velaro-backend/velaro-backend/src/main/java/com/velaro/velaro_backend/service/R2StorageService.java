@@ -159,4 +159,34 @@ public class R2StorageService {
                 .build();
         s3Client.deleteObject(deleteReq);
     }
+
+    public void deleteAvatarByUrl(String url) {
+        if (url != null && url.startsWith(publicUrl)) {
+            String key = url.substring(publicUrl.length() + 1);
+            DeleteObjectRequest deleteReq = DeleteObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(key)
+                    .build();
+            try {
+                s3Client.deleteObject(deleteReq);
+            } catch (Exception e) {
+                System.err.println("Failed to delete avatar from R2: " + e.getMessage());
+            }
+        }
+    }
+
+    public void deleteBrandImageByUrl(String url) {
+        if (url != null && url.startsWith(brandPublicUrl)) {
+            String key = url.substring(brandPublicUrl.length() + 1);
+            DeleteObjectRequest deleteReq = DeleteObjectRequest.builder()
+                    .bucket(brandBucketName)
+                    .key(key)
+                    .build();
+            try {
+                s3Client.deleteObject(deleteReq);
+            } catch (Exception e) {
+                System.err.println("Failed to delete brand image from R2: " + e.getMessage());
+            }
+        }
+    }
 }

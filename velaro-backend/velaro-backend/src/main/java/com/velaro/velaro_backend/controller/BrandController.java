@@ -52,6 +52,11 @@ public class BrandController {
         Brand brand = brandRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy thương hiệu với ID: " + id));
 
+        // Xóa logo cũ trên Cloudflare R2 nếu có logo mới được cập nhật
+        if (brandDetails.getLogoUrl() != null && !brandDetails.getLogoUrl().equals(brand.getLogoUrl())) {
+            r2StorageService.deleteBrandImageByUrl(brand.getLogoUrl());
+        }
+
         // Cập nhật thông tin mới
         brand.setBrandName(brandDetails.getBrandName());
         brand.setDescription(brandDetails.getDescription());
@@ -68,7 +73,14 @@ public class BrandController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteBrand(@PathVariable Integer id) {
         try {
+            Brand brand = brandRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found"));
+            String logoUrl = brand.getLogoUrl();
+
             brandRepository.deleteById(id);
+
+            // Xóa ảnh logo trên Cloudflare R2 sau khi xóa dữ liệu DB thành công
+            r2StorageService.deleteBrandImageByUrl(logoUrl);
+
             // Trả về chuỗi JSON thông báo thành công
             return ResponseEntity.ok().body("{\"message\": \"Xóa thành công\"}");
         } catch (DataIntegrityViolationException e) {

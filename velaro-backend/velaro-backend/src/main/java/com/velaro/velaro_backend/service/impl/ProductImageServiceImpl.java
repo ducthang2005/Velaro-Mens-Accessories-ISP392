@@ -102,6 +102,23 @@ public class ProductImageServiceImpl implements ProductImageService {
     public void deleteImage(int imageId) {
         ProductImage image = productImageRepository.findById(imageId)
                 .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));
+
+        // Delete physical file from Cloudflare R2
+        String imageUrl = image.getImageUrl();
+        if (imageUrl != null && imageUrl.startsWith(publicUrl)) {
+            String key = imageUrl.substring(publicUrl.length() + 1);
+            try {
+                software.amazon.awssdk.services.s3.model.DeleteObjectRequest deleteReq = 
+                    software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
+                        .bucket(bucketName)
+                        .key(key)
+                        .build();
+                s3Client.deleteObject(deleteReq);
+            } catch (Exception e) {
+                System.err.println("Failed to delete product image from R2: " + e.getMessage());
+            }
+        }
+
         productImageRepository.delete(image);
     }
 

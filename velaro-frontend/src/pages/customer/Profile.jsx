@@ -30,24 +30,24 @@ export default function Profile() {
   if (!profile) return <div className="text-center mt-20 text-gray-500">Đang tải hồ sơ...</div>;
 
   return (
-    <div className="max-w-4xl mx-auto mt-10 mb-20 p-8 bg-white text-gray-900 rounded-lg shadow-sm border border-gray-100">
-      <h2 className="text-2xl font-bold mb-8 text-center uppercase tracking-widest">Hồ Sơ Khách Hàng</h2>
+    <div className="min-h-screen bg-[#f8f9fa] pt-12 pb-20 px-4">
+      <div className="max-w-3xl mx-auto">
+        {message && <div className="mb-6 text-center text-green-700 font-medium bg-green-50 p-4 rounded-lg border border-green-200 shadow-sm">{message}</div>}
 
-      {message && <div className="mb-8 text-center text-green-700 font-medium bg-green-50 p-4 rounded border border-green-200">{message}</div>}
-
-      {isEditing ? (
-        <ProfileEditForm
-          profile={profile}
-          setProfile={setProfile}
-          onCancel={() => setIsEditing(false)}
-          onSuccess={handleSuccess}
-        />
-      ) : (
-        <ProfileView
-          profile={profile}
-          onEditClick={() => setIsEditing(true)}
-        />
-      )}
+        {isEditing ? (
+          <ProfileEditForm
+            profile={profile}
+            setProfile={setProfile}
+            onCancel={() => setIsEditing(false)}
+            onSuccess={handleSuccess}
+          />
+        ) : (
+          <ProfileView
+            profile={profile}
+            onEditClick={() => setIsEditing(true)}
+          />
+        )}
+      </div>
     </div>
   );
 }

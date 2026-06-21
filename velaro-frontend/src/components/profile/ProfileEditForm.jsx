@@ -7,10 +7,10 @@ import ChangePasswordForm from '../auth/ChangePasswordForm';
 export default function ProfileEditForm({ profile, setProfile, onCancel, onSuccess }) {
   const { updateUser } = useAuth();
 
-  // --- Styles đồng bộ ---
-  const inputStyle = "w-full px-4 py-3 text-sm text-gray-200 rounded-lg border border-zinc-700 bg-zinc-800/50 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 outline-none transition-all duration-300 placeholder-zinc-500";
-  const labelStyle = "text-[10px] tracking-[0.2em] font-bold text-zinc-500 uppercase mb-2 block";
-  const errorStyle = "mt-2 text-[11px] text-red-400 bg-red-900/20 border border-red-900/50 px-3 py-2 rounded-md animate-pulse";
+  // --- Styles đồng bộ với CheckoutPage ---
+  const inputStyle = "w-full bg-transparent border-0 border-b-2 border-[#151b2b]/30 focus:ring-0 focus:border-[#151b2b] px-0 py-3 text-lg text-black font-semibold placeholder-gray-400 transition-colors outline-none";
+  const labelStyle = "block text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1";
+  const errorStyle = "mt-2 text-xs text-red-500 font-medium";
 
   const [formData, setFormData] = useState({
     fullName: profile.fullName || '',
@@ -126,25 +126,29 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
 
 
   return (
-    <div className="max-w-xl mx-auto p-8 bg-zinc-900 rounded-2xl border border-zinc-800 shadow-2xl text-gray-200">
+    <div className="w-full p-8 md:p-12 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 text-black">
+      <h2 className="text-2xl font-bold mb-8 text-center uppercase tracking-widest text-black">Hồ Sơ Khách Hàng</h2>
       <div className="flex flex-col items-center mb-10">
         <div className="relative group">
-          <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-zinc-700 ring-4 ring-zinc-800 transition-transform group-hover:scale-105">
+          <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-white ring-4 ring-gray-50 shadow-lg transition-transform group-hover:scale-105">
             {profile?.avatarUrl ? <img src={profile.avatarUrl} className="w-full h-full object-cover" /> :
-              <div className="w-full h-full bg-gradient-to-br from-zinc-700 to-zinc-600 flex items-center justify-center text-3xl font-bold text-zinc-300">
+              <div className="w-full h-full bg-gray-100 flex items-center justify-center text-3xl font-bold text-gray-400">
                 {profile?.email?.[0] || 'U'}
               </div>
             }
           </div>
-          <label className="absolute bottom-0 right-0 bg-white text-black p-2 rounded-full shadow-lg cursor-pointer hover:bg-zinc-200 transition">
+          <label className="absolute bottom-0 right-0 bg-[#151b2b] text-white p-2 rounded-full shadow-lg cursor-pointer hover:bg-[#0f131f] transition">
             <input type="file" className="hidden" accept="image/*" onChange={handleAvatarUpload} />
             ✎
           </label>
         </div>
       </div>
 
-      <form onSubmit={handleSaveInfo} className="space-y-6">
-        <h3 className="text-zinc-100 font-semibold tracking-wide border-b border-zinc-800 pb-3 mb-6">Thông tin cá nhân</h3>
+      <form onSubmit={handleSaveInfo} className="space-y-8">
+        <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-6 flex items-center gap-4">
+            <span className="w-8 h-[1px] bg-gray-400"></span>
+            Thông tin cá nhân
+        </h3>
         <div>
           <label className={labelStyle}>Địa chỉ Email</label>
           <input value={profile?.email || ''} readOnly className={`${inputStyle} opacity-50 cursor-not-allowed`} />
@@ -183,7 +187,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
           </div>
         </div>
 
-        <button type="submit" disabled={loading} className="w-full py-4 bg-zinc-100 hover:bg-white text-black font-bold text-xs uppercase tracking-[0.2em] rounded-lg transition active:scale-[0.98]">
+        <button type="submit" disabled={loading} className="w-full bg-[#151b2b] hover:bg-[#0f131f] text-white py-4 rounded-lg font-bold tracking-widest uppercase transition-colors flex items-center justify-center gap-3">
           {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
         </button>
       </form>

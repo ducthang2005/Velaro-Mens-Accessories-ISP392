@@ -60,11 +60,11 @@ export default function Register() {
       {/* LEFT - IMAGE & BRANDING */}
       <section className="relative hidden md:block md:col-span-7 h-full w-full">
         <img
-          src={loginImg}
+          src="https://pub-7003f991c9ee426fa678b8266bdcd9a6.r2.dev/z7958677349044_db5e346b31ed77ba10224e27f79e77e8.jpg"
           className="absolute inset-0 w-full h-full object-cover"
           alt="Luxury background"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
 
         <div className="absolute bottom-16 left-16 right-16 text-white max-w-md">
           <span className="text-xs tracking-[0.4em] uppercase text-gray-400 font-medium mb-2 block">
@@ -73,7 +73,7 @@ export default function Register() {
           <h1 className="text-5xl tracking-wide uppercase font-light leading-tight font-serif mb-6">
             GIA NHẬP <br /> VELARO
           </h1>
-          <div className="w-12 h-[1px] bg-white mb-6"></div>
+          <div className="w-12 h-px bg-white mb-6"></div>
           <p className="text-sm text-gray-400 leading-relaxed font-light">
             Trở thành một phần của cộng đồng tinh hoa. Khám phá những bộ sưu tập giới hạn và tận hưởng đặc quyền dành riêng cho bạn từ hôm nay.
           </p>
@@ -84,7 +84,7 @@ export default function Register() {
       <section className="flex flex-col justify-between items-center px-8 py-8 md:col-span-5 bg-[#0D0D0D] relative overflow-y-auto custom-scrollbar">
         <div className="hidden md:block pt-4"></div>
 
-        <div className="w-full max-w-[420px] my-auto py-4">
+        <div className="w-full max-w-105 my-auto py-4">
           {step === 'register' ? (
             <>
               <div className="mb-6">
@@ -163,7 +163,7 @@ export default function Register() {
           )}
         </div>
 
-        <footer className="w-full max-w-[420px] flex justify-center gap-6 text-[10px] text-gray-500 font-light pt-6">
+        <footer className="w-full max-w-105 flex justify-center gap-6 text-[10px] text-gray-500 font-light pt-6">
           <a href="#" className="hover:text-gray-300 transition">Pháp lý</a>
           <a href="#" className="hover:text-gray-300 transition">Quyền riêng tư</a>
           <a href="#" className="hover:text-gray-300 transition">Toàn cầu</a>

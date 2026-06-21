@@ -59,4 +59,9 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> resendRegisterOtp(@RequestBody Map<String, String> body) {
         return ResponseEntity.ok(authService.resendRegisterOtp(body.get("email")));
     }
+
+    @PostMapping("/google")
+    public ResponseEntity<LoginResponse> googleLogin(@Valid @RequestBody com.velaro.velaro_backend.dto.request.GoogleLoginRequest request) {
+        return ResponseEntity.ok(authService.googleLogin(request));
+    }
 }

@@ -63,7 +63,7 @@ const OrderDetail = () => {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-200 pb-8 mb-10 gap-6 relative z-10">
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900 tracking-wide">
-                        ĐƠN HÀNG <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-yellow-600">#{order.orderCode}</span>
+                        ĐƠN HÀNG <span className="text-transparent bg-clip-text bg-linear-to-r from-yellow-500 to-yellow-600">#{order.orderCode}</span>
                     </h1>
                     <p className="text-gray-500 mt-2 text-sm flex items-center gap-3">
                         <span className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse shadow-[0_0_8px_rgba(234,179,8,0.5)]"></span>
@@ -194,7 +194,7 @@ const OrderDetail = () => {
 
                     <div className="mt-8 pt-6 border-t border-gray-200">
                         <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Tổng thanh toán</p>
-                        <p className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-yellow-600">
+                        <p className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-yellow-500 to-yellow-600">
                             {order.totalAmount.toLocaleString('vi-VN')} ₫
                         </p>
                     </div>

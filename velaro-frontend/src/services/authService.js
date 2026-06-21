@@ -18,6 +18,13 @@ export const login = async (email, password) => {
   return response.data;
 };
 
+export const loginWithGoogle = async (credential) => {
+  const response = await api.post(API_ENDPOINTS.AUTH_GOOGLE_LOGIN, {
+    credential,
+  });
+  return response.data;
+};
+
 /**
  * Hàm đăng ký
  * @param {Object} formData 

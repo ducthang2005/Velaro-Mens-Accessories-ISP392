@@ -3,7 +3,9 @@ import { useAuth } from "../../context/AuthContext";
 export default function ProfileView({ profile, onEditClick }) {
   const { logout } = useAuth();
   return (
-    <div className="flex flex-col md:flex-row gap-8">
+    <div className="w-full p-8 md:p-12 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 text-black">
+      <h2 className="text-2xl font-bold mb-8 text-center uppercase tracking-widest text-black">Hồ Sơ Khách Hàng</h2>
+      <div className="flex flex-col md:flex-row gap-12">
       {/* Phần Avatar */}
       <div className="flex flex-col items-center gap-4 w-full md:w-1/3 border-r pr-4">
         <div className="w-32 h-32 rounded-full overflow-hidden bg-gray-200 border-2 border-gray-300">
@@ -54,6 +56,7 @@ export default function ProfileView({ profile, onEditClick }) {
             <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Địa chỉ</p>
             <p className="font-medium text-lg">{profile.address || 'Chưa cập nhật'}</p>
           </div>
+        </div>
         </div>
       </div>
     </div>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
+import { login, loginWithGoogle } from '../../services/authService';
 import { useAuth } from '../../context/AuthContext';
-import { login } from '../../services/authService';
 import LoginForm from '../../components/auth/LoginForm';
 import { redirectByRole } from '../../utils/redirectByRole';
 import loginImg from "../../assets/images/login-bg.jpg";
@@ -37,13 +38,37 @@ export default function Login() {
     }
   };
 
+  const handleGoogle = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      try {
+        setLoading(true);
+        // implicit flow returns access_token
+        const data = await loginWithGoogle(tokenResponse.access_token);
+        
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("role", data.role);
+        localStorage.setItem("user", JSON.stringify(data));
+
+        authLogin(data);
+        redirectByRole(data.role, navigate);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Đăng nhập Google thất bại');
+      } finally {
+        setLoading(false);
+      }
+    },
+    onError: () => {
+      setError('Đăng nhập Google bị hủy hoặc thất bại');
+    }
+  });
+
   return (
     <main className="w-full h-screen grid grid-cols-1 md:grid-cols-12 overflow-hidden bg-[#0D0D0D] font-sans text-white">
 
       {/* LEFT - IMAGE & BRANDING */}
       <section className="relative hidden md:block md:col-span-7 h-full">
         <img
-          src={loginImg}
+          src="https://pub-7003f991c9ee426fa678b8266bdcd9a6.r2.dev/z7958677349044_db5e346b31ed77ba10224e27f79e77e8.jpg"
           className="absolute inset-0 w-full h-full object-cover"
           alt="Luxury background"
         />
@@ -96,6 +121,7 @@ export default function Login() {
               {/* GOOGLE BUTTON */}
               <button
                 type="button"
+                onClick={() => handleGoogle()}
                 className="flex items-center justify-center gap-2.5 py-2.5 px-4 rounded border border-zinc-800 bg-zinc-900/40 text-xs text-gray-300 hover:bg-zinc-800/80 hover:text-white transition duration-300"
               >
                 {/* SVG Google chuẩn */}

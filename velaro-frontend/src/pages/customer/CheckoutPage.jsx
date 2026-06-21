@@ -4,7 +4,7 @@ import paymentService from '../../services/paymentService';
 import cartService from '../../services/cartService';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "react-toastify";
-
+import profileService from '../../services/profileService';
 const CheckoutPage = () => {
     const [loading, setLoading] = useState(false);
     const [cartItems, setCartItems] = useState([]);
@@ -210,7 +210,7 @@ const CheckoutPage = () => {
                         {/* THÔNG TIN GIAO HÀNG */}
                         <section>
                             <h2 className="text-lg font-bold text-black uppercase tracking-widest mb-8 flex items-center gap-4">
-                                <span className="w-8 h-[2px] bg-[#151b2b]"></span>
+                                <span className="w-8 h-0.5 bg-[#151b2b]"></span>
                                 Thông tin giao hàng
                             </h2>
 
@@ -270,7 +270,7 @@ const CheckoutPage = () => {
                         {/* PHƯƠNG THỨC THANH TOÁN */}
                         <section>
                             <h2 className="text-lg font-bold text-black uppercase tracking-widest mb-6 flex items-center gap-4">
-                                <span className="w-8 h-[2px] bg-[#151b2b]"></span>
+                                <span className="w-8 h-0.5 bg-[#151b2b]"></span>
                                 Phương thức thanh toán
                             </h2>
 
@@ -323,7 +323,7 @@ const CheckoutPage = () => {
                                 Đơn hàng của bạn
                             </h2>
 
-                            <div className="space-y-4 mb-6 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                            <div className="space-y-4 mb-6 max-h-100 overflow-y-auto pr-2 custom-scrollbar">
                                 {cartItems.map((item, index) => (
                                     <div key={index} className="flex gap-4 items-center bg-white p-3 rounded-lg border border-gray-100 shadow-sm">
                                         <div className="relative">

@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ROUTES } from '../../constants/routes';
 import orderService from '../../services/orderService';
-import paymentService from "../../services/paymentService";
-
+import { TrackingModal } from '../../components/shipment';
 
 const OrderDetail = () => {
     const { id } = useParams();
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [timeLeft, setTimeLeft] = useState(0);
+    const [trackingOpen, setTrackingOpen] = useState(false);
 
     useEffect(() => {
         const fetchOrder = async () => {
@@ -29,7 +28,7 @@ const OrderDetail = () => {
     useEffect(() => {
         if (order && order.orderStatus === 'pending') {
             const expireTime = new Date(order.createdAt).getTime() + 15 * 60 * 1000;
-
+            
             const updateTimer = () => {
                 const now = new Date().getTime();
                 const diff = expireTime - now;
@@ -39,7 +38,7 @@ const OrderDetail = () => {
                     setTimeLeft(diff);
                 }
             };
-
+            
             updateTimer();
             const interval = setInterval(updateTimer, 1000);
             return () => clearInterval(interval);
@@ -71,7 +70,7 @@ const OrderDetail = () => {
                         Đã đặt lúc: {new Date(order.createdAt).toLocaleString('vi-VN')}
                     </p>
                 </div>
-                <Link to={ROUTES.ORDERS} className="px-6 py-2.5 rounded-full border border-gray-300 text-gray-600 hover:text-gray-900 hover:border-yellow-500 hover:bg-yellow-50 transition-all text-sm font-medium flex items-center gap-2">
+                <Link to="/customer/orders" className="px-6 py-2.5 rounded-full border border-gray-300 text-gray-600 hover:text-gray-900 hover:border-yellow-500 hover:bg-yellow-50 transition-all text-sm font-medium flex items-center gap-2">
                     &larr; Lịch sử mua hàng
                 </Link>
             </div>
@@ -103,15 +102,15 @@ const OrderDetail = () => {
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                                 <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
-                                    order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
-                                        'bg-yellow-50 text-yellow-700 border border-yellow-200'
+                                        order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
+                                            'bg-yellow-50 text-yellow-700 border border-yellow-200'
                                     }`}>
                                     <span className={`w-1.5 h-1.5 rounded-full ${order.orderStatus === 'paid' ? 'bg-green-500' : order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
                                     {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
-                                        order.orderStatus === 'failed' ? 'Thất Bại' :
-                                            order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                        order.orderStatus === 'failed' ? 'Thất Bại' : 
+                                        order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>
-
+                                
                                 {order.orderStatus === 'pending' && timeLeft > 0 && (
                                     <span className="text-red-500 text-sm font-bold flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-md border border-red-100">
                                         <svg className="w-4 h-4 animate-spin-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -129,13 +128,12 @@ const OrderDetail = () => {
                                     <button
                                         onClick={async () => {
                                             try {
-                                                const response = await paymentService.retryPayment({
+                                                const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
                                                     orderCode: order.orderCode,
                                                     amount: order.totalAmount
                                                 });
-
-                                                if (response?.payUrl) {
-                                                    window.location.href = response.payUrl;
+                                                if (res.data && res.data.payUrl) {
+                                                    window.location.href = res.data.payUrl;
                                                 }
                                             } catch (err) {
                                                 alert("Không thể tạo yêu cầu thanh toán mới. Vui lòng thử lại sau.");
@@ -148,6 +146,25 @@ const OrderDetail = () => {
                                 )}
                             </div>
                         </div>
+
+                        {/* TRACKING BUTTON - chỉ hiện khi có mã vận đơn */}
+                        {order.trackingCode && (
+                            <div className="col-span-2 pt-2 border-t border-gray-100">
+                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Vận chuyển</p>
+                                <div className="flex items-center gap-3">
+                                    <span className="text-sm font-mono text-gray-700">{order.trackingCode}</span>
+                                    <button
+                                        onClick={() => setTrackingOpen(true)}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-yellow-50 border border-yellow-200 text-yellow-700 text-xs font-semibold hover:bg-yellow-100 transition-colors"
+                                    >
+                                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                                        </svg>
+                                        Theo dõi đơn hàng
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -206,7 +223,6 @@ const OrderDetail = () => {
                                 {order.items && order.items.map((item, idx) => (
                                     <tr key={item.orderItemId} className={`hover:bg-gray-100/50 transition-colors ${idx !== order.items.length - 1 ? 'border-b border-gray-100' : ''}`}>
                                         <td className="py-5 px-6 font-medium text-gray-900 flex items-center gap-4">
-                                            {/* Removed image to keep it clean and avoid broken placeholder, focused on text */}
                                             <div>
                                                 <p className="text-base font-bold">{item.productName}</p>
                                                 <p className="text-xs text-gray-500 mt-1 block md:hidden">{item.color || '-'} / {item.size || '-'}</p>
@@ -225,6 +241,13 @@ const OrderDetail = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Tracking Modal */}
+            <TrackingModal
+                isOpen={trackingOpen}
+                onClose={() => setTrackingOpen(false)}
+                defaultOrderNumber={order.trackingCode || ''}
+            />
         </div>
     );
 };

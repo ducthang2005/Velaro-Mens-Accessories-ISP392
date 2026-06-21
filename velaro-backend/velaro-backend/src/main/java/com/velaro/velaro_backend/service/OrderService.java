@@ -12,4 +12,5 @@ public interface OrderService {
     List<OrderResponse> getUserOrders(String email);
     List<OrderResponse> getAllOrders();
     OrderDetailResponse getOrderDetail(String email, int orderId);
+    void assignTracking(int orderId, String trackingCode, String shippingService); // <-- THÊM
 }

@@ -31,7 +31,12 @@ public class Order {
     @Column(name = "orderStatus", length = 50)
     private String orderStatus = "pending";
 
+    @Column(name = "trackingCode", length = 100)
+    private String trackingCode;
+
+    @Column(name = "shippingService", length = 50)
+    private String shippingService;
+
     @Column(name = "createdAt")
     private LocalDateTime createdAt;
 }
-

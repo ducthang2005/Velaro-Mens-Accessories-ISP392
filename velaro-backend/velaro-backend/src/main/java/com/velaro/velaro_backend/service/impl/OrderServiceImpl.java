@@ -70,7 +70,7 @@ public class OrderServiceImpl implements OrderService {
         order.setOrderStatus("pending");
         order.setShippingFee(BigDecimal.ZERO);
         order.setCreatedAt(LocalDateTime.now());
-        
+
         if (appliedVoucher != null) {
             order.setVoucher(appliedVoucher);
             // BR-09: Increment usedCount
@@ -102,8 +102,7 @@ public class OrderServiceImpl implements OrderService {
                 account.getAccountId(),
                 "Đặt hàng thành công",
                 "Đơn hàng " + savedOrder.getOrderCode() + " của bạn đã được tạo thành công và đang chờ xác nhận.",
-                NotificationType.ORDER_SUCCESS
-        );
+                NotificationType.ORDER_SUCCESS);
 
         return savedOrder;
     }
@@ -125,11 +124,10 @@ public class OrderServiceImpl implements OrderService {
                 voucherRepository.save(v);
 
                 userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(
-                        order.getAccount().getAccountId(), v.getVoucherId()
-                ).ifPresent(uv -> {
-                    uv.setStatus("available");
-                    userVoucherRepository.save(uv);
-                });
+                        order.getAccount().getAccountId(), v.getVoucherId()).ifPresent(uv -> {
+                            uv.setStatus("available");
+                            userVoucherRepository.save(uv);
+                        });
             }
         }
         orderRepository.save(order);
@@ -151,8 +149,7 @@ public class OrderServiceImpl implements OrderService {
                 resultCode == 0
                         ? "Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua MoMo."
                         : "Thanh toán cho đơn hàng " + order.getOrderCode() + " không thành công. Vui lòng thử lại.",
-                resultCode == 0 ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED
-        );
+                resultCode == 0 ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED);
     }
 
     private PaymentMethod getOrCreateMomoMethod() {
@@ -187,15 +184,15 @@ public class OrderServiceImpl implements OrderService {
             BigDecimal subtotal = items.stream()
                     .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            
+
             BigDecimal discount = BigDecimal.ZERO;
             if (order.getVoucher() != null) {
                 discount = calculateDiscountAmount(order.getVoucher(), subtotal);
             }
-            
+
             BigDecimal totalAmount = subtotal.subtract(discount)
                     .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
-            
+
             res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
 
             return res;
@@ -217,20 +214,21 @@ public class OrderServiceImpl implements OrderService {
             BigDecimal subtotal = items.stream()
                     .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            
+
             BigDecimal discount = BigDecimal.ZERO;
             if (order.getVoucher() != null) {
                 discount = calculateDiscountAmount(order.getVoucher(), subtotal);
             }
-            
+
             BigDecimal totalAmount = subtotal.subtract(discount)
                     .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
-            
+
             res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
 
             return res;
         }).collect(Collectors.toList());
     }
+
     @Override
     public OrderDetailResponse getOrderDetail(String email, int orderId) {
         Account account = accountRepository.findByEmail(email)
@@ -240,7 +238,7 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
 
         if (!order.getAccount().getAccountId().equals(account.getAccountId()) &&
-            !account.getRole().equalsIgnoreCase("MANAGER")) {
+                !account.getRole().equalsIgnoreCase("MANAGER")) {
             throw new RuntimeException("No permission to view this order");
         }
 
@@ -269,7 +267,7 @@ public class OrderServiceImpl implements OrderService {
 
         BigDecimal totalAmount = subtotal.subtract(discount)
                 .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
-        
+
         res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
 
         if (!payments.isEmpty()) {
@@ -295,7 +293,7 @@ public class OrderServiceImpl implements OrderService {
 
         return res;
     }
-    
+
     private BigDecimal calculateDiscountAmount(Voucher voucher, BigDecimal subtotal) {
         BigDecimal discount = BigDecimal.ZERO;
         if ("percentage".equalsIgnoreCase(voucher.getDiscountType())) {
@@ -304,9 +302,27 @@ public class OrderServiceImpl implements OrderService {
             if (voucher.getMaxDiscount() != null && discount.compareTo(voucher.getMaxDiscount()) > 0) {
                 discount = voucher.getMaxDiscount();
             }
-        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType()) || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
+        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType())
+                || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
             discount = voucher.getDiscountValue();
         }
         return discount.min(subtotal);
+    }
+    // Thêm vào cuối class OrderServiceImpl, trước dấu } cuối cùng
+
+    @Override
+    @Transactional
+    public void assignTracking(int orderId, String trackingCode, String shippingService) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+        order.setTrackingCode(trackingCode);
+        order.setShippingService(shippingService);
+        orderRepository.save(order);
+
+        notificationService.createNotification(
+                order.getAccount().getAccountId(),
+                "Đơn hàng đang được giao",
+                "Đơn hàng " + order.getOrderCode() + " đã được giao cho Viettel Post. Mã vận đơn: " + trackingCode,
+                NotificationType.ORDER_SUCCESS);
     }
 }

@@ -13,16 +13,20 @@ public class OrderDetailResponse {
     private BigDecimal shippingFee;
     private BigDecimal totalAmount;
     private LocalDateTime createdAt;
-    
+
     // Customer info
     private String customerName;
     private String customerPhone;
     private String customerAddress;
-    
+
     // Payment info
     private String paymentMethod;
     private String transactionCode;
-    
+
+    // Shipping info
+    private String trackingCode;
+    private String shippingService;
+
     // Items
     private List<OrderItemDto> items;
 }

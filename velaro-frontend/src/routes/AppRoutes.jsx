@@ -1,6 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
 import { ROLES } from '../constants/role';
-import { ROUTES } from '../constants/routes';
 
 // AUTH
 import Login from '../pages/auth/Login'
@@ -35,9 +34,9 @@ import ProtectedRoute from '../guards/ProtectedRoute'
 
 // MANAGER PAGES
 import ProductList from '../pages/manager/ProductList'
-import BrandListPage from '../pages/manager/BrandListPage'
+import BrandListPage from '../pages/manager/BrandListPage' // Đã chuyển sang import từ thư mục manager
 import CustomerList from '../pages/manager/CustomerList'
-import OrderList from '../pages/manager/OrderList'
+import ShipmentPage from '../pages/manager/ShipmentPage'
 
 // ADMIN PAGES
 import InternalAccounts from '../pages/admin/InternalAccounts'
@@ -49,42 +48,120 @@ export default function AppRoutes() {
   return (
     <Routes>
 
-      {/*PUBLIC*/}
-      <Route path={ROUTES.HOME} element={<MainLayout><HomePage /></MainLayout>} />
-      <Route path={ROUTES.CART} element={<MainLayout><CartPage /></MainLayout>} />
+      {/* ================= PUBLIC ================= */}
+      <Route
+        path="/"
+        element={
+          <MainLayout>
+            <HomePage />
+          </MainLayout>
 
-      {/*PUBLIC - PRODUCT*/}
-      <Route path={ROUTES.PRODUCTS} element={<MainLayout><ProductsPage /></MainLayout>}/>
-      <Route path={ROUTES.PRODUCT_DETAIL} element={<MainLayout><ProductDetail /></MainLayout>}/>
+        }
+      />
+      {/* ================= Products ================= */}
+      <Route
+        path="/products"
+        element={
+          <MainLayout>
+            <ProductsPage />
+          </MainLayout>
+        }
+      />
 
-      {/*AUTH*/}
-      <Route path={ROUTES.LOGIN} element={<AuthLayout><Login /></AuthLayout>} />
-      <Route path={ROUTES.REGISTER} element={<AuthLayout><Register /></AuthLayout>} />
+      <Route
+        path="/products/:id"
+        element={
+          <MainLayout>
+            <ProductDetail />
+          </MainLayout>
+        }
+      />
 
-      {/*CUSTOMER*/}
-      <Route path={ROUTES.CUSTOMER_PROFILE} element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><CustomerProfile /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.CHECKOUT} element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><CheckoutPage /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.PAYMENT_RETURN} element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><PaymentReturnPage /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.ORDERS} element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><OrderPage /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.ORDER_DETAIL} element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><OrderDetail /></MainLayout></ProtectedRoute>}/>
+      <Route
+        path="/cart"
+        element={
+          <MainLayout>
+            <CartPage />
+          </MainLayout>
+        }
+      />
+      <Route
+        path="/manager/categories"
+        element={
+          <ProtectedRoute allowedRoles={['manager']}>
+            <MainLayout>
+              <CategoryList />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+      {/* ================= AUTH ================= */}
+      <Route path="/login" element={<AuthLayout><Login /></AuthLayout>} />
+      <Route path="/register" element={<AuthLayout><Register /></AuthLayout>} />
 
-      {/*ADMIN*/}
-      <Route path={ROUTES.ADMIN} element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]}><AdminLayout /></ProtectedRoute>}>
-        <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminDashboard />} />
-        <Route path={ROUTES.ADMIN_ACCOUNTS} element={<InternalAccounts />} />
-        <Route path={ROUTES.ADMIN_SECURITY_LOGS} element={<SecurityLogs />} />
+      {/* ================= CUSTOMER ================= */}
+      <Route
+        path="/customer/profile"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><CustomerProfile /></MainLayout></ProtectedRoute>}
+      />
+      <Route
+        path="/customer/checkout"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><CheckoutPage /></MainLayout></ProtectedRoute>}
+      />
+      <Route
+        path="/customer/payments/return"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><PaymentReturnPage /></MainLayout></ProtectedRoute>}
+      />
+      <Route
+        path="/customer/orders"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><OrderPage /></MainLayout></ProtectedRoute>}
+      />
+      <Route
+        path="/customer/orders/:id"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><OrderDetail /></MainLayout></ProtectedRoute>}
+      />
+
+      {/* ================= ADMIN ================= */}
+      <Route
+        path="/admin/*"
+        element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]}><AdminLayout /></ProtectedRoute>}
+      >
+        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="accounts" element={<InternalAccounts />} />
+        <Route path="security-logs" element={<SecurityLogs />} />
       </Route>
 
-      {/*MANAGER*/}
-      <Route path={ROUTES.MANAGER_CATEGORIES} element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><CategoryList /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.MANAGER_DASHBOARD} element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ManagerDashboard /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.MANAGER_PRODUCTS} element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ProductList /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.MANAGER_BRANDS}element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><BrandListPage /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.MANAGER_CUSTOMERS}element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><CustomerList /></MainLayout></ProtectedRoute>}/>
-      <Route path={ROUTES.MANAGER_ORDERS} element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><OrderList /></MainLayout></ProtectedRoute>}/>
+      {/* ================= MANAGER ================= */}
+      <Route
+        path="/manager/dashboard"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ManagerDashboard /></MainLayout></ProtectedRoute>}
+      />
+      <Route
+        path="/manager/products"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ProductList /></MainLayout></ProtectedRoute>}
+      />
 
-      {/*STAFF*/}
-      <Route path={ROUTES.STAFF_DASHBOARD} element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}/>
+      {/* ROUTE DÀNH CHO QUẢN LÝ THƯƠNG HIỆU */}
+      <Route
+        path="/manager/brands"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><BrandListPage /></MainLayout></ProtectedRoute>}
+      />
+
+      <Route
+        path="/manager/customers"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><CustomerList /></MainLayout></ProtectedRoute>}
+      />
+      {/* SHIPMENT */}
+      <Route
+        path="/manager/shipments"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ShipmentPage /></MainLayout></ProtectedRoute>}
+      />
+
+      {/* ================= STAFF ================= */}
+      <Route
+        path="/staff/dashboard"
+        element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
+      />
 
     </Routes>
   )

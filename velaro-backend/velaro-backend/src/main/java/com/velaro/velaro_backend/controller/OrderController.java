@@ -5,10 +5,12 @@ import com.velaro.velaro_backend.dto.response.OrderResponse;
 import com.velaro.velaro_backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -32,4 +34,13 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getOrderDetail(authentication.getName(), id));
     }
 
+    // Manager gán mã tracking sau khi tạo vận đơn VTP
+    @PutMapping("/{id}/tracking")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ResponseEntity<Void> assignTracking(
+            @PathVariable int id,
+            @RequestBody Map<String, String> body) {
+        orderService.assignTracking(id, body.get("trackingCode"), body.get("shippingService"));
+        return ResponseEntity.ok().build();
+    }
 }

@@ -33,8 +33,13 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-serif text-[#1a1a1a]">Tổng quan Hệ thống</h1>
+    <div>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-300 to-gray-500">
+            Welcome back, Admin
+        </h1>
+        <p className="text-gray-400 mt-2 text-sm tracking-wide">Hệ thống quản trị hệ thống Velaro.</p>
+      </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {stats.map((stat, idx) => (
@@ -48,8 +53,8 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-8 min-h-[400px] flex items-center justify-center">
-        <p className="text-gray-400">Khu vực hiển thị Biểu đồ hoặc Log (Đang phát triển)</p>
+      <div className="bg-[#0f0f0f] border border-gray-800 p-6 rounded-2xl shadow-2xl mt-8 min-h-[400px] flex items-center justify-center">
+        <p className="text-gray-500 text-sm tracking-widest uppercase">Khu vực hiển thị Biểu đồ hoặc Log (Đang phát triển)</p>
       </div>
     </div>
   );

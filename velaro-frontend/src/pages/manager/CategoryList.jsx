@@ -10,6 +10,8 @@ export default function CategoryList() {
   const [form, setForm] = useState({ categoryName: "", description: "" });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     fetchCategories();
@@ -75,6 +77,9 @@ export default function CategoryList() {
 
   if (loading) return <div className="p-6">Đang tải...</div>;
 
+  const totalPages = Math.ceil(categories.length / itemsPerPage);
+  const currentCategories = categories.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
@@ -98,14 +103,14 @@ export default function CategoryList() {
             </tr>
           </thead>
           <tbody>
-            {categories.length === 0 ? (
+            {currentCategories.length === 0 ? (
               <tr>
                 <td colSpan={4} className="text-center py-4 text-gray-400">
                   Chưa có danh mục nào
                 </td>
               </tr>
             ) : (
-              categories.map(c => (
+              currentCategories.map(c => (
                 <tr key={c.categoryId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
                   <td className="px-4 py-3">{c.categoryId}</td>
                   <td className="px-4 py-3 font-medium text-white">{c.categoryName}</td>
@@ -129,6 +134,26 @@ export default function CategoryList() {
             )}
           </tbody>
         </table>
+        {totalPages > 1 && (
+          <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
+            <div className="flex gap-2">
+              <button 
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Trang trước
+              </button>
+              <button 
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Trang sau
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* MODAL */}

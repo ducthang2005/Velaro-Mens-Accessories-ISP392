@@ -14,15 +14,22 @@ export default function Navbar() {
             <div className="max-w-[1440px] mx-auto flex justify-between items-center px-10 py-6">
 
                 {/* Logo sang trọng hơn với tracking lớn */}
-                <a href={ROUTES.HOME} className="cursor-pointer">
+                <a 
+                    href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : ROUTES.MANAGER_DASHBOARD) : ROUTES.HOME} 
+                    className="cursor-pointer"
+                >
                     <h1 className="text-2xl tracking-[0.5em] font-serif uppercase cursor-pointer text-white">
                         Velaro
                     </h1>
                 </a>
 
                 <nav className="flex items-center gap-10">
-                    <a href={ROUTES.HOME} className={navLinkClass}>TRANG CHỦ</a>
-                    <a href={ROUTES.PRODUCTS} className={navLinkClass}>SẢN PHẨM</a>
+                    {(!user || user.role?.toLowerCase() !== ROLES.ADMIN) && (
+                        <>
+                            <a href={ROUTES.HOME} className={navLinkClass}>TRANG CHỦ</a>
+                            <a href={ROUTES.PRODUCTS} className={navLinkClass}>SẢN PHẨM</a>
+                        </>
+                    )}
 
                     {user && user.role?.toLowerCase() === "customer" && (
                         <a href={ROUTES.ORDERS} className={navLinkClass}>ĐƠN HÀNG</a>
@@ -36,12 +43,17 @@ export default function Navbar() {
                                 </a>
                             )}
 
-                            <a href={ROUTES.CART} className="text-white/60 hover:text-[#f1d299] transition-colors duration-300" title="Giỏ hàng">
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                                </svg>
-                            </a>
-                            <NotificationBell/>
+                            {user.role?.toLowerCase() === ROLES.CUSTOMER && (
+                                <>
+                                    <a href={ROUTES.CART} className="text-white/60 hover:text-[#f1d299] transition-colors duration-300" title="Giỏ hàng">
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                                        </svg>
+                                    </a>
+                                    <NotificationBell/>
+                                </>
+                            )}
+                            
                             {[ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) && (
                                 <button onClick={logout} className="text-[10px] uppercase tracking-[0.2em] text-red-400 hover:text-white transition-colors">
                                     Logout

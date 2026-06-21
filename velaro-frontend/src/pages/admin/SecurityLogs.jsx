@@ -28,7 +28,7 @@ export default function SecurityLogs() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-serif text-[#1a1a1a] flex items-center gap-2">
+          <h1 className="text-2xl font-serif text-white flex items-center gap-2">
             <ShieldCheck size={28} className="text-[#d4af37]" />
             Nhật ký Bảo mật
           </h1>
@@ -40,7 +40,7 @@ export default function SecurityLogs() {
         <button 
           onClick={fetchLogs}
           disabled={isLoading}
-          className="bg-white text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors flex items-center space-x-2 shadow-sm border border-gray-200 disabled:opacity-50"
+          className="bg-[#1a1a1a] text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors flex items-center space-x-2 shadow-sm border border-gray-700 disabled:opacity-50"
         >
           <RefreshCw size={18} className={isLoading ? "animate-spin" : ""} />
           <span>Làm mới</span>

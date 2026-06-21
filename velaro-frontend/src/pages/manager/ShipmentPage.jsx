@@ -13,6 +13,8 @@ const authHeaders = () => ({
 export default function ShipmentPage() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     // Tracking modal
     const [trackingOpen, setTrackingOpen] = useState(false);
@@ -80,31 +82,34 @@ export default function ShipmentPage() {
         return map[status] || { text: status, cls: 'bg-gray-100 text-gray-500' };
     };
 
+    const totalPages = Math.ceil(orders.length / itemsPerPage);
+    const currentOrders = orders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
     return (
         <div className="p-6 max-w-6xl mx-auto space-y-6">
-            <h1 className="text-2xl font-bold">Quản lý vận chuyển</h1>
+            <h1 className="text-2xl font-bold text-white">Quản lý vận chuyển</h1>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Gán tracking */}
-                <div className="bg-white border border-gray-200 rounded-2xl p-5">
+                <div className="bg-white border border-gray-200 rounded-2xl p-5 text-black">
                     <h2 className="text-sm font-semibold text-gray-700 mb-4">Gán mã vận đơn VTP vào đơn hàng</h2>
                     <div className="space-y-3">
                         <input
                             type="number"
                             placeholder="Order ID (số)"
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
                             value={assignForm.orderId}
                             onChange={(e) => setAssignForm(f => ({ ...f, orderId: e.target.value }))}
                         />
                         <input
                             type="text"
                             placeholder="Mã vận đơn Viettel Post..."
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
                             value={assignForm.trackingCode}
                             onChange={(e) => setAssignForm(f => ({ ...f, trackingCode: e.target.value }))}
                         />
                         <select
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
                             value={assignForm.shippingService}
                             onChange={(e) => setAssignForm(f => ({ ...f, shippingService: e.target.value }))}
                         >
@@ -129,13 +134,13 @@ export default function ShipmentPage() {
                 </div>
 
                 {/* Tra cứu nhanh */}
-                <div className="bg-white border border-gray-200 rounded-2xl p-5">
+                <div className="bg-white border border-gray-200 rounded-2xl p-5 text-black">
                     <h2 className="text-sm font-semibold text-gray-700 mb-4">Tra cứu vận đơn</h2>
                     <div className="flex gap-2">
                         <input
                             type="text"
                             placeholder="Nhập mã vận đơn VTP..."
-                            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
                             value={quickTrack}
                             onChange={(e) => setQuickTrack(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleTrack(quickTrack)}
@@ -152,7 +157,7 @@ export default function ShipmentPage() {
             </div>
 
             {/* Danh sách đơn hàng */}
-            <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+            <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden text-black">
                 <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-gray-700">Tất cả đơn hàng</h2>
                     <button onClick={fetchOrders} className="text-xs text-gray-500 hover:text-black">↻ Làm mới</button>
@@ -172,10 +177,10 @@ export default function ShipmentPage() {
                         <tbody>
                             {loading ? (
                                 <tr><td colSpan={6} className="text-center py-10 text-gray-400">Đang tải...</td></tr>
-                            ) : orders.length === 0 ? (
+                            ) : currentOrders.length === 0 ? (
                                 <tr><td colSpan={6} className="text-center py-10 text-gray-400">Chưa có đơn hàng nào</td></tr>
                             ) : (
-                                orders.map((order) => {
+                                currentOrders.map((order) => {
                                     const s = statusLabel(order.orderStatus);
                                     return (
                                         <tr key={order.orderId} className="border-b border-gray-100 hover:bg-gray-50">
@@ -215,6 +220,26 @@ export default function ShipmentPage() {
                             )}
                         </tbody>
                     </table>
+                    {totalPages > 1 && (
+                        <div className="flex justify-end p-4 border-t border-gray-100 bg-white">
+                            <div className="flex gap-2">
+                                <button 
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className="px-3 py-1.5 text-sm bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    Trang trước
+                                </button>
+                                <button 
+                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={currentPage === totalPages}
+                                    className="px-3 py-1.5 text-sm bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    Trang sau
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

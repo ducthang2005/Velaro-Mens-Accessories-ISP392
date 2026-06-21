@@ -81,10 +81,10 @@ export default function InternalAccounts() {
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-serif text-[#1a1a1a]">Quản lý Nhân sự Nội bộ</h1>
+        <h1 className="text-2xl font-serif text-white">Quản lý Nhân sự</h1>
         <button 
           onClick={() => setIsModalOpen(true)}
-          className="bg-[#1a1a1a] text-[#d4af37] px-4 py-2 rounded-lg hover:bg-[#333333] transition-colors flex items-center space-x-2 shadow-md border border-[#333333]"
+          className="bg-[#1a1a1a] text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors flex items-center space-x-2 shadow-md border border-gray-700"
         >
           <Plus size={18} />
           <span>Tạo tài khoản</span>

@@ -5,6 +5,8 @@ export default function CustomerList() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const fetchCustomers = async () => {
@@ -26,6 +28,31 @@ export default function CustomerList() {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
   };
 
+  const handleExportCSV = () => {
+    if (customers.length === 0) return;
+    
+    const headers = ['ID', 'Họ và tên', 'Email', 'SĐT', 'Số đơn', 'Tổng chi tiêu', 'Trạng thái'];
+    
+    const csvRows = customers.map(c => [
+      c.accountId,
+      `"${c.fullName || ''}"`,
+      `"${c.email || ''}"`,
+      `"${c.phone || ''}"`,
+      c.totalOrders || 0,
+      c.totalSpent || 0,
+      c.status
+    ].join(','));
+    
+    const csvString = [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob(['\uFEFF' + csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `khach_hang_${new Date().getTime()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -33,6 +60,9 @@ export default function CustomerList() {
       </div>
     );
   }
+
+  const totalPages = Math.ceil(customers.length / itemsPerPage);
+  const currentCustomers = customers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
@@ -43,6 +73,13 @@ export default function CustomerList() {
             Danh sách tất cả khách hàng đã đăng ký trên hệ thống
           </p>
         </div>
+        <button 
+          onClick={handleExportCSV}
+          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors flex items-center gap-2"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Xuất CSV
+        </button>
       </div>
 
       {error && (
@@ -63,14 +100,14 @@ export default function CustomerList() {
             </tr>
           </thead>
           <tbody>
-            {customers.length === 0 ? (
+            {currentCustomers.length === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-4 text-gray-400">
                   Chưa có khách hàng nào
                 </td>
               </tr>
             ) : (
-              customers.map(c => (
+              currentCustomers.map(c => (
                 <tr key={c.accountId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
                   <td className="px-4 py-3">{c.accountId}</td>
                   <td className="px-4 py-3 font-medium text-white">{c.fullName || "—"}</td>
@@ -90,6 +127,26 @@ export default function CustomerList() {
             )}
           </tbody>
         </table>
+        {totalPages > 1 && (
+          <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
+            <div className="flex gap-2">
+              <button 
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Trang trước
+              </button>
+              <button 
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Trang sau
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

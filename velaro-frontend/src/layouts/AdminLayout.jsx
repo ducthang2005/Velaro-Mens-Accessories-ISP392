@@ -1,30 +1,26 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
+import Navbar from '../components/layout/Navbar';
 import AdminSidebar from '../components/admin/AdminSidebar';
 
 export default function AdminLayout({ children }) {
   return (
-    <div className="flex min-h-screen bg-[#f8f6f0] font-sans">
-      {/* Sidebar cố định bên trái */}
-      <AdminSidebar />
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Top Header/Topbar (Tùy chọn, có thể thêm sau) */}
-        <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-8 shadow-sm shrink-0">
-          <h2 className="text-xl font-semibold text-gray-800 font-serif">Hệ thống Quản trị</h2>
-          <div className="flex items-center gap-4">
-             <div className="w-10 h-10 rounded-full bg-[#d4af37] text-white flex items-center justify-center font-bold shadow-md">
-                AD
-             </div>
+    <div className="bg-[#050505] min-h-screen text-gray-200 font-sans flex flex-col">
+      <Navbar />
+      
+      <main className="pt-[100px] flex-1 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          
+          <div className="lg:col-span-1">
+            <AdminSidebar />
           </div>
-        </header>
 
-        {/* Scrollable Content */}
-        <main className="flex-1 overflow-y-auto p-8">
-          {children || <Outlet />}
-        </main>
-      </div>
+          <div className="lg:col-span-3 space-y-6">
+            {children || <Outlet />}
+          </div>
+          
+        </div>
+      </main>
     </div>
   );
 }

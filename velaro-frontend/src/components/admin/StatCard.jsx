@@ -2,16 +2,17 @@ import React from 'react';
 
 export default function StatCard({ title, value, icon: Icon, description }) {
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
-      <div>
-        <p className="text-sm font-medium text-gray-500 mb-1">{title}</p>
-        <h3 className="text-2xl font-bold text-[#1a1a1a]">{value}</h3>
-        {description && (
-          <p className="text-xs text-gray-400 mt-1">{description}</p>
-        )}
+    <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
+      <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+        {Icon && <Icon size={100} className="text-white" />}
       </div>
-      <div className="w-12 h-12 rounded-full bg-[#f8f6f0] flex items-center justify-center text-[#d4af37]">
-        {Icon && <Icon size={24} />}
+      <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">{title}</h3>
+      <div className="mt-4 flex items-baseline gap-2 relative z-10">
+        <span className="text-4xl font-light text-white tracking-tight">{value}</span>
+      </div>
+      <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
+        {Icon && <Icon size={16} className="mr-2 text-blue-400" />}
+        <span>{description}</span>
       </div>
     </div>
   );

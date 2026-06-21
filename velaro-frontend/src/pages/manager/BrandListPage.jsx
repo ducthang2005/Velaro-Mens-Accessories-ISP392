@@ -9,6 +9,8 @@ export default function BrandListPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingBrand, setEditingBrand] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     useEffect(() => {
         fetchBrands();
@@ -85,6 +87,9 @@ export default function BrandListPage() {
 
     if (loading) return <div className="p-6 text-gray-300">Đang tải...</div>;
 
+    const totalPages = Math.ceil(brands.length / itemsPerPage);
+    const currentBrands = brands.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
     return (
         <div className="p-6">
             {/* Tiêu đề & Nút bấm đồng bộ hoàn toàn với CategoryList */}
@@ -104,10 +109,30 @@ export default function BrandListPage() {
             {/* Khung bao ngoài bảng với viền border-gray-800 mỏng gọn */}
             <div className="overflow-x-auto rounded-xl border border-gray-800">
                 <BrandTable
-                    brands={brands}
+                    brands={currentBrands}
                     onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }}
                     onDelete={handleDeleteBrand}
                 />
+                {totalPages > 1 && (
+                    <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
+                        <div className="flex gap-2">
+                            <button 
+                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                disabled={currentPage === 1}
+                                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Trang trước
+                            </button>
+                            <button 
+                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                disabled={currentPage === totalPages}
+                                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Trang sau
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Modal Form */}

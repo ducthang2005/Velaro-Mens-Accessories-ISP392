@@ -1,114 +1,221 @@
 // src/pages/manager/ShipmentPage.jsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { TrackingModal } from '../../components/shipment';
 import { shipmentService } from '../../services/shipmentService';
+import axios from 'axios';
+
+const token = () => localStorage.getItem('token');
+
+const authHeaders = () => ({
+    headers: { Authorization: `Bearer ${token()}` }
+});
 
 export default function ShipmentPage() {
+    const [orders, setOrders] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    // Tracking modal
     const [trackingOpen, setTrackingOpen] = useState(false);
     const [trackingOrderNum, setTrackingOrderNum] = useState('');
-    const [cancelLoading, setCancelLoading] = useState(null);
 
-    // Giả lập danh sách đơn đã tạo vận đơn — thực tế fetch từ order API
-    const [orders] = useState([
-        // { id: 1, orderNumber: 'VTP123456', customerName: 'Nguyễn Văn A', status: 'Đang giao' }
-    ]);
+    // Assign tracking form
+    const [assignForm, setAssignForm] = useState({ orderId: '', trackingCode: '', shippingService: 'LCOD' });
+    const [assignLoading, setAssignLoading] = useState(false);
+    const [assignMsg, setAssignMsg] = useState('');
+
+    // Quick track input
+    const [quickTrack, setQuickTrack] = useState('');
+
+    useEffect(() => {
+        fetchOrders();
+    }, []);
+
+    const fetchOrders = async () => {
+        setLoading(true);
+        try {
+            const { data } = await axios.get('/api/orders/manager/all', authHeaders());
+            setOrders(data);
+        } catch {
+            setOrders([]);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleTrack = (orderNumber) => {
         setTrackingOrderNum(orderNumber);
         setTrackingOpen(true);
     };
 
-    const handleCancel = async (orderNumber) => {
-        if (!window.confirm(`Hủy vận đơn ${orderNumber}?`)) return;
-        setCancelLoading(orderNumber);
+    const handleAssignTracking = async () => {
+        if (!assignForm.orderId || !assignForm.trackingCode) {
+            setAssignMsg('Vui lòng nhập đủ Order ID và mã vận đơn');
+            return;
+        }
+        setAssignLoading(true);
+        setAssignMsg('');
         try {
-            await shipmentService.cancelOrder(orderNumber, 'Hủy bởi manager');
-            alert('Đã hủy vận đơn thành công');
+            await axios.put(
+                `/api/orders/${assignForm.orderId}/tracking`,
+                { trackingCode: assignForm.trackingCode, shippingService: assignForm.shippingService },
+                authHeaders()
+            );
+            setAssignMsg('✓ Gán tracking thành công');
+            setAssignForm({ orderId: '', trackingCode: '', shippingService: 'LCOD' });
+            fetchOrders();
         } catch {
-            alert('Không thể hủy vận đơn');
+            setAssignMsg('✗ Gán tracking thất bại');
         } finally {
-            setCancelLoading(null);
+            setAssignLoading(false);
         }
     };
 
-    return (
-        <div className="p-6 max-w-6xl mx-auto">
-            <div className="flex items-center justify-between mb-6">
-                <h1 className="text-2xl font-bold">Quản lý vận chuyển</h1>
-            </div>
+    const statusLabel = (status) => {
+        const map = {
+            paid: { text: 'Đã thanh toán', cls: 'bg-green-100 text-green-700' },
+            pending: { text: 'Chờ xử lý', cls: 'bg-yellow-100 text-yellow-700' },
+            failed: { text: 'Thất bại', cls: 'bg-red-100 text-red-700' },
+            cancelled: { text: 'Đã hủy', cls: 'bg-gray-100 text-gray-500' },
+        };
+        return map[status] || { text: status, cls: 'bg-gray-100 text-gray-500' };
+    };
 
-            {/* Quick tracking */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-5 mb-6">
-                <h2 className="text-sm font-semibold text-gray-700 mb-3">Tra cứu nhanh</h2>
-                <div className="flex gap-2">
-                    <input
-                        type="text"
-                        placeholder="Nhập mã vận đơn Viettel Post..."
-                        className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
-                        value={trackingOrderNum}
-                        onChange={(e) => setTrackingOrderNum(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && setTrackingOpen(true)}
-                    />
-                    <button
-                        onClick={() => setTrackingOpen(true)}
-                        disabled={!trackingOrderNum.trim()}
-                        className="bg-black text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-40"
-                    >
-                        Tra cứu
-                    </button>
+    return (
+        <div className="p-6 max-w-6xl mx-auto space-y-6">
+            <h1 className="text-2xl font-bold">Quản lý vận chuyển</h1>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Gán tracking */}
+                <div className="bg-white border border-gray-200 rounded-2xl p-5">
+                    <h2 className="text-sm font-semibold text-gray-700 mb-4">Gán mã vận đơn VTP vào đơn hàng</h2>
+                    <div className="space-y-3">
+                        <input
+                            type="number"
+                            placeholder="Order ID (số)"
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            value={assignForm.orderId}
+                            onChange={(e) => setAssignForm(f => ({ ...f, orderId: e.target.value }))}
+                        />
+                        <input
+                            type="text"
+                            placeholder="Mã vận đơn Viettel Post..."
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            value={assignForm.trackingCode}
+                            onChange={(e) => setAssignForm(f => ({ ...f, trackingCode: e.target.value }))}
+                        />
+                        <select
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            value={assignForm.shippingService}
+                            onChange={(e) => setAssignForm(f => ({ ...f, shippingService: e.target.value }))}
+                        >
+                            <option value="LCOD">LCOD - Giao hàng thu tiền</option>
+                            <option value="SCOD">SCOD - Giao hàng nhanh thu tiền</option>
+                            <option value="VCN">VCN - Chuyển phát nhanh</option>
+                            <option value="PTN">PTN - Phát tận nhà</option>
+                        </select>
+                        <button
+                            onClick={handleAssignTracking}
+                            disabled={assignLoading}
+                            className="w-full bg-black text-white py-2 rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+                        >
+                            {assignLoading ? 'Đang lưu...' : 'Gán tracking'}
+                        </button>
+                        {assignMsg && (
+                            <p className={`text-sm ${assignMsg.startsWith('✓') ? 'text-green-600' : 'text-red-500'}`}>
+                                {assignMsg}
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                {/* Tra cứu nhanh */}
+                <div className="bg-white border border-gray-200 rounded-2xl p-5">
+                    <h2 className="text-sm font-semibold text-gray-700 mb-4">Tra cứu vận đơn</h2>
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            placeholder="Nhập mã vận đơn VTP..."
+                            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                            value={quickTrack}
+                            onChange={(e) => setQuickTrack(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleTrack(quickTrack)}
+                        />
+                        <button
+                            onClick={() => handleTrack(quickTrack)}
+                            disabled={!quickTrack.trim()}
+                            className="bg-black text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-40"
+                        >
+                            Tra cứu
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {/* Order table */}
+            {/* Danh sách đơn hàng */}
             <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-                <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                        <tr>
-                            <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã đơn</th>
-                            <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã vận đơn VTP</th>
-                            <th className="text-left px-4 py-3 font-semibold text-gray-600">Khách hàng</th>
-                            <th className="text-left px-4 py-3 font-semibold text-gray-600">Trạng thái</th>
-                            <th className="text-left px-4 py-3 font-semibold text-gray-600">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {orders.length === 0 ? (
+                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-gray-700">Tất cả đơn hàng</h2>
+                    <button onClick={fetchOrders} className="text-xs text-gray-500 hover:text-black">↻ Làm mới</button>
+                </div>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                        <thead className="bg-gray-50 border-b border-gray-200">
                             <tr>
-                                <td colSpan={5} className="text-center py-12 text-gray-400">
-                                    Chưa có vận đơn nào
-                                </td>
+                                <th className="text-left px-4 py-3 font-semibold text-gray-600">ID</th>
+                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã đơn</th>
+                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã VTP</th>
+                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Trạng thái</th>
+                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Tổng tiền</th>
+                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Thao tác</th>
                             </tr>
-                        ) : (
-                            orders.map((order) => (
-                                <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50">
-                                    <td className="px-4 py-3 font-medium">#{order.id}</td>
-                                    <td className="px-4 py-3 font-mono text-xs">{order.orderNumber}</td>
-                                    <td className="px-4 py-3">{order.customerName}</td>
-                                    <td className="px-4 py-3">
-                                        <span className="px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
-                                            {order.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-3 flex gap-2">
-                                        <button
-                                            onClick={() => handleTrack(order.orderNumber)}
-                                            className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-100"
-                                        >
-                                            Tracking
-                                        </button>
-                                        <button
-                                            onClick={() => handleCancel(order.orderNumber)}
-                                            disabled={cancelLoading === order.orderNumber}
-                                            className="text-xs px-3 py-1.5 rounded-lg border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-40"
-                                        >
-                                            {cancelLoading === order.orderNumber ? '...' : 'Hủy'}
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {loading ? (
+                                <tr><td colSpan={6} className="text-center py-10 text-gray-400">Đang tải...</td></tr>
+                            ) : orders.length === 0 ? (
+                                <tr><td colSpan={6} className="text-center py-10 text-gray-400">Chưa có đơn hàng nào</td></tr>
+                            ) : (
+                                orders.map((order) => {
+                                    const s = statusLabel(order.orderStatus);
+                                    return (
+                                        <tr key={order.orderId} className="border-b border-gray-100 hover:bg-gray-50">
+                                            <td className="px-4 py-3 text-gray-500">#{order.orderId}</td>
+                                            <td className="px-4 py-3 font-medium">{order.orderCode}</td>
+                                            <td className="px-4 py-3 font-mono text-xs text-gray-500">
+                                                {order.trackingCode || <span className="text-gray-300">—</span>}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${s.cls}`}>
+                                                    {s.text}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {order.totalAmount?.toLocaleString('vi-VN')}đ
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {order.trackingCode ? (
+                                                    <button
+                                                        onClick={() => handleTrack(order.trackingCode)}
+                                                        className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-100"
+                                                    >
+                                                        Tracking
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        onClick={() => setAssignForm(f => ({ ...f, orderId: String(order.orderId) }))}
+                                                        className="text-xs px-3 py-1.5 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50"
+                                                    >
+                                                        Gán tracking
+                                                    </button>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <TrackingModal

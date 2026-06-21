@@ -56,7 +56,6 @@ public class OrderServiceImpl implements OrderService {
 
         Voucher appliedVoucher = null;
         if (voucherCode != null && !voucherCode.trim().isEmpty()) {
-            // Validates BR-11, MSG10
             voucherService.calculateDiscountAndValidate(voucherCode, email, totalCartValue);
             appliedVoucher = voucherRepository.findByVoucherCode(voucherCode)
                     .orElseThrow(() -> new RuntimeException("MSG10: Voucher is invalid or expired."));
@@ -73,7 +72,6 @@ public class OrderServiceImpl implements OrderService {
 
         if (appliedVoucher != null) {
             order.setVoucher(appliedVoucher);
-            // BR-09: Increment usedCount
             appliedVoucher.setUsedCount(appliedVoucher.getUsedCount() + 1);
             voucherRepository.save(appliedVoucher);
 
@@ -117,7 +115,6 @@ public class OrderServiceImpl implements OrderService {
             order.setOrderStatus("paid");
         } else {
             order.setOrderStatus("failed");
-            // BR-18: Restore voucher if failed
             if (order.getVoucher() != null) {
                 Voucher v = order.getVoucher();
                 v.setUsedCount(Math.max(0, v.getUsedCount() - 1));
@@ -251,6 +248,8 @@ public class OrderServiceImpl implements OrderService {
         res.setOrderStatus(order.getOrderStatus());
         res.setShippingFee(order.getShippingFee());
         res.setCreatedAt(order.getCreatedAt());
+        res.setTrackingCode(order.getTrackingCode());       // <-- THÊM
+        res.setShippingService(order.getShippingService()); // <-- THÊM
 
         res.setCustomerName(account.getFullName());
         res.setCustomerPhone(account.getPhone());
@@ -294,22 +293,6 @@ public class OrderServiceImpl implements OrderService {
         return res;
     }
 
-    private BigDecimal calculateDiscountAmount(Voucher voucher, BigDecimal subtotal) {
-        BigDecimal discount = BigDecimal.ZERO;
-        if ("percentage".equalsIgnoreCase(voucher.getDiscountType())) {
-            BigDecimal percentage = voucher.getDiscountValue().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-            discount = subtotal.multiply(percentage);
-            if (voucher.getMaxDiscount() != null && discount.compareTo(voucher.getMaxDiscount()) > 0) {
-                discount = voucher.getMaxDiscount();
-            }
-        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType())
-                || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
-            discount = voucher.getDiscountValue();
-        }
-        return discount.min(subtotal);
-    }
-    // Thêm vào cuối class OrderServiceImpl, trước dấu } cuối cùng
-
     @Override
     @Transactional
     public void assignTracking(int orderId, String trackingCode, String shippingService) {
@@ -324,5 +307,20 @@ public class OrderServiceImpl implements OrderService {
                 "Đơn hàng đang được giao",
                 "Đơn hàng " + order.getOrderCode() + " đã được giao cho Viettel Post. Mã vận đơn: " + trackingCode,
                 NotificationType.ORDER_SUCCESS);
+    }
+
+    private BigDecimal calculateDiscountAmount(Voucher voucher, BigDecimal subtotal) {
+        BigDecimal discount = BigDecimal.ZERO;
+        if ("percentage".equalsIgnoreCase(voucher.getDiscountType())) {
+            BigDecimal percentage = voucher.getDiscountValue().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+            discount = subtotal.multiply(percentage);
+            if (voucher.getMaxDiscount() != null && discount.compareTo(voucher.getMaxDiscount()) > 0) {
+                discount = voucher.getMaxDiscount();
+            }
+        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType())
+                || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
+            discount = voucher.getDiscountValue();
+        }
+        return discount.min(subtotal);
     }
 }

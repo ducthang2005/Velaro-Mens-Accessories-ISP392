@@ -4,8 +4,8 @@ import orderService from "../../services/orderService";
 import productService from "../../services/productService";
 import {
     LayoutDashboard, Package, FolderTree,
-    ShoppingCart, Users, FileText, Tags,
-    TrendingUp, Activity, DollarSign, Box
+    ShoppingCart, Users, Tags,
+    TrendingUp, Activity, DollarSign, Box, Truck
 } from "lucide-react";
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -17,19 +17,10 @@ import CategoryList from './CategoryList';
 import CustomerList from './CustomerList';
 import BrandListPage from './BrandListPage';
 import OrderList from './OrderList';
+import ShipmentPage from './ShipmentPage';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
-
-const mockRevenueData = [
-    { name: 'Tháng 1', revenue: 4000, orders: 240 },
-    { name: 'Tháng 2', revenue: 3000, orders: 139 },
-    { name: 'Tháng 3', revenue: 2000, orders: 980 },
-    { name: 'Tháng 4', revenue: 2780, orders: 390 },
-    { name: 'Tháng 5', revenue: 1890, orders: 480 },
-    { name: 'Tháng 6', revenue: 2390, orders: 380 },
-    { name: 'Tháng 7', revenue: 3490, orders: 430 },
-];
 
 export default function Dashboard() {
     const [activeTab, setActiveTab] = useState("dashboard");
@@ -83,8 +74,6 @@ export default function Dashboard() {
                             value: categoryCount[key],
                             color: COLORS[index % COLORS.length],
                         }));
-                    } else if (productsRes.status === 'rejected') {
-                        console.error("Failed to fetch products", productsRes.reason);
                     }
 
                     if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
@@ -94,7 +83,6 @@ export default function Dashboard() {
                             const isValid = ['paid', 'completed', 'delivered'].includes(order.orderStatus);
                             return isValid ? sum + Number(order.totalAmount || 0) : sum;
                         }, 0);
-                        
                         pendingData = orders.filter(o => o.orderStatus === 'pending').length;
 
                         const currentYear = new Date().getFullYear();
@@ -127,14 +115,10 @@ export default function Dashboard() {
                         });
 
                         revenueDataArr = monthlyData;
-                    } else if (ordersRes.status === 'rejected') {
-                        console.error("Failed to fetch orders", ordersRes.reason);
                     }
 
                     if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value)) {
                         usersData = usersRes.value.length;
-                    } else if (usersRes.status === 'rejected') {
-                        console.error("Failed to fetch users", usersRes.reason);
                     }
                 } catch (error) {
                     console.error("Dashboard fetch error", error);
@@ -154,20 +138,14 @@ export default function Dashboard() {
                     setRevenueData(revenueDataArr);
                 }
             } finally {
-                if (isMounted) {
-                    setLoading(false);
-                }
+                if (isMounted) setLoading(false);
             }
         };
-        
-        // Fetch ngay lập tức khi mở tab
+
         fetchStats();
-
-        // Cập nhật lại mỗi 5 giây (chạy ngầm, không làm chớp UI vì không set lại loading = true)
         const intervalId = setInterval(fetchStats, 5000);
-
-        return () => { 
-            isMounted = false; 
+        return () => {
+            isMounted = false;
             clearInterval(intervalId);
         };
     }, [activeTab]);
@@ -177,6 +155,7 @@ export default function Dashboard() {
         { id: "products", label: "Sản phẩm", icon: Package },
         { id: "categories", label: "Danh mục", icon: FolderTree },
         { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
+        { id: "shipments", label: "Vận chuyển", icon: Truck },
         { id: "customers", label: "Khách hàng", icon: Users },
         { id: "brands", label: "Thương hiệu", icon: Tags },
     ];
@@ -381,9 +360,16 @@ export default function Dashboard() {
                             <CustomerList />
                         </div>
                     </div>
+
                     <div className={activeTab === 'orders' ? "block" : "hidden"}>
                         <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
                             <OrderList />
+                        </div>
+                    </div>
+
+                    <div className={activeTab === 'shipments' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <ShipmentPage />
                         </div>
                     </div>
                 </div>

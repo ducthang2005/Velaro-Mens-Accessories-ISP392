@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import orderService from '../../services/orderService';
 import { TrackingModal } from '../../components/shipment';
+import api from '../../services/api';
+import { API_ENDPOINTS } from '../../constants/apiEndpoints';
 
 const OrderDetail = () => {
     const { id } = useParams();

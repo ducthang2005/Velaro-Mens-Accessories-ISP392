@@ -1,17 +1,18 @@
 package com.velaro.velaro_backend.service;
 
+import java.io.IOException;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.velaro.velaro_backend.dto.request.ChangePasswordRequest;
 import com.velaro.velaro_backend.dto.request.ProfileUpdateRequest;
 import com.velaro.velaro_backend.dto.response.ProfileResponse;
 import com.velaro.velaro_backend.entity.Account;
 import com.velaro.velaro_backend.repository.AccountRepository;
+
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import com.velaro.velaro_backend.dto.request.ChangePasswordRequest;
-import com.velaro.velaro_backend.service.OtpService;
-import com.velaro.velaro_backend.service.EmailService;
-import java.io.IOException;
 
 @Service
 @RequiredArgsConstructor

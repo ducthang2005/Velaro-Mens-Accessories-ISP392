@@ -1,8 +1,10 @@
 package com.velaro.velaro_backend.controller;
 
-import com.velaro.velaro_backend.entity.Category;
-import com.velaro.velaro_backend.repository.CategoryRepository;
+import com.velaro.velaro_backend.dto.request.CategoryRequest;
+import com.velaro.velaro_backend.dto.response.CategoryResponse;
+import com.velaro.velaro_backend.service.CategoryService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,36 +15,31 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CategoryController {
 
-    private final CategoryRepository categoryRepository;
+    private final CategoryService categoryService;
 
     @GetMapping
-    public ResponseEntity<List<Category>> getAll() {
-        return ResponseEntity.ok(categoryRepository.findAll());
+    public ResponseEntity<List<CategoryResponse>> getAll() {
+        return ResponseEntity.ok(categoryService.getAllCategories());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Category> getById(@PathVariable int id) {
-        return ResponseEntity.ok(categoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Category not found: " + id)));
+    public ResponseEntity<CategoryResponse> getById(@PathVariable int id) {
+        return ResponseEntity.ok(categoryService.getCategoryById(id));
     }
 
     @PostMapping
-    public ResponseEntity<Category> create(@RequestBody Category category) {
-        return ResponseEntity.ok(categoryRepository.save(category));
+    public ResponseEntity<CategoryResponse> create(@RequestBody CategoryRequest request) {
+        return new ResponseEntity<>(categoryService.createCategory(request), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Category> update(@PathVariable int id, @RequestBody Category request) {
-        Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
-        category.setCategoryName(request.getCategoryName());
-        category.setDescription(request.getDescription());
-        return ResponseEntity.ok(categoryRepository.save(category));
+    public ResponseEntity<CategoryResponse> update(@PathVariable int id, @RequestBody CategoryRequest request) {
+        return ResponseEntity.ok(categoryService.updateCategory(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable int id) {
-        categoryRepository.deleteById(id);
+        categoryService.deleteCategory(id);
         return ResponseEntity.noContent().build();
     }
 }

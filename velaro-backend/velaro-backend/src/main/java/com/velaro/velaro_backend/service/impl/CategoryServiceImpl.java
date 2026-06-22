@@ -1,0 +1,63 @@
+package com.velaro.velaro_backend.service.impl;
+
+import com.velaro.velaro_backend.dto.request.CategoryRequest;
+import com.velaro.velaro_backend.dto.response.CategoryResponse;
+import com.velaro.velaro_backend.entity.Category;
+import com.velaro.velaro_backend.repository.CategoryRepository;
+import com.velaro.velaro_backend.service.CategoryService;
+import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class CategoryServiceImpl implements CategoryService {
+
+    private final CategoryRepository categoryRepository;
+    private final ModelMapper modelMapper;
+
+    @Override
+    public List<CategoryResponse> getAllCategories() {
+        return categoryRepository.findAll().stream()
+                .map(category -> modelMapper.map(category, CategoryResponse.class))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public CategoryResponse getCategoryById(int id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+        return modelMapper.map(category, CategoryResponse.class);
+    }
+
+    @Override
+    public CategoryResponse createCategory(CategoryRequest request) {
+        Category category = modelMapper.map(request, Category.class);
+        Category savedCategory = categoryRepository.save(category);
+        return modelMapper.map(savedCategory, CategoryResponse.class);
+    }
+
+    @Override
+    public CategoryResponse updateCategory(int id, CategoryRequest request) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+        
+        // Cập nhật thông tin
+        category.setCategoryName(request.getCategoryName());
+        category.setDescription(request.getDescription());
+        
+        Category updatedCategory = categoryRepository.save(category);
+        return modelMapper.map(updatedCategory, CategoryResponse.class);
+    }
+
+    @Override
+    public void deleteCategory(int id) {
+        if (!categoryRepository.existsById(id)) {
+            throw new RuntimeException("Category not found: " + id);
+        }
+        categoryRepository.deleteById(id);
+    }
+}

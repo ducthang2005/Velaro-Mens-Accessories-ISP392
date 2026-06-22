@@ -9,40 +9,60 @@ const PaymentReturnPage = () => {
     const navigate = useNavigate();
     const [status, setStatus] = useState("processing");
     const [message, setMessage] = useState("");
+    const processedRef = React.useRef(false);
 
     useEffect(() => {
         const syncPayment = async () => {
-            const resultCode = searchParams.get("resultCode");
-            const message = searchParams.get("message");
+            if (processedRef.current) return;
+            
             const orderId = searchParams.get("orderId");
+            
+            // Nếu không có orderId, người dùng tự mở lại link hoặc refresh mất params
+            if (!orderId) {
+                setStatus("failed");
+                setMessage("Không tìm thấy thông tin giao dịch trên URL. Vui lòng quay lại danh sách đơn hàng.");
+                return;
+            }
+
+            processedRef.current = true;
+
+            // Momo có thể trả về resultCode hoặc errorCode tùy phiên bản API
+            const rawResultCode = searchParams.get("resultCode") || searchParams.get("errorCode");
+            const finalResultCode = rawResultCode !== null ? rawResultCode : "0";
+            
+            const messageStr = searchParams.get("message") || "Giao dịch thành công";
             const amount = searchParams.get("amount") || 0;
             const transId = searchParams.get("transId") || "LOCAL_SIMULATION";
 
             // Gửi API cập nhật trạng thái ngay từ Frontend (Dành cho môi trường Local)
-            if (orderId) {
-                try {
-                    await paymentService.syncMomoIpn({
-                        orderId,
-                        resultCode: parseInt(resultCode || "0"),
-                        amount: parseInt(amount),
-                        transId
-                    });
-                } catch (err) {
-                    console.error("Không thể đồng bộ trạng thái thanh toán với hệ thống", err);
-                }
+            try {
+                await paymentService.syncMomoIpn({
+                    orderId,
+                    resultCode: parseInt(finalResultCode),
+                    amount: parseInt(amount),
+                    transId
+                });
+            } catch (err) {
+                console.error("Không thể đồng bộ trạng thái thanh toán với hệ thống", err);
             }
 
-            if (resultCode === "0") {
+            if (finalResultCode === "0") {
                 setStatus("success");
+                setMessage(messageStr);
                 toast.success("Thanh toán thành công cho đơn hàng " + orderId);
+                // Tự động chuyển về trang danh sách đơn hàng sau 3 giây
+                setTimeout(() => {
+                    navigate(ROUTES.ORDERS);
+                }, 3000);
             } else {
                 setStatus("failed");
+                setMessage(messageStr);
                 toast.error("Giao dịch bị từ chối hoặc có lỗi xảy ra với " + orderId);
             }
         };
 
         syncPayment();
-    }, [searchParams]);
+    }, [searchParams, navigate]);
 
     return (
         <div className="max-w-2xl mx-auto p-8 mt-10 bg-white rounded-xl shadow-md border border-gray-100 text-center">
@@ -59,7 +79,7 @@ const PaymentReturnPage = () => {
                     </div>
                     <h2 className="text-3xl font-bold text-green-600 mb-2">Thanh toán thành công!</h2>
                     <p className="text-gray-600 mb-6">{message}</p>
-                    <button onClick={() => navigate(ROUTES.CUSTOMER_ORDERS)} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Xem đơn hàng</button>
+                    <button onClick={() => navigate(ROUTES.ORDERS)} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Xem đơn hàng</button>
                 </div>
             )}
 

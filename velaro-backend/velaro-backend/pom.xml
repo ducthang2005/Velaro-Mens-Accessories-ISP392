@@ -86,11 +86,12 @@
             <artifactId>s3</artifactId>
             <version>2.25.11</version>
         </dependency>
-        <!--  Spring Dotenv  -->
+
+        <!-- ModelMapper -->
         <dependency>
-            <groupId>me.paulschwarz</groupId>
-            <artifactId>spring-dotenv</artifactId>
-            <version>4.0.0</version>
+            <groupId>org.modelmapper</groupId>
+            <artifactId>modelmapper</artifactId>
+            <version>3.2.0</version>
         </dependency>
         <!--  Test  -->
         <dependency>

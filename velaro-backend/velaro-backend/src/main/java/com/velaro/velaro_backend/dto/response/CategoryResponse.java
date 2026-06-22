@@ -5,6 +5,6 @@ import lombok.Data;
 @Data
 public class CategoryResponse {
     private int categoryId;
-    private String category_name;
+    private String categoryName;
     private String description;
 }

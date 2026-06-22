@@ -5,7 +5,7 @@ import lombok.Data;
 @Data
 public class BrandResponse {
     private int brandId;
-    private String brand_name;
+    private String brandName;
     private String description;
-    private String logo_url;
+    private String logoUrl;
 }

@@ -28,12 +28,25 @@ public class PaymentController {
     @PostMapping("/momo/create")
     public ResponseEntity<?> createMomoPayment(Authentication authentication,
             @RequestBody Map<String, Object> payload) {
+        if (authentication == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
         try {
             Double parsedAmount = Double.parseDouble(payload.getOrDefault("amount", 50000).toString());
             Long amount = Math.round(parsedAmount);
-            String voucherCode = payload.containsKey("voucherCode") ? payload.get("voucherCode").toString() : null;
+            Double parsedShippingFee = Double.parseDouble(payload.getOrDefault("shippingFee", 0).toString());
+            BigDecimal shippingFee = BigDecimal.valueOf(parsedShippingFee);
+            String voucherCode = payload.get("voucherCode") != null ? payload.get("voucherCode").toString() : null;
+            String shippingName = payload.get("shippingName") != null ? payload.get("shippingName").toString() : null;
+            String shippingPhone = payload.get("shippingPhone") != null ? payload.get("shippingPhone").toString() : null;
+            String shippingAddress = payload.get("shippingAddress") != null ? payload.get("shippingAddress").toString() : null;
+            String shippingWardCode = payload.get("shippingWardCode") != null ? payload.get("shippingWardCode").toString() : null;
+            Integer shippingDistrictId = payload.get("shippingDistrictId") != null ? 
+                                         Integer.parseInt(payload.get("shippingDistrictId").toString()) : null;
 
-            Order order = orderService.createOrderFromCart(authentication.getName(), voucherCode);
+            Order order = orderService.createOrderFromCart(authentication.getName(), voucherCode, shippingFee,
+                                                           shippingName, shippingPhone, shippingAddress, 
+                                                           shippingWardCode, shippingDistrictId);
             String orderId = order.getOrderCode();
             String orderInfo = "Thanh toan don hang " + orderId;
             System.out.println("DEBUG: Calculated amount to send to MoMo: " + amount);
@@ -49,7 +62,39 @@ public class PaymentController {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
+        }
+    }
+
+    @PostMapping("/cod/create")
+    public ResponseEntity<?> createCodPayment(Authentication authentication,
+            @RequestBody Map<String, Object> payload) {
+        if (authentication == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+        try {
+            Double parsedAmount = Double.parseDouble(payload.getOrDefault("amount", 0).toString());
+            BigDecimal amount = BigDecimal.valueOf(parsedAmount);
+            Double parsedShippingFee = Double.parseDouble(payload.getOrDefault("shippingFee", 0).toString());
+            BigDecimal shippingFee = BigDecimal.valueOf(parsedShippingFee);
+            String voucherCode = payload.get("voucherCode") != null ? payload.get("voucherCode").toString() : null;
+            String shippingName = payload.get("shippingName") != null ? payload.get("shippingName").toString() : null;
+            String shippingPhone = payload.get("shippingPhone") != null ? payload.get("shippingPhone").toString() : null;
+            String shippingAddress = payload.get("shippingAddress") != null ? payload.get("shippingAddress").toString() : null;
+            String shippingWardCode = payload.get("shippingWardCode") != null ? payload.get("shippingWardCode").toString() : null;
+            Integer shippingDistrictId = payload.get("shippingDistrictId") != null ? 
+                                         Integer.parseInt(payload.get("shippingDistrictId").toString()) : null;
+
+            Order order = orderService.createOrderFromCart(authentication.getName(), voucherCode, shippingFee,
+                                                           shippingName, shippingPhone, shippingAddress, 
+                                                           shippingWardCode, shippingDistrictId);
+            orderService.processCodPayment(order.getOrderCode(), amount);
+
+            return ResponseEntity.ok(Map.of("orderCode", order.getOrderCode()));
+        } catch (Exception e) {
+            System.out.println("DEBUG COD PAYMENT ERROR: " + e.getMessage());
+            e.printStackTrace(System.out);
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
         }
     }
 
@@ -75,7 +120,7 @@ public class PaymentController {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
         }
     }
 

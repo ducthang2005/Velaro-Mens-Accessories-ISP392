@@ -61,7 +61,7 @@ const productService = {
 
   createVariant: async (variantData) => {
     const { data } = await api.post(
-      API_ENDPOINTS.PRODUCT_VARIANTS,
+      API_ENDPOINTS.PRODUCT_VARIANT,
       variantData
     );
     return data;
@@ -69,7 +69,7 @@ const productService = {
 
   updateVariant: async (variantId, variantData) => {
     const { data } = await api.put(
-      `${API_ENDPOINTS.PRODUCT_VARIANTS}/${variantId}`,
+      `${API_ENDPOINTS.PRODUCT_VARIANT}/${variantId}`,
       variantData
     );
     return data;
@@ -77,7 +77,7 @@ const productService = {
 
   deleteVariant: async (variantId) => {
     const { data } = await api.delete(
-      `${API_ENDPOINTS.PRODUCT_VARIANTS}/${variantId}`
+      `${API_ENDPOINTS.PRODUCT_VARIANT}/${variantId}`
     );
     return data;
   },

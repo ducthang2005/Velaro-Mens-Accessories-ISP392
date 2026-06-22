@@ -10,6 +10,14 @@ const paymentService = {
         return data;
     },
 
+    createCodPayment: async (paymentData) => {
+        const { data } = await api.post(
+            '/payments/cod/create',
+            paymentData
+        );
+        return data;
+    },
+
     retryPayment: async (paymentData) => {
         const { data } = await api.post(
             API_ENDPOINTS.PAYMENT_RETRY,

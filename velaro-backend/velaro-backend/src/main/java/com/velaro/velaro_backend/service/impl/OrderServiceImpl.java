@@ -35,10 +35,13 @@ public class OrderServiceImpl implements OrderService {
     private final VoucherService voucherService;
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
+    private final ShipmentRepository shipmentRepository;
 
     @Override
     @Transactional
-    public Order createOrderFromCart(String email, String voucherCode) {
+    public Order createOrderFromCart(String email, String voucherCode, BigDecimal shippingFee,
+                                     String shippingName, String shippingPhone, String shippingAddress,
+                                     String shippingWardCode, Integer shippingDistrictId) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
@@ -67,7 +70,12 @@ public class OrderServiceImpl implements OrderService {
         String randomPart = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
         order.setOrderCode("VLR-" + datePart + "-" + randomPart);
         order.setOrderStatus("pending");
-        order.setShippingFee(BigDecimal.ZERO);
+        order.setShippingFee(shippingFee != null ? shippingFee : BigDecimal.ZERO);
+        order.setShippingName(shippingName != null ? shippingName : account.getFullName());
+        order.setShippingPhone(shippingPhone != null ? shippingPhone : account.getPhone());
+        order.setShippingAddress(shippingAddress != null ? shippingAddress : account.getAddress());
+        order.setShippingWardCode(shippingWardCode);
+        order.setShippingDistrictId(shippingDistrictId);
         order.setCreatedAt(LocalDateTime.now());
 
         if (appliedVoucher != null) {
@@ -149,6 +157,30 @@ public class OrderServiceImpl implements OrderService {
                 resultCode == 0 ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED);
     }
 
+    @Override
+    @Transactional
+    public void processCodPayment(String orderCode, BigDecimal amount) {
+        Order order = orderRepository.findByOrderCode(orderCode)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderCode));
+
+        PaymentMethod codMethod = paymentMethodRepository.findByMethodName("COD")
+                .orElseGet(() -> {
+                    PaymentMethod pm = new PaymentMethod();
+                    pm.setMethodName("COD");
+                    pm.setProviderName("Cash On Delivery");
+                    pm.setDescription("Thanh toán khi nhận hàng");
+                    return paymentMethodRepository.save(pm);
+                });
+
+        Payment payment = new Payment();
+        payment.setOrder(order);
+        payment.setPaymentMethod(codMethod);
+        payment.setTransactionCode("COD-" + System.currentTimeMillis());
+        payment.setAmount(amount);
+        payment.setPaymentStatus("pending");
+        paymentRepository.save(payment);
+    }
+
     private PaymentMethod getOrCreateMomoMethod() {
         List<PaymentMethod> methods = paymentMethodRepository.findAll();
         for (PaymentMethod m : methods) {
@@ -175,7 +207,9 @@ public class OrderServiceImpl implements OrderService {
             res.setOrderId(order.getOrderId());
             res.setOrderCode(order.getOrderCode());
             res.setOrderStatus(order.getOrderStatus());
+            res.setTrackingCode(order.getTrackingCode());
             res.setCreatedAt(order.getCreatedAt());
+            res.setShippingFee(order.getShippingFee());
 
             List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
             BigDecimal subtotal = items.stream()
@@ -191,6 +225,10 @@ public class OrderServiceImpl implements OrderService {
                     .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
 
             res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
+
+            paymentRepository.findByOrderOrderId(order.getOrderId()).stream().findFirst().ifPresent(payment -> {
+                res.setPaymentMethod(payment.getPaymentMethod().getMethodName());
+            });
 
             return res;
         }).collect(Collectors.toList());
@@ -205,7 +243,9 @@ public class OrderServiceImpl implements OrderService {
             res.setOrderId(order.getOrderId());
             res.setOrderCode(order.getOrderCode());
             res.setOrderStatus(order.getOrderStatus());
+            res.setTrackingCode(order.getTrackingCode());
             res.setCreatedAt(order.getCreatedAt());
+            res.setShippingFee(order.getShippingFee());
 
             List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
             BigDecimal subtotal = items.stream()
@@ -221,6 +261,10 @@ public class OrderServiceImpl implements OrderService {
                     .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
 
             res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
+
+            paymentRepository.findByOrderOrderId(order.getOrderId()).stream().findFirst().ifPresent(payment -> {
+                res.setPaymentMethod(payment.getPaymentMethod().getMethodName());
+            });
 
             return res;
         }).collect(Collectors.toList());
@@ -251,9 +295,11 @@ public class OrderServiceImpl implements OrderService {
         res.setTrackingCode(order.getTrackingCode());       // <-- THÊM
         res.setShippingService(order.getShippingService()); // <-- THÊM
 
-        res.setCustomerName(account.getFullName());
-        res.setCustomerPhone(account.getPhone());
-        res.setCustomerAddress(account.getAddress());
+        res.setCustomerName(order.getShippingName() != null ? order.getShippingName() : account.getFullName());
+        res.setCustomerPhone(order.getShippingPhone() != null ? order.getShippingPhone() : account.getPhone());
+        res.setCustomerAddress(order.getShippingAddress() != null ? order.getShippingAddress() : account.getAddress());
+        res.setShippingWardCode(order.getShippingWardCode());
+        res.setShippingDistrictId(order.getShippingDistrictId());
 
         BigDecimal subtotal = items.stream()
                 .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
@@ -295,18 +341,73 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    public void completeOrder(String email, int orderId) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+        if (!order.getAccount().getAccountId().equals(account.getAccountId())) {
+            throw new RuntimeException("No permission");
+        }
+        order.setOrderStatus("completed");
+        orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional
     public void assignTracking(int orderId, String trackingCode, String shippingService) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
         order.setTrackingCode(trackingCode);
         order.setShippingService(shippingService);
+        order.setOrderStatus("shipping");
         orderRepository.save(order);
+
+        // Update or Create Shipment
+        Shipment shipment = shipmentRepository.findByOrderOrderId(orderId).orElse(new Shipment());
+        if (shipment.getOrder() == null) {
+            shipment.setOrder(order);
+        }
+        shipment.setTrackingCode(trackingCode);
+        shipment.setShipmentStatus("shipping");
+        shipment.setShippedAt(LocalDateTime.now());
+        shipmentRepository.save(shipment);
 
         notificationService.createNotification(
                 order.getAccount().getAccountId(),
                 "Đơn hàng đang được giao",
-                "Đơn hàng " + order.getOrderCode() + " đã được giao cho Viettel Post. Mã vận đơn: " + trackingCode,
+                "Đơn hàng " + order.getOrderCode() + " đã được giao cho đơn vị vận chuyển. Mã vận đơn: " + trackingCode,
                 NotificationType.ORDER_SUCCESS);
+    }
+
+    @Override
+    @Transactional
+    public void updateOrderStatus(int orderId, String status) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+        order.setOrderStatus(status);
+        orderRepository.save(order);
+
+        if ("delivered".equals(status)) {
+            Shipment shipment = shipmentRepository.findByOrderOrderId(orderId).orElse(new Shipment());
+            if (shipment.getOrder() == null) {
+                shipment.setOrder(order);
+            }
+            if (shipment.getTrackingCode() == null && order.getTrackingCode() != null) {
+                shipment.setTrackingCode(order.getTrackingCode());
+            }
+            shipment.setShipmentStatus("delivered");
+            shipment.setDeliveredAt(LocalDateTime.now());
+            shipmentRepository.save(shipment);
+        }
+
+        if ("delivered".equals(status)) {
+            notificationService.createNotification(
+                    order.getAccount().getAccountId(),
+                    "Giao hàng thành công",
+                    "Đơn hàng " + order.getOrderCode() + " đã được giao thành công.",
+                    NotificationType.ORDER_SUCCESS);
+        }
     }
 
     private BigDecimal calculateDiscountAmount(Voucher voucher, BigDecimal subtotal) {

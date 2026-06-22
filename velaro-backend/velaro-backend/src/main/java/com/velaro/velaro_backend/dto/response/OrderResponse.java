@@ -9,6 +9,9 @@ public class OrderResponse {
     private int orderId;
     private String orderCode;
     private String orderStatus;
+    private String trackingCode;
     private BigDecimal totalAmount;
+    private BigDecimal shippingFee;
     private LocalDateTime createdAt;
+    private String paymentMethod;
 }

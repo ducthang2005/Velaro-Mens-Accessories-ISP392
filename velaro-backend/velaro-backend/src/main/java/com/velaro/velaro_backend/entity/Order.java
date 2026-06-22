@@ -37,6 +37,21 @@ public class Order {
     @Column(name = "shippingService", length = 50)
     private String shippingService;
 
+    @Column(name = "shippingName", length = 255)
+    private String shippingName;
+
+    @Column(name = "shippingPhone", length = 20)
+    private String shippingPhone;
+
+    @Column(name = "shippingAddress", columnDefinition = "TEXT")
+    private String shippingAddress;
+
+    @Column(name = "shippingWardCode", length = 50)
+    private String shippingWardCode;
+
+    @Column(name = "shippingDistrictId")
+    private Integer shippingDistrictId;
+
     @Column(name = "createdAt")
     private LocalDateTime createdAt;
 }

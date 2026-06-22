@@ -34,13 +34,32 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getOrderDetail(authentication.getName(), id));
     }
 
-    // Manager gán mã tracking sau khi tạo vận đơn VTP
+    // Manager gán mã tracking sau khi tạo vận đơn
     @PutMapping("/{id}/tracking")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Void> assignTracking(
             @PathVariable int id,
             @RequestBody Map<String, String> body) {
         orderService.assignTracking(id, body.get("trackingCode"), body.get("shippingService"));
+        return ResponseEntity.ok().build();
+    }
+
+    // Manager cập nhật trạng thái đơn hàng (ví dụ: mô phỏng giao thành công)
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    public ResponseEntity<Void> updateOrderStatus(
+            @PathVariable int id,
+            @RequestBody Map<String, String> body) {
+        orderService.updateOrderStatus(id, body.get("status"));
+        return ResponseEntity.ok().build();
+    }
+
+    // Customer xác nhận đã nhận hàng
+    @PutMapping("/{id}/complete")
+    public ResponseEntity<Void> completeOrder(
+            Authentication authentication,
+            @PathVariable int id) {
+        orderService.completeOrder(authentication.getName(), id);
         return ResponseEntity.ok().build();
     }
 }

@@ -4,18 +4,15 @@ import axios from 'axios';
 const BASE = '/api/shipment';
 
 export const shipmentService = {
-    // Tính phí vận chuyển
-    calculateFee: async ({ senderProvince, senderDistrict, receiverProvince, receiverDistrict, weight, price }) => {
+    // Tính phí vận chuyển (GHN)
+    calculateFee: async ({ toDistrictId, toWardCode, weight, insuranceValue }) => {
         const { data } = await axios.post(`${BASE}/calculate-fee`, {
-            SENDER_PROVINCE: senderProvince,
-            SENDER_DISTRICT: senderDistrict,
-            RECEIVER_PROVINCE: receiverProvince,
-            RECEIVER_DISTRICT: receiverDistrict,
-            PRODUCT_TYPE: 'HH',
-            PRODUCT_WEIGHT: weight,
-            PRODUCT_PRICE: price,
-            MONEY_COLLECTION: 0,
-            TYPE: 1,
+            service_type_id: 2,
+            from_district_id: 1442, // Fix cứng kho lấy hàng ở Quận 1, HCM
+            to_district_id: toDistrictId,
+            to_ward_code: toWardCode,
+            weight: weight || 500,
+            insurance_value: insuranceValue || 0
         });
         return data;
     },

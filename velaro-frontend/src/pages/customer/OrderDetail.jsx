@@ -15,8 +15,8 @@ const OrderDetail = () => {
     useEffect(() => {
         const fetchOrder = async () => {
             try {
-                const order = await orderService.getById(id);
-                setOrder(order);
+                const fetchedOrder = await orderService.getById(id);
+                setOrder(fetchedOrder);
             } catch (error) {
                 console.error("Lỗi lấy chi tiết đơn hàng:", error);
             } finally {
@@ -24,7 +24,14 @@ const OrderDetail = () => {
             }
         };
 
-        fetchOrder();
+        fetchOrder(); // Initial fetch
+        
+        // Auto refresh every 5 seconds to get real-time status updates
+        const interval = setInterval(() => {
+            fetchOrder();
+        }, 5000);
+
+        return () => clearInterval(interval);
     }, [id]);
 
     useEffect(() => {
@@ -103,30 +110,41 @@ const OrderDetail = () => {
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                                <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${order.orderStatus === 'paid' ? 'bg-green-50 text-green-700 border border-green-200' :
-                                        order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
-                                            'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                                    }`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${order.orderStatus === 'paid' ? 'bg-green-500' : order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500' : 'bg-yellow-500'}`}></span>
-                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
-                                        order.orderStatus === 'failed' ? 'Thất Bại' : 
-                                        order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${
+                                    (order.orderStatus === 'completed') ? 'bg-green-100 text-green-700 border border-green-200' :
+                                    (order.orderStatus === 'delivered') ? 'bg-green-100 text-green-700 border border-green-200' :
+                                    (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-100 text-red-700 border border-red-200' :
+                                    (order.orderStatus === 'shipping') ? 'bg-blue-100 text-blue-700 border border-blue-200' :
+                                    'bg-yellow-100 text-yellow-700 border border-yellow-200'
+                                }`}>
+                                    <span className={`w-2 h-2 rounded-full ${
+                                        (order.orderStatus === 'completed') ? 'bg-green-500' :
+                                        (order.orderStatus === 'delivered') ? 'bg-green-500' : 
+                                        (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-500' : 
+                                        (order.orderStatus === 'shipping') ? 'bg-blue-500' : 
+                                        'bg-yellow-500'
+                                    }`}></span>
+                                    {order.orderStatus === 'completed' ? 'Hoàn Thành' :
+                                     order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
+                                     order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
+                                     order.orderStatus === 'failed' ? 'Thất Bại' : 
+                                     order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>
                                 
-                                {order.orderStatus === 'pending' && timeLeft > 0 && (
+                                {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft > 0 && (
                                     <span className="text-red-500 text-sm font-bold flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-md border border-red-100">
                                         <svg className="w-4 h-4 animate-spin-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                         Hết hạn sau: {formatTime(timeLeft)}
                                     </span>
                                 )}
 
-                                {order.orderStatus === 'pending' && timeLeft === 0 && (
+                                {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft === 0 && (
                                     <span className="text-gray-500 text-sm font-medium italic">
                                         Đơn hàng đã hết hạn thanh toán
                                     </span>
                                 )}
 
-                                {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && !(order.orderStatus === 'pending' && timeLeft === 0) && (
+                                {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && order.paymentMethod !== 'COD' && !(order.orderStatus === 'pending' && timeLeft === 0) && (
                                     <button
                                         onClick={async () => {
                                             try {
@@ -143,7 +161,24 @@ const OrderDetail = () => {
                                         }}
                                         className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 text-xs font-semibold shadow-md transition-colors w-fit"
                                     >
-                                        Tiếp tục thanh toán qua MoMo
+                                        Thử thanh toán lại
+                                    </button>
+                                )}
+                                
+                                {order.orderStatus === 'delivered' && (
+                                    <button
+                                        onClick={async () => {
+                                            try {
+                                                await api.put(`/api/orders/${order.orderId}/complete`);
+                                                setOrder(prev => ({ ...prev, orderStatus: 'completed' }));
+                                                toast.success('Xác nhận đã nhận hàng thành công!');
+                                            } catch (err) {
+                                                toast.error('Lỗi khi cập nhật trạng thái nhận hàng');
+                                            }
+                                        }}
+                                        className="px-6 py-2 bg-[#151b2b] text-white rounded-lg hover:bg-[#0f131f] text-sm font-bold tracking-wider uppercase shadow-md transition-all w-fit"
+                                    >
+                                        Đã nhận được hàng
                                     </button>
                                 )}
                             </div>

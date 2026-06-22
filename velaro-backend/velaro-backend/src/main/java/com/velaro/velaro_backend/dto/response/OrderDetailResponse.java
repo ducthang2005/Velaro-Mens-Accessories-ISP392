@@ -18,6 +18,8 @@ public class OrderDetailResponse {
     private String customerName;
     private String customerPhone;
     private String customerAddress;
+    private String shippingWardCode;
+    private Integer shippingDistrictId;
 
     // Payment info
     private String paymentMethod;

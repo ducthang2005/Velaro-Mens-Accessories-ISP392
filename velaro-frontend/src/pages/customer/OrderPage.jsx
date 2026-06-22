@@ -39,7 +39,7 @@ const OrderPage = () => {
     }, []);
 
     const renderTimer = (order) => {
-        if (order.orderStatus !== 'pending') return null;
+        if (order.orderStatus !== 'pending' || order.paymentMethod === 'COD') return null;
 
         const expireTime = new Date(order.createdAt).getTime() + 15 * 60 * 1000;
         const diff = expireTime - currentTime;
@@ -95,13 +95,16 @@ const OrderPage = () => {
                                         </td>
                                         <td className="py-4 px-6">
                                             <div className="flex items-center gap-2">
-                                                <span className={`py-1 px-3 rounded-md text-xs font-medium border ${order.orderStatus === 'paid' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                <span className={`py-1 px-3 rounded-md text-xs font-medium border ${
+                                                    order.orderStatus === 'delivered' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                    order.orderStatus === 'shipping' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
                                                     order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
                                                         'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
                                                     }`}>
-                                                    {order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
-                                                        order.orderStatus === 'failed' ? 'Thất Bại' :
-                                                            order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                                    {order.orderStatus === 'failed' ? 'Thất Bại' :
+                                                            order.orderStatus === 'cancelled' ? 'Đã Hủy' :
+                                                                order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
+                                                                    order.orderStatus === 'shipping' ? 'Đang Giao Hàng' : 'Chờ Xử Lý'}
                                                 </span>
                                                 {renderTimer(order)}
                                             </div>

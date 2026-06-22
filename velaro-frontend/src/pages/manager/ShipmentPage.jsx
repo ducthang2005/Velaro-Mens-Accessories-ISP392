@@ -1,8 +1,8 @@
 // src/pages/manager/ShipmentPage.jsx
 import { useState, useEffect } from 'react';
 import { TrackingModal } from '../../components/shipment';
-import { shipmentService } from '../../services/shipmentService';
 import axios from 'axios';
+import { toast } from 'react-toastify';
 
 const token = () => localStorage.getItem('token');
 
@@ -21,7 +21,7 @@ export default function ShipmentPage() {
     const [trackingOrderNum, setTrackingOrderNum] = useState('');
 
     // Assign tracking form
-    const [assignForm, setAssignForm] = useState({ orderId: '', trackingCode: '', shippingService: 'LCOD' });
+    const [assignForm, setAssignForm] = useState({ orderId: '', trackingCode: '', shippingService: 'GHN' });
     const [assignLoading, setAssignLoading] = useState(false);
     const [assignMsg, setAssignMsg] = useState('');
 
@@ -63,12 +63,70 @@ export default function ShipmentPage() {
                 authHeaders()
             );
             setAssignMsg('✓ Gán tracking thành công');
-            setAssignForm({ orderId: '', trackingCode: '', shippingService: 'LCOD' });
+            setAssignForm({ orderId: '', trackingCode: '', shippingService: 'GHN' });
             fetchOrders();
+            toast.success('Gán tracking thành công');
         } catch {
             setAssignMsg('✗ Gán tracking thất bại');
+            toast.error('Gán tracking thất bại');
         } finally {
             setAssignLoading(false);
+        }
+    };
+
+    const handlePushToGHN = async (orderId) => {
+        try {
+            toast.info(`Đang đẩy đơn hàng #${orderId} lên GHN...`);
+            // 1. Get order details to build payload
+            const { data: orderDetails } = await axios.get(`/api/orders/${orderId}`, authHeaders());
+            
+            // 2. Build GHN Payload
+            const payload = {
+                payment_type_id: 1, // 1: Shop trả phí, 2: Khách trả
+                note: "Đơn hàng từ Velaro",
+                required_note: "CHOTHUHANG",
+                to_name: orderDetails.customerName || "Khách hàng",
+                to_phone: orderDetails.customerPhone || "0909999999",
+                to_address: orderDetails.customerAddress || "Quận 1, TP HCM",
+                to_ward_code: orderDetails.shippingWardCode || "20107", // Default: Bến Nghé (nếu null)
+                to_district_id: orderDetails.shippingDistrictId || 1442,  // Default: Quận 1 (nếu null)
+                cod_amount: orderDetails.orderStatus === 'paid' ? 0 : parseInt(orderDetails.totalAmount || 0),
+                content: `Giao đơn hàng ${orderDetails.orderCode}`,
+                weight: 500,
+                length: 20,
+                width: 20,
+                height: 10,
+                insurance_value: parseInt(orderDetails.totalAmount || 0),
+                service_type_id: 2,
+                items: orderDetails.items.map(item => ({
+                    name: item.productName || "Sản phẩm Velaro",
+                    quantity: item.quantity || 1,
+                    price: parseInt(item.unitPrice || 0)
+                }))
+            };
+
+            // 3. Call GHN API
+            const { data: ghnResponse } = await axios.post('/api/shipment/create-order', payload, authHeaders());
+            
+            if (ghnResponse && ghnResponse.data && ghnResponse.data.order_code) {
+                const orderCodeGHN = ghnResponse.data.order_code;
+                
+                // 4. Save tracking code to DB
+                await axios.put(
+                    `/api/orders/${orderId}/tracking`,
+                    { trackingCode: orderCodeGHN, shippingService: 'GHN' },
+                    authHeaders()
+                );
+                
+                toast.success(`Tạo đơn GHN thành công! Mã VĐ: ${orderCodeGHN}`);
+                fetchOrders();
+            } else {
+                toast.error('Lỗi từ GHN: Không nhận được mã vận đơn');
+            }
+        } catch (error) {
+            console.error("Lỗi đẩy GHN", error);
+            const errorMsg = error.response?.data?.message || 'Không thể tạo đơn trên GHN';
+            toast.error(errorMsg);
         }
     };
 
@@ -76,6 +134,8 @@ export default function ShipmentPage() {
         const map = {
             paid: { text: 'Đã thanh toán', cls: 'bg-green-100 text-green-700' },
             pending: { text: 'Chờ xử lý', cls: 'bg-yellow-100 text-yellow-700' },
+            shipping: { text: 'Đang giao', cls: 'bg-blue-100 text-blue-700' },
+            delivered: { text: 'Đã giao', cls: 'bg-green-100 text-green-700' },
             failed: { text: 'Thất bại', cls: 'bg-red-100 text-red-700' },
             cancelled: { text: 'Đã hủy', cls: 'bg-gray-100 text-gray-500' },
         };
@@ -89,72 +149,7 @@ export default function ShipmentPage() {
         <div className="p-6 max-w-6xl mx-auto space-y-6">
             <h1 className="text-2xl font-bold text-white">Quản lý vận chuyển</h1>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Gán tracking */}
-                <div className="bg-white border border-gray-200 rounded-2xl p-5 text-black">
-                    <h2 className="text-sm font-semibold text-gray-700 mb-4">Gán mã vận đơn VTP vào đơn hàng</h2>
-                    <div className="space-y-3">
-                        <input
-                            type="number"
-                            placeholder="Order ID (số)"
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
-                            value={assignForm.orderId}
-                            onChange={(e) => setAssignForm(f => ({ ...f, orderId: e.target.value }))}
-                        />
-                        <input
-                            type="text"
-                            placeholder="Mã vận đơn Viettel Post..."
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
-                            value={assignForm.trackingCode}
-                            onChange={(e) => setAssignForm(f => ({ ...f, trackingCode: e.target.value }))}
-                        />
-                        <select
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
-                            value={assignForm.shippingService}
-                            onChange={(e) => setAssignForm(f => ({ ...f, shippingService: e.target.value }))}
-                        >
-                            <option value="LCOD">LCOD - Giao hàng thu tiền</option>
-                            <option value="SCOD">SCOD - Giao hàng nhanh thu tiền</option>
-                            <option value="VCN">VCN - Chuyển phát nhanh</option>
-                            <option value="PTN">PTN - Phát tận nhà</option>
-                        </select>
-                        <button
-                            onClick={handleAssignTracking}
-                            disabled={assignLoading}
-                            className="w-full bg-black text-white py-2 rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
-                        >
-                            {assignLoading ? 'Đang lưu...' : 'Gán tracking'}
-                        </button>
-                        {assignMsg && (
-                            <p className={`text-sm ${assignMsg.startsWith('✓') ? 'text-green-600' : 'text-red-500'}`}>
-                                {assignMsg}
-                            </p>
-                        )}
-                    </div>
-                </div>
 
-                {/* Tra cứu nhanh */}
-                <div className="bg-white border border-gray-200 rounded-2xl p-5 text-black">
-                    <h2 className="text-sm font-semibold text-gray-700 mb-4">Tra cứu vận đơn</h2>
-                    <div className="flex gap-2">
-                        <input
-                            type="text"
-                            placeholder="Nhập mã vận đơn VTP..."
-                            className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black"
-                            value={quickTrack}
-                            onChange={(e) => setQuickTrack(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleTrack(quickTrack)}
-                        />
-                        <button
-                            onClick={() => handleTrack(quickTrack)}
-                            disabled={!quickTrack.trim()}
-                            className="bg-black text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-40"
-                        >
-                            Tra cứu
-                        </button>
-                    </div>
-                </div>
-            </div>
 
             {/* Danh sách đơn hàng */}
             <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden text-black">
@@ -168,7 +163,7 @@ export default function ShipmentPage() {
                             <tr>
                                 <th className="text-left px-4 py-3 font-semibold text-gray-600">ID</th>
                                 <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã đơn</th>
-                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã VTP</th>
+                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã GHN</th>
                                 <th className="text-left px-4 py-3 font-semibold text-gray-600">Trạng thái</th>
                                 <th className="text-left px-4 py-3 font-semibold text-gray-600">Tổng tiền</th>
                                 <th className="text-left px-4 py-3 font-semibold text-gray-600">Thao tác</th>
@@ -186,8 +181,8 @@ export default function ShipmentPage() {
                                         <tr key={order.orderId} className="border-b border-gray-100 hover:bg-gray-50">
                                             <td className="px-4 py-3 text-gray-500">#{order.orderId}</td>
                                             <td className="px-4 py-3 font-medium">{order.orderCode}</td>
-                                            <td className="px-4 py-3 font-mono text-xs text-gray-500">
-                                                {order.trackingCode || <span className="text-gray-300">—</span>}
+                                            <td className="px-4 py-3 font-mono text-xs text-blue-600 font-bold">
+                                                {order.trackingCode || <span className="text-gray-300 font-normal">—</span>}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${s.cls}`}>
@@ -197,21 +192,41 @@ export default function ShipmentPage() {
                                             <td className="px-4 py-3">
                                                 {order.totalAmount?.toLocaleString('vi-VN')}đ
                                             </td>
-                                            <td className="px-4 py-3">
-                                                {order.trackingCode ? (
-                                                    <button
-                                                        onClick={() => handleTrack(order.trackingCode)}
-                                                        className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 hover:bg-gray-100"
-                                                    >
-                                                        Tracking
-                                                    </button>
+                                            <td className="px-4 py-3 flex gap-2">
+                                                {order.orderStatus === 'delivered' ? (
+                                                    <span className="text-xs text-green-500 font-medium mt-1">Giao hàng thành công</span>
+                                                ) : (order.orderStatus === 'cancelled' || order.orderStatus === 'failed') ? (
+                                                    <span className="text-xs text-gray-400 italic mt-1">Không giao</span>
+                                                ) : order.trackingCode ? (
+                                                    <div className="flex flex-col gap-1">
+                                                        {order.orderStatus === 'shipping' && (
+                                                            <button
+                                                                onClick={async () => {
+                                                                    if(window.confirm('Xác nhận đã giao hàng thành công?')) {
+                                                                        try {
+                                                                            await axios.put(`/api/orders/${order.orderId}/status`, { status: 'delivered' }, authHeaders());
+                                                                            toast.success('Đã cập nhật trạng thái giao hàng thành công');
+                                                                            fetchOrders();
+                                                                        } catch (e) {
+                                                                            toast.error('Lỗi khi cập nhật trạng thái');
+                                                                        }
+                                                                    }
+                                                                }}
+                                                                className="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 shadow-sm"
+                                                            >
+                                                                Xác nhận đã giao
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 ) : (
-                                                    <button
-                                                        onClick={() => setAssignForm(f => ({ ...f, orderId: String(order.orderId) }))}
-                                                        className="text-xs px-3 py-1.5 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50"
-                                                    >
-                                                        Gán tracking
-                                                    </button>
+                                                    <>
+                                                        <button
+                                                            onClick={() => handlePushToGHN(order.orderId)}
+                                                            className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white hover:bg-orange-600 shadow-sm"
+                                                        >
+                                                            Giao cho GHN
+                                                        </button>
+                                                    </>
                                                 )}
                                             </td>
                                         </tr>

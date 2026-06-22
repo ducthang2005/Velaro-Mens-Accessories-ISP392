@@ -1,62 +1,226 @@
 import { useEffect, useState } from "react";
 import productService from "../../services/productService";
+import categoryService from "../../services/categoryService";
+import brandService from "../../services/brandService";
 import ProductControls from "../../components/product/ProductControls";
 import ProductGrid from "../../components/product/ProductGrid";
 import AiAdvisorWidget from "../../components/ai/AiAdvisorWidget";
 import AiChatBox from "../../components/ai/AiChatBox";
+import { useLocation } from "react-router-dom";
 
 export default function ProductsPage() {
+  const location = useLocation();
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
+  // --- BỘ LỌC ---
+  const [selectedCategoryName, setSelectedCategoryName] = useState(() => {
+    return location.state?.filterCategoryName ? location.state.filterCategoryName : null;
+  });
+  const [selectedBrandNames, setSelectedBrandNames] = useState(() => {
+    return location.state?.filterBrandName ? [location.state.filterBrandName] : [];
+  });
+  const [priceRange, setPriceRange] = useState({ min: "", max: "" });
+
+  const [sortBy, setSortBy] = useState("latest");
+  const [isSortOpen, setIsSortOpen] = useState(false);
+
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchAllData = async () => {
       try {
-        const products = await productService.getAll();
-        setProducts(products);
+        const [productsData, categoriesData, brandsData] = await Promise.all([
+          productService.getAll(),
+          categoryService.getAll(),
+          brandService.getAll()
+        ]);
+
+        setProducts(productsData || []);
+        setCategories(categoriesData || []);
+        setBrands(brandsData || []);
       } catch (error) {
-        console.error(error);
+        console.error("Lỗi khi load dữ liệu Catalogue:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProducts();
+    fetchAllData();
   }, []);
 
-  const filtered = products.filter(
-    (p) =>
-      p.status === "active" &&
-      p.productName
-        .toLowerCase()
-        .includes(search.toLowerCase())
-  );
+  useEffect(() => {
+    if (location.state?.filterBrandName) {
+      setSelectedBrandNames([location.state.filterBrandName]);
+    }
 
+    if (location.state?.filterCategoryName) {
+      setSelectedCategoryName(location.state.filterCategoryName);
+    }
+  }, [location.state]);
+
+  // --- LUỒNG TỰ ĐỘNG LỌC ---
+  const filtered = products.filter((p) => {
+    if (p.status !== "active") return false;
+
+    // 1. Search
+    const searchKey = search.toLowerCase().trim(); // Chuyển chữ thường và xóa khoảng trắng thừa
+
+    const matchesName = p.productName?.toLowerCase().includes(searchKey);
+    const matchesBrand = p.brandName?.toLowerCase().includes(searchKey);
+    const matchesCategory = p.categoryName?.toLowerCase().includes(searchKey);
+    if (!matchesName && !matchesBrand && !matchesCategory) return false;
+
+    // 2. Danh mục
+    if (selectedCategoryName && p.categoryName?.toLowerCase() !== selectedCategoryName.toLowerCase()) return false;
+
+    // 3. Thương hiệu
+    if (selectedBrandNames.length > 0 && !selectedBrandNames.includes(p.brandName)) return false;
+
+    // 4. Khoảng giá
+    const price = p.minPrice || p.price || 0;
+    if (priceRange.min && Number(price) < Number(priceRange.min)) return false;
+    if (priceRange.max && Number(price) > Number(priceRange.max)) return false;
+
+    return true;
+  });
+
+  // --- CÁC HÀM XỬ LÝ ---
   const handleAddToCart = (e, product) => {
     e.preventDefault();
     e.stopPropagation();
-
     console.log("Thêm vào giỏ:", product.productId);
   };
+
+  const handleClearAll = () => {
+    setSelectedCategoryName(null);
+    setSelectedBrandNames([]);
+    setPriceRange({ min: "", max: "" });
+    setSearch("");
+  };
+
+  const sortedAndFiltered = [...filtered].sort((a, b) => {
+    const priceA = a.minPrice || a.price || 0;
+    const priceB = b.minPrice || b.price || 0;
+
+    if (sortBy === "priceAsc") {
+      return priceA - priceB; // Giá tăng dần
+    }
+    if (sortBy === "priceDesc") {
+      return priceB - priceA; // Giá giảm dần
+    }
+    return b.productId - a.productId;
+  });
+
+  // Log debug
+  console.log("Debug Bộ Lọc:", {
+    "Đang lọc Category chữ:": selectedCategoryName,
+    "Mảng Brand chữ đang chọn:": selectedBrandNames,
+    "Tổng số sản phẩm gốc:": products.length,
+    "Số sản phẩm sau khi lọc:": filtered.length,
+    "Cấu trúc 1 sản phẩm mẫu từ BE:": products[0]
+  });
+
   return (
+    <div className="bg-[#121212] text-white font-body min-h-screen border-t border-white/10">
+      <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row">
 
-    <div className="bg-surface-variant text-on-surface font-body min-h-screen">
-      <ProductControls
-        search={search}
-        setSearch={setSearch}
+        {/* SIDEBAR BÊN TRÁI */}
+        <aside className="w-full md:w-[280px] lg:w-[320px] flex-shrink-0 border-r border-white/5 hidden md:block min-h-screen">
+          <ProductControls
+            search={search}
+            setSearch={setSearch}
+            categories={categories}
+            brands={brands}
+            selectedCategoryName={selectedCategoryName}
+            setSelectedCategoryName={setSelectedCategoryName}
+            selectedBrandNames={selectedBrandNames}
+            setSelectedBrandNames={setSelectedBrandNames}
+            priceRange={priceRange}
+            setPriceRange={setPriceRange}
+            onClearAll={handleClearAll}
+          />
+        </aside>
 
-      />
+        {/* MAIN GRID BÊN PHẢI */}
+        <main className="flex-1 px-6 md:px-12 py-10">
+          <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl tracking-[0.15em] font-serif uppercase mb-2">
+                Toàn bộ sản phẩm
+              </h1>
+              <div className="text-[10px] text-white/50 tracking-widest uppercase font-semibold">
+                <span>Home</span>
+                <span className="mx-2">/</span>
+                <span className="text-[#d4af37]">Catalogue</span>
+                {selectedCategoryName && (
+                  <>
+                    <span className="mx-2">/</span>
+                    <span className="text-white">{selectedCategoryName}</span>
+                  </>
+                )}
+              </div>
+            </div>
 
-      <main className="max-w-7xl mx-auto px-6 md:px-20 py-20">
-        <ProductGrid
-          products={filtered}
-          loading={loading}
-          onAddToCart={handleAddToCart}
-        />
-      </main>
+            {/* KHỐI SẮP XẾP ĐÃ ĐƯỢC NÂNG CẤP ĐỘNG */}
+            <div className="relative flex items-center gap-3 text-[10px] tracking-widest uppercase font-semibold select-none">
+              <span className="text-white/50">Sắp xếp theo:</span>
+
+              <button
+                onClick={() => setIsSortOpen(!isSortOpen)}
+                className="flex items-center gap-2 text-white hover:text-[#d4af37] transition-colors uppercase min-w-[100px] text-left"
+              >
+                {sortBy === "latest" && "Mới nhất"}
+                {sortBy === "priceAsc" && "Giá tăng dần"}
+                {sortBy === "priceDesc" && "Giá giảm dần"}
+
+                <svg
+                  className={`w-3 h-3 text-white/50 transition-transform duration-300 ${isSortOpen ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {/* Menu thả xuống khi click */}
+              {isSortOpen && (
+                <div className="absolute right-0 top-full mt-2 w-44 bg-[#1a1a1a] border border-white/10 text-white z-50 shadow-xl animate-fadeIn">
+                  <ul className="py-1 text-[10px] tracking-wider font-semibold">
+                    <li
+                      onClick={() => { setSortBy("latest"); setIsSortOpen(false); }}
+                      className={`px-4 py-3 cursor-pointer hover:bg-white/5 hover:text-[#d4af37] transition-colors ${sortBy === "latest" ? "text-[#d4af37] bg-white/5" : ""}`}
+                    >
+                      Mới nhất
+                    </li>
+                    <li
+                      onClick={() => { setSortBy("priceAsc"); setIsSortOpen(false); }}
+                      className={`px-4 py-3 cursor-pointer hover:bg-white/5 hover:text-[#d4af37] transition-colors ${sortBy === "priceAsc" ? "text-[#d4af37] bg-white/5" : ""}`}
+                    >
+                      Giá tăng dần
+                    </li>
+                    <li
+                      onClick={() => { setSortBy("priceDesc"); setIsSortOpen(false); }}
+                      className={`px-4 py-3 cursor-pointer hover:bg-white/5 hover:text-[#d4af37] transition-colors ${sortBy === "priceDesc" ? "text-[#d4af37] bg-white/5" : ""}`}
+                    >
+                      Giá giảm dần
+                    </li>
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <ProductGrid
+            products={sortedAndFiltered}
+            loading={loading}
+            onAddToCart={handleAddToCart}
+          />
+        </main>
+      </div>
       <AiChatBox />
     </div>
-
   );
 }

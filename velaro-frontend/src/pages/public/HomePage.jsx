@@ -12,7 +12,6 @@ export default function HomePage() {
   return (
     <div>
 
-      {/* 1. Hero Section */}
       <div className="relative h-screen w-full">
         <HeroSection />
       </div>

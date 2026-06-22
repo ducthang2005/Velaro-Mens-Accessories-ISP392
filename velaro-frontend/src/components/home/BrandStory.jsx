@@ -1,15 +1,24 @@
+import { useNavigate } from 'react-router-dom'; // 1. Import hook điều hướng
 import LVlogo from '../../assets/images/brands/LVlogo.jpg';
 import CDlogo from '../../assets/images/brands/CDlogo.jpg';
 import Flogo from '../../assets/images/brands/Flogo.jpg';
 import Llogo from '../../assets/images/brands/Llogo.jpg';
 
 export default function BrandStory() {
+    const navigate = useNavigate(); // 2. Khởi tạo điều hướng
+
     const partners = [
         { logo: "Louis Vuitton", img: LVlogo },
         { logo: "Christian Dior", img: CDlogo },
         { logo: "Fossil", img: Flogo },
         { logo: "Lecos", img: Llogo },
     ];
+
+    // 3. Hàm xử lý khi click vào ô thương hiệu
+    const handleBrandClick = (brandName) => {
+        // Chuyển hướng sang trang sản phẩm kèm theo state mang tên thương hiệu
+        navigate('/products', { state: { filterBrandName: brandName } });
+    };
 
     return (
         <section className="text-white">
@@ -22,20 +31,21 @@ export default function BrandStory() {
                     <p className="text-neutral-400 max-w-2xl mx-auto mb-16 italic font-light">
                         Chúng tôi chỉ chọn lọc những thương hiệu chia sẻ sự tận tâm tuyệt đối với nghệ thuật chế tác.
                     </p>
-<div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-    {partners.map((item, index) => (
-        <div
-            key={index}
-            className="h-56 bg-neutral-900 border border-neutral-800 flex items-center justify-center group hover:border-neutral-700 transition-colors duration-500 overflow-hidden rounded-xl"
-        >
-            <img
-                src={item.img}
-                alt={item.logo}
-                className="w-full h-full p-8 object-contain opacity-30 group-hover:opacity-100 transition-all duration-500 grayscale group-hover:grayscale-0"
-            />
-        </div>
-    ))}
-</div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                        {partners.map((item, index) => (
+                            <div
+                                key={index}
+                                onClick={() => handleBrandClick(item.logo)} // 4. Thêm sự kiện click
+                                className="h-56 bg-neutral-900 border border-neutral-800 flex items-center justify-center group hover:border-neutral-700 transition-colors duration-500 overflow-hidden rounded-xl cursor-pointer" // Thêm cursor-pointer
+                            >
+                                <img
+                                    src={item.img}
+                                    alt={item.logo}
+                                    className="w-full h-full p-8 object-contain opacity-30 group-hover:opacity-100 transition-all duration-500 grayscale group-hover:grayscale-0"
+                                />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>

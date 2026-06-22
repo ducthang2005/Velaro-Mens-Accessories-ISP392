@@ -41,7 +41,7 @@ export default function LoginForm({ onSubmit, loading, error }) {
                     <label className="text-[10px] tracking-[0.15em] uppercase text-gray-400 font-medium">
                         Mật khẩu
                     </label>
-                    <a href="#" className="text-[11px] text-gray-500 hover:text-gray-300 font-light transition">
+                    <a href="#" className="text-[12px] text-white hover:text-gray-300 font-light transition">
                         Quên mật khẩu?
                     </a>
                 </div>
@@ -57,13 +57,13 @@ export default function LoginForm({ onSubmit, loading, error }) {
             </div>
 
             {/* BUTTON SUBMIT */}
-<button
-    type="submit"
-    disabled={loading}
-    className="w-full py-3.5 mt-2 bg-[#EAEAEA] text-black font-medium text-xs tracking-[0.2em] uppercase rounded hover:bg-[#C0C0C0] active:scale-[0.99] transition duration-200 disabled:opacity-50"
->
-    {loading ? 'Đang xác thực...' : 'Đăng nhập'}
-</button>
+            <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 mt-2 bg-[#EAEAEA] text-black font-medium text-xs tracking-[0.2em] uppercase rounded hover:bg-[#C0C0C0] active:scale-[0.99] transition duration-200 disabled:opacity-50"
+            >
+                {loading ? 'Đang xác thực...' : 'Đăng nhập'}
+            </button>
         </form>
     );
 }

@@ -22,12 +22,12 @@ export default function ContactSection() {
                             <h4 className="text-[11px] uppercase tracking-[0.3em] text-neutral-500 mb-6">Hệ thống cửa hàng</h4>
                             <div className="grid grid-cols-2 gap-8">
                                 <div>
-                                    <h3 className="font-semibold mb-2">Velaro</h3>
+                                    <h3 className="font-semibold mb-2">FPTU</h3>
                                     <p className="text-neutral-400 text-sm mb-2">7 Đ. D1, Tăng Nhơn Phú, Hồ Chí Minh 700000, Việt Nam</p>
                                 </div>
                                 <div>
-                                    <h3 className="font-semibold mb-2">HoChiMinh Maison</h3>
-                                    <p className="text-neutral-400 text-sm mb-2">Long Bình, Hồ Chí Minh, Việt Nam</p>
+                                    <h3 className="font-semibold mb-2">Velaro Showroom</h3>
+                                    <p className="text-neutral-400 text-sm mb-2">191 Lê Văn Việt, Hiệp Phú, Quận 9, Hồ Chí Minh, Vietnam</p>
                                 </div>
                             </div>
                         </div>
@@ -35,7 +35,7 @@ export default function ContactSection() {
                         <div>
                             <h4 className="text-[11px] uppercase tracking-[0.3em] text-neutral-500 mb-6">Kết nối trực tuyến</h4>
                             <p className="flex items-center gap-3 mb-3"><span className="text-xl">✉</span> contact@velaro.com</p>
-                            <p className="flex items-center gap-3"><span className="text-xl">✆</span> +84 73 818 902</p>
+                            <p className="flex items-center gap-3"><span className="text-xl">✆</span> 0393 702 857</p>
                         </div>
 
                         <div className="rounded-2xl overflow-hidden h-64 bg-neutral-800">

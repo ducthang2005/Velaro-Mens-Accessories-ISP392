@@ -1,25 +1,28 @@
 package com.velaro.velaro_backend.service;
 
-import com.velaro.velaro_backend.config.MomoConfig;
-import com.velaro.velaro_backend.dto.request.MomoPaymentRequest;
-import com.velaro.velaro_backend.dto.response.MomoPaymentResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
+import com.velaro.velaro_backend.config.MomoConfig;
+import com.velaro.velaro_backend.dto.request.MomoPaymentRequest;
+import com.velaro.velaro_backend.dto.response.MomoPaymentResponse;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class MomoService {
 
-    @Autowired
-    private MomoConfig momoConfig;
+    private final MomoConfig momoConfig;
 
     public MomoPaymentResponse createPayment(String orderId, Long amount, String orderInfo) throws Exception {
         String requestId = UUID.randomUUID().toString();

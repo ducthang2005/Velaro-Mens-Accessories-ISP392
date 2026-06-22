@@ -1,17 +1,39 @@
 import { useAuth } from "../../context/AuthContext";
 
-export default function Sidebar({ profile, onEditClick, onViewClick, isEditing, onChangePasswordClick }) {
+export default function Sidebar({
+    profile,
+    onEditClick,
+    onViewClick,
+    isEditing,
+    onChangePasswordClick,
+    onAvatarUpload }) {
     const { logout } = useAuth();
     return (
         <div className="flex flex-col items-center">
-            <div className="w-32 h-32 rounded-full overflow-hidden bg-gray-200 border-2 border-gray-300">
-                {profile.avatarUrl ? (
-                    <img src={profile.avatarUrl} className="w-full h-full object-cover" />
-                ) : (
-                    <span className="w-full h-full flex items-center justify-center text-5xl font-bold uppercase text-gray-500">
-                        {profile.email?.[0] || 'U'}
-                    </span>
-                )}
+            <div className="relative group">
+                <div className="w-32 h-32 rounded-full overflow-hidden bg-gray-200 border-2 border-gray-300">
+                    {profile.avatarUrl ? (
+                        <img
+                            src={profile?.avatarUrl}
+                            alt="Avatar"
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <span className="w-full h-full flex items-center justify-center text-5xl font-bold uppercase text-gray-500">
+                            {profile?.email?.[0] || "U"}
+                        </span>
+                    )}
+                </div>
+
+                <label className="absolute bottom-0 right-0 bg-black text-white p-2 rounded-full shadow-lg cursor-pointer hover:bg-gray-800 transition">
+                    <input
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={onAvatarUpload}
+                    />
+                    ✎
+                </label>
             </div>
             <h3 className="text-xl font-bold mt-4 text-gray-800">{profile.fullName || 'Chưa cập nhật'}</h3>
             <p className="text-gray-500 text-sm mb-6">{profile.email}</p>

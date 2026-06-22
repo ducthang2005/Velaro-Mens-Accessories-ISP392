@@ -4,11 +4,14 @@ import ProfileEditForm from '../../components/profile/ProfileEditForm';
 import Sidebar from '../../components/profile/Sidebar';
 import profileService from '../../services/profileService';
 import ChangePasswordForm from '../../components/auth/ChangePasswordForm';
+import { toast } from "react-toastify";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Profile() {
   const [profile, setProfile] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const { updateUser } = useAuth();
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -22,6 +25,32 @@ export default function Profile() {
 
     fetchProfile();
   }, []);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await profileService.uploadAvatar(formData);
+
+      setProfile((prev) => ({
+        ...prev,
+        avatarUrl: res.avatarUrl,
+      }));
+
+      updateUser({
+        avatarUrl: res.avatarUrl,
+      });
+
+      toast.success("Tải ảnh đại diện thành công!");
+    } catch (error) {
+      console.error(error);
+      toast.error("Lỗi khi tải ảnh lên");
+    }
+  };
 
   if (!profile) {
     return <div className="text-center mt-20">Đang tải...</div>;
@@ -38,6 +67,7 @@ export default function Profile() {
           <Sidebar
             profile={profile}
             isEditing={isEditing}
+            onAvatarUpload={handleAvatarUpload}
             onEditClick={() => {
               setIsEditing(true);
               setIsChangingPassword(false);

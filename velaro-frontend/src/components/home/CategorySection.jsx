@@ -1,56 +1,61 @@
-import walletImg from '../../assets/images/wallet.jpg';
-import watchImg from '../../assets/images/watch.jpg';
-import beltImg from '../../assets/images/belt.jpg';
+import walletImg from '../../assets/images/category/wallet.jpg';
+import watchImg from '../../assets/images/category/watch.jpg';
+import beltImg from '../../assets/images/category/belt.jpg';
+import ringImg from '../../assets/images/category/ring.jpg';
 
 export default function CategorySection() {
     const categories = [
-        { name: "Ví da", desc: "Sự tối giản sang trọng", img: walletImg },
-        { name: "Đồng hồ", desc: "Đồng hành cùng thời gian", img: watchImg },
-        { name: "Thắt lưng", desc: "Điểm nhấn của quý ông", img: beltImg },
+        { title: "Đồng hồ", desc: "Không chỉ là một thiết bị đo đạc mà còn là nơi sự chính xác tuyệt đối gặp gỡ thiết kế vượt thời gian.", img: watchImg },
+        { title: "Ví da", desc: "Mỗi chiếc ví là một người bạn đồng hành trung thành, ghi dấu ấn thời gian qua từng đường kim mũi chỉ.", img: walletImg },
+        { title: "Thắt lưng", desc: "Một điểm nhấn kín đáo nhưng đầy quyền lực, hoàn thiện diện mạo của quý ông bằng chất liệu cao cấp và sự sang trọng đến từ những chi tiết nhỏ nhất.", img: beltImg },
+        { title: "Nhẫn", desc: "Biểu tượng của sự kiêu hãnh và gu thẩm mỹ khác biệt, được chạm khắc từ những chất liệu quý hiếm dành riêng cho những người trân trọng giá trị đích thực.", img: ringImg },
     ];
 
     return (
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
-            {/* Cột 1: Text giới thiệu (Cố định khi cuộn) */}
-            <div className="md:col-span-4 sticky top-24">
-                <h2 className="text-4xl font-display uppercase tracking-wider mb-8 leading-tight">
-                    Chế tác<br />vì cuộc sống
+        <section className="md:px-12">
+            <div className="mb-12">
+                <h2 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+                    Nghệ thuật Chế tác
                 </h2>
-                <p className="text-neutral-500 leading-relaxed mb-8 max-w-[280px]">
-                    Mỗi sản phẩm tại Danh Dự không chỉ là một phụ kiện, mà là một lời tuyên ngôn về sự kiên định và tinh thần cầu toàn.
-                </p>
-                <button className="text-[10px] uppercase tracking-[0.3em] border-b border-neutral-900 pb-1 hover:text-secondary hover:border-secondary transition-all">
-                    Khám phá tất cả
-                </button>
+                <div className="w-24 h-[1px] bg-white"></div>
             </div>
+            {/* Lưới 4 danh mục */}
+            <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 h-auto">
 
-            {/* Cột 2: Bố cục ảnh theo file image_3f3753.png */}
-            <div className="md:col-span-8 grid grid-cols-2 gap-6">
-                {/* Ảnh 1 */}
-                <div className="group cursor-pointer">
-                    <div className="aspect-[3/4] overflow-hidden bg-neutral-200 mb-6">
-                        <img src={categories[0].img} className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105" alt={categories[0].name} />
+                {/* Ô 1 (Lớn) */}
+                <div className="md:col-span-2 relative group overflow-hidden bg-neutral-900 cursor-pointer h-[400px]">
+                    <img src={categories[1].img} className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105 opacity-80" />
+                    <div className="absolute bottom-8 left-8 text-white">
+                        <h4 className="text-2xl font-medium mb-2">{categories[1].title}</h4>
+                        <p className="text-sm text-neutral-300">{categories[1].desc}</p>
                     </div>
-                    <h4 className="text-xs uppercase tracking-[0.2em]">{categories[0].name}</h4>
-                    <p className="text-[10px] text-neutral-500 uppercase tracking-widest">{categories[0].desc}</p>
                 </div>
 
-                {/* Ảnh 2 (Lệch xuống dưới một chút tạo nhịp điệu) */}
-                <div className="group cursor-pointer mt-24">
-                    <div className="aspect-[3/4] overflow-hidden bg-neutral-200 mb-6">
-                        <img src={categories[1].img} className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105" alt={categories[1].name} />
+                {/* Ô 2 (Nhỏ) */}
+                <div className="relative group overflow-hidden bg-neutral-900 cursor-pointer h-[400px]">
+                    <img src={categories[0].img} className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105 opacity-80" />
+                    <div className="absolute bottom-8 left-8 text-white">
+                        <h4 className="text-2xl font-medium mb-2">{categories[0].title}</h4>
+                        <p className="text-sm text-neutral-300">{categories[0].desc}</p>
                     </div>
-                    <h4 className="text-xs uppercase tracking-[0.2em]">{categories[1].name}</h4>
-                    <p className="text-[10px] text-neutral-500 uppercase tracking-widest">{categories[1].desc}</p>
                 </div>
 
-                {/* Ảnh 3 (Tràn rộng) */}
-                <div className="col-span-2 group cursor-pointer mt-12">
-                    <div className="aspect-[21/9] overflow-hidden bg-neutral-200 mb-6">
-                        <img src={categories[2].img} className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105" alt={categories[2].name} />
+                {/* Ô 3 (Nhỏ) */}
+                <div className="relative group overflow-hidden bg-neutral-900 cursor-pointer h-[400px]">
+                    <img src={categories[3].img} className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105 opacity-80" />
+                    <div className="absolute bottom-8 left-8 text-white">
+                        <h4 className="text-2xl font-medium mb-2">{categories[3].title}</h4>
+                        <p className="text-sm text-neutral-300">{categories[3].desc}</p>
                     </div>
-                    <h4 className="text-xs uppercase tracking-[0.2em]">{categories[2].name}</h4>
-                    <p className="text-[10px] text-neutral-500 uppercase tracking-widest">{categories[2].desc}</p>
+                </div>
+
+                {/* Ô 4 (Lớn) */}
+                <div className="md:col-span-2 relative group overflow-hidden bg-neutral-900 cursor-pointer h-[400px]">
+                    <img src={categories[2].img} className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105 opacity-80" />
+                    <div className="absolute bottom-8 left-8 text-white">
+                        <h4 className="text-2xl font-medium mb-2">{categories[2].title}</h4>
+                        <p className="text-sm text-neutral-300">{categories[2].desc}</p>
+                    </div>
                 </div>
             </div>
         </section>

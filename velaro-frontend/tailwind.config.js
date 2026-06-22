@@ -30,6 +30,7 @@ export default {
 
             fontFamily: {
                 body: ["Be Vietnam Pro", "sans-serif"],
+                luxury: ['"Playfair Display"', 'serif'],
                 display: ["Libre Caslon Text", "serif"],
             },
 

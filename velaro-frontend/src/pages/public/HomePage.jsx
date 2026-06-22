@@ -2,6 +2,9 @@ import HeroSection from "../../components/home/HeroSection";
 import CategorySection from "../../components/home/CategorySection";
 import ProductList from "../../components/home/FeaturedProduct";
 import AiChatBox from "../../components/ai/AiChatBox";
+import BrandStory from '../../components/home/BrandStory';
+import ContactSection from '../../components/home/ContactSection';
+
 export default function HomePage() {
 
   const userRole = localStorage.getItem("role");
@@ -14,17 +17,23 @@ export default function HomePage() {
         <HeroSection />
       </div>
 
-      <main className="px-6 md:px-20 space-y-40 py-24">
+      <main className="px-6 md:px-20 space-y-32 py-24">
 
-        {/* 2. Collections Section */}
-            <div >
-              <CategorySection />
-            </div>
+        <div >
+          <CategorySection />
+        </div>
 
-        {/* 3. Featured Products */}
-        <section className="border-t border-neutral-200 pt-32">
+        <section className="border-neutral-200">
           <ProductList />
         </section>
+
+        <div >
+          <BrandStory />
+        </div>
+
+        <div >
+          <ContactSection />
+        </div>
 
       </main>
       <AiChatBox />

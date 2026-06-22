@@ -28,28 +28,24 @@ export default function FeaturedProduct() {
     }
 
     return (
-        <section className="py-24 bg-neutral-900 text-white">
+        <section className="text-white">
             <div className="max-w-[1440px] mx-auto px-10">
 
-                <div className="flex justify-between items-end mb-20">
-                    <div className="space-y-4">
-                        <p className="text-4xl font-display uppercase tracking-wider mb-8 leading-tight">
-                            Bộ sưu tập
-                        </p>
-                        <h3 className="text-3xl font-display tracking-wider mb-8 leading-tight">
-                            Sản phẩm tiêu biểu
-                        </h3>
-                    </div>
-                </div>
+            <div className="mb-12">
+                <h2 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+                    Sản phẩm Tiêu biểu
+                </h2>
+                <div className="w-24 h-[1px] bg-white"></div>
+            </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-16">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-16 ">
                     {products.slice(0, 4).map((product) => (
                         <Link
                             key={product.productId}
                             to={PATHS.PRODUCT_DETAIL(product.productId)}
                             className="group cursor-pointer"
                         >
-                            <div className="relative aspect-[3/4] overflow-hidden bg-neutral-200 mb-8 shadow-sm">
+                            <div className="relative h-[300px] w-full overflow-hidden bg-neutral-200 mb-8 shadow-sm rounded-xl ">
                                 <img
                                     src={product.imageUrl}
                                     alt={product.productName}

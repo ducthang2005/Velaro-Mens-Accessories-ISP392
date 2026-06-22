@@ -25,7 +25,7 @@ export default function Sidebar({
                     )}
                 </div>
 
-                <label className="absolute bottom-0 right-0 bg-black text-white p-2 rounded-full shadow-lg cursor-pointer hover:bg-gray-800 transition">
+                <label className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-[#151b2b] text-white shadow-lg cursor-pointer transition hover:scale-110 hover:bg-[#0f131f]">
                     <input
                         type="file"
                         className="hidden"

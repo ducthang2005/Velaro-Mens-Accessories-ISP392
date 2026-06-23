@@ -32,10 +32,10 @@ export default function ProductCard({ product, onAddToCart }) {
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
 
-                    {/* Left Status Badge (• CÒN HÀNG) */}
+                    {/* Left Status Badge */}
                     <div className="absolute top-4 left-4 flex items-center gap-1.5 drop-shadow-md">
                         <span className={`h-1.5 w-1.5 rounded-full ${product.status === "active" ? "bg-[#d4af37]" : "bg-gray-500"}`}></span>
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-white/80">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-black/80">
                             {product.status === "active" ? "Còn hàng" : "Ngừng bán"}
                         </span>
                     </div>
@@ -46,19 +46,19 @@ export default function ProductCard({ product, onAddToCart }) {
                     </div>
                 </div>
 
-                {/* Info Section - Đã bỏ justify-between để các phần tử đi liền nhau */}
+                {/* Info Section*/}
                 <div className="p-5 flex flex-col flex-1 bg-black rounded-b-xl">
                     {/* Nhóm thương hiệu & tên sản phẩm */}
                     <div className="space-y-1.5">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
                             {product.brandName || "THE VAULT"} — {product.categoryName || "WATCHES"}
                         </p>
-                        <h4 className="text-[18px] font-semibold font-light text-white/90 leading-tight tracking-wide line-clamp-2 min-h-[2.4em] group-hover:text-[#f1d299] transition-colors duration-300">
+                        <h4 className="text-[18px] font-semibold font-light text-white/90 leading-tight line-clamp-2 h-[2.5em] group-hover:text-[#f1d299] transition-colors duration-300">
                             {product.productName}
                         </h4>
                     </div>
 
-                    {/* Nhóm giá tiền & Nút Trái tim - Dùng mt-auto kết hợp khoảng cách vừa phải */}
+                    {/* Nhóm giá tiền & Nút Trái tim*/}
                     <div className="mt-auto pt-1 border-t border-white/5 flex items-center justify-between">
                         <p className="text-[17px] font-bold text-white/90 tracking-wide">
                             {product.minPrice?.toLocaleString("vi-VN")}₫

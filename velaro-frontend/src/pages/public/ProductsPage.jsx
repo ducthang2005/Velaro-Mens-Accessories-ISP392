@@ -147,8 +147,8 @@ export default function ProductsPage() {
         <main className="flex-1 px-6 md:px-12 py-10">
           <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <h1 className="text-3xl tracking-[0.15em] font-serif uppercase mb-2">
-                Toàn bộ sản phẩm
+              <h1 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+                TẤT CẢ SẢN PHẨM
               </h1>
               <div className="text-[10px] text-white/50 tracking-widest uppercase font-semibold">
                 <span>Home</span>

@@ -160,7 +160,7 @@ export default function ProductControls({
                 onClick={onClearAll}
                 className="w-full border border-[#d4af37] text-[#d4af37] py-3 text-[10px] font-bold tracking-widest uppercase hover:bg-[#d4af37] hover:text-black transition-colors duration-300"
             >
-                Clear All Filters
+                Làm mới bộ lọc
             </button>
         </div>
     );

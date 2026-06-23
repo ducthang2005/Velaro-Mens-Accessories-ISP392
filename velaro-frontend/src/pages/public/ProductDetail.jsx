@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import cartService from "../../services/cartService";
 import productService from "../../services/productService";
 import { toast } from "react-toastify";
+
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
@@ -17,6 +18,13 @@ export default function ProductDetail() {
     const [selectedSize, setSelectedSize] = useState(null);
     const [selectedColor, setSelectedColor] = useState(null);
     const [quantity, setQuantity] = useState(1);
+
+    const handleSelectSize = (size) => {
+        setSelectedSize(prevSize => prevSize === size ? null : size);
+    };
+    const handleSelectColor = (color) => {
+        setSelectedColor(prevColor => prevColor === color ? null : color);
+    };
 
     useEffect(() => {
         const fetchProductData = async () => {
@@ -63,13 +71,14 @@ export default function ProductDetail() {
     };
 
     const handleAddToCart = async () => {
-        if (sizes.length > 0 && !selectedSize) {
-            toast.warning("Vui lòng chọn size");
-            return;
-        }
 
         if (colors.length > 0 && !selectedColor) {
             toast.warning("Vui lòng chọn màu");
+            return;
+        }
+
+        if (sizes.length > 0 && !selectedSize) {
+            toast.warning("Vui lòng chọn size");
             return;
         }
 
@@ -90,135 +99,178 @@ export default function ProductDetail() {
         }
     };
 
-    if (loading) return <div className="p-20 text-center opacity-40 uppercase tracking-widest text-sm">Loading...</div>;
-    if (error) return <div className="p-20 text-center text-red-500">{error}</div>;
+    if (loading) return <div className="p-20 text-center text-white opacity-40 uppercase tracking-widest text-sm bg-[#111111] min-h-screen">Loading...</div>;
+    if (error) return <div className="p-20 text-center text-red-500 bg-[#111111] min-h-screen">{error}</div>;
     if (!product) return null;
 
     const gallery = product.images && product.images.length > 0 ? product.images : [mainImage];
 
     return (
-        <div className="bg-white text-gray-900 font-body min-h-screen">
-            <div className="max-w-7xl mx-auto px-6 md:px-20 py-12">
+        <div className="bg-[#111111] text-white font-body min-h-screen selection:bg-[#cca43b] selection:text-black">
+            <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-12">
 
                 {/* Breadcrumb */}
-                <div className="text-xs uppercase tracking-widest opacity-40 mb-8">
-                    <Link to="/products" className="hover:text-gray-900">Sản phẩm</Link>
-                    <span className="mx-2">/</span>
-                    <span>{product.categoryName}</span>
-                    <span className="mx-2">/</span>
-                    <span className="text-gray-900">{product.productName}</span>
+                <div className="text-[10px] uppercase tracking-widest text-gray-500 mb-8 flex items-center gap-2">
+                    <Link to="/" className="hover:text-white transition">Trang chủ</Link>
+                    <span>/</span>
+                    <Link to="/products" className="hover:text-white transition">Sản phẩm</Link>
+                    <span>/</span>
+                    <span>{product.categoryName || "Phụ kiện da"}</span>
+                    <span>/</span>
+                    <span className="text-gray-400">{product.productName}</span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                {/* 2 Cột lớn: Trái chứa (Thumbnails + Ảnh Main), Phải chứa Thông tin */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
 
-                    {/* Gallery */}
-                    <div>
-                        <div className="aspect-[3/4] overflow-hidden bg-white-variant mb-4">
-                            <img src={mainImage} alt={product.productName} className="w-full h-full object-cover" />
-                        </div>
+                    {/* VÙNG HIỂN THỊ ẢNH (Bên trái - Chiếm 7/12 cột) */}
+                    <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+
+                        {/* Cột nhỏ dọc bên trái chứa Ảnh phụ (Thumbnails) */}
                         {gallery.length > 1 && (
-                            <div className="grid grid-cols-5 gap-2">
-                                {gallery.map((img, i) => (
-                                    <button
-                                        key={i}
-                                        onClick={() => setMainImage(img)}
-                                        className={`aspect-square overflow-hidden border-2 transition ${mainImage === img ? "border-gray-900" : "border-transparent"
-                                            }`}
-                                    >
-                                        <img src={img} alt={`${product.productName}-${i}`} className="w-full h-full object-cover" />
-                                    </button>
-                                ))}
+                            <div className="hidden md:flex md:col-span-2 flex-col">
+                                {/* THÊM CLASS: overscroll-contain để khóa lực cuộn, không cho cuộn lan ra ngoài trang web */}
+                                <div
+                                    className="flex flex-col gap-3 max-h-[580px] overflow-y-auto pl-1 custom-scrollbar overscroll-contain"
+                                    style={{ direction: 'rtl' }}
+                                >
+                                    {/* Thẻ con giữ hướng chữ/ảnh ltr bình thường */}
+                                    <div style={{ direction: 'ltr' }} className="flex flex-col gap-3">
+                                        {gallery.map((img, i) => (
+                                            <button
+                                                key={i}
+                                                onClick={() => setMainImage(img)}
+                                                className={`aspect-square w-full flex-shrink-0 overflow-hidden bg-[#1a1a1a] border transition duration-200 ${mainImage === img ? "border-[#444444]" : "border-transparent opacity-40 hover:opacity-100"
+                                                    }`}
+                                            >
+                                                <img src={img} alt={`${product.productName}-${i}`} className="w-full h-full object-cover" />
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
                             </div>
                         )}
+
+                        {/* Khung Ảnh Chính */}
+                        <div className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative md:h-[580px] w-full bg-[#151515] overflow-hidden`}>
+                            <span className="absolute top-4 right-4 bg-[#cca43b] text-black font-semibold text-[10px] tracking-widest uppercase px-2 py-0.5 z-10">MỚI</span>
+                            <img
+                                src={mainImage}
+                                alt={product.productName}
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
                     </div>
 
-                    {/* Info */}
-                    <div>
-                        <p className="text-gray-900 uppercase tracking-[0.3em] text-xs mb-3">{product.brandName}</p>
-                        <h1 className="text-3xl font-display uppercase tracking-wide mb-4">{product.productName}</h1>
-                        <p className="text-2xl font-semibold mb-6">{priceDisplay()}</p>
+                    {/* VÙNG THÔNG TIN SẢN PHẨM (Chiếm 5/12 cột) */}
+                    <div className="lg:col-span-5 h-[580px] flex flex-col justify-between border border-transparent">
+                        {/* Khung cuộn chứa nội dung thông tin chi tiết - ĐÃ THÊM class overscroll-contain */}
+                        <div className="overflow-y-auto pr-2 custom-scrollbar flex-1 mb-4 overscroll-contain">
+                            {/* Thương hiệu */}
+                            <p className="text-gray-400 uppercase tracking-[0.2em] text-xs mb-2">
+                                {product.brandName || "CHRISTIAN DIOR"}
+                            </p>
 
-                        {product.description && (
-                            <p className="text-sm text-gray-900/70 leading-relaxed mb-8">{product.description}</p>
-                        )}
+                            {/* Tên sản phẩm lớn */}
+                            <h1 className="text-3xl md:text-4xl lg:text-4xl font-light tracking-wide uppercase text-white mb-4 leading-tight">
+                                {product.productName}
+                            </h1>
 
-                        {/* Size */}
-                        {sizes.length > 0 && (
-                            <div className="mb-6">
-                                <p className="text-xs uppercase tracking-widest mb-2 opacity-60">Size</p>
-                                <div className="flex gap-2">
-                                    {sizes.map(size => (
-                                        <button
-                                            key={size}
-                                            onClick={() => setSelectedSize(size)}
-                                            className={`px-4 py-2 border text-sm transition ${selectedSize === size
-                                                ? "border-gray-900 bg-gray-900 text-white"
-                                                : "border-gray-300 hover:border-gray-900"
-                                                }`}
-                                        >
-                                            {size}
-                                        </button>
-                                    ))}
-                                </div>
+                            {/* Giá tiền & Trạng thái */}
+                            <div className="flex items-center gap-4 mb-6">
+                                <span className="text-2xl font-medium text-[#cca43b]">{priceDisplay()}</span>
+                                <span className="flex items-center gap-1.5 text-xs text-[#4cd964] bg-[#4cd964]/10 px-2.5 py-1 rounded-full">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#4cd964]"></span>
+                                    Còn hàng
+                                </span>
                             </div>
-                        )}
 
-                        {/* Color */}
-                        {colors.length > 0 && (
-                            <div className="mb-6">
-                                <p className="text-xs uppercase tracking-widest mb-2 opacity-60">Màu sắc</p>
-                                <div className="flex gap-2">
-                                    {colors.map(color => (
-                                        <button
-                                            key={color}
-                                            onClick={() => setSelectedColor(color)}
-                                            className={`px-4 py-2 border text-sm transition ${selectedColor === color
-                                                ? "border-gray-900 bg-gray-900 text-white"
-                                                : "border-gray-300 hover:border-gray-900"
-                                                }`}
-                                        >
-                                            {color}
-                                        </button>
-                                    ))}
-                                </div>
+                            <hr className="border-gray-800 mb-6" />
+
+                            {/* Mô tả chi tiết */}
+                            <div className="mb-8">
+                                <p className="text-xs uppercase tracking-widest text-[#cca43b] mb-3">Mô tả sản phẩm</p>
+                                <p className="text-xs md:text-sm text-gray-400 leading-relaxed font-light">
+                                    {product.description || "Ví dài Dior là một món phụ kiện vượt thời gian, được chế tác từ da bê hạt màu đen cao cấp. Thiết kế tối giản nhưng toát lên vẻ sang trọng đặc trưng của nhà mốt Pháp..."}
+                                </p>
                             </div>
-                        )}
 
-                        {/* Quantity */}
-                        <div className="mb-8">
-                            <p className="text-xs uppercase tracking-widest mb-2 opacity-60">Số lượng</p>
-                            <div className="flex items-center border border-gray-300 w-32">
-                                <button
-                                    onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                                    className="w-10 h-10 flex items-center justify-center hover:bg-gray-100"
-                                >
-                                    −
-                                </button>
-                                <span className="flex-1 text-center text-sm">{quantity}</span>
-                                <button
-                                    onClick={() => setQuantity(q => q + 1)}
-                                    className="w-10 h-10 flex items-center justify-center hover:bg-gray-100"
-                                >
-                                    +
-                                </button>
+                            {/* Màu sắc */}
+                            {colors.length > 0 && (
+                                <div className="mb-6">
+                                    <p className="text-xs uppercase tracking-widest text-gray-400 mb-2">Màu sắc</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {colors.map(color => (
+                                            <button
+                                                key={color}
+                                                onClick={() => handleSelectColor(color)}
+                                                className={`px-4 py-2 border text-xs tracking-wider transition uppercase min-w-[60px] text-center ${selectedColor === color
+                                                    ? "border-[#cca43b] text-[#cca43b] bg-[#cca43b]/10"
+                                                    : "border-gray-800 text-gray-400 hover:border-gray-500 bg-[#161616]"
+                                                    }`}
+                                            >
+                                                {color}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Kích thước */}
+                            {sizes.length > 0 && (
+                                <div className="mb-6">
+                                    <p className="text-xs uppercase tracking-widest text-gray-400 mb-2">Kích thước</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {sizes.map(size => (
+                                            <button
+                                                key={size}
+                                                onClick={() => handleSelectSize(size)}
+                                                className={`px-4 py-3 border text-xs tracking-wide text-center transition min-w-[80px] max-w-[220px] truncate ${selectedSize === size
+                                                    ? "border-[#cca43b] text-white bg-[#cca43b]/10 font-medium"
+                                                    : "border-gray-800 text-gray-400 hover:border-gray-500 bg-[#161616]"
+                                                    }`}
+                                                title={size}
+                                            >
+                                                {size}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Số lượng */}
+                            <div className="mb-4">
+                                <p className="text-xs uppercase tracking-widest text-gray-400 mb-2">Số lượng</p>
+                                <div className="flex items-center border border-gray-800 w-32 bg-[#1a1a1a]">
+                                    <button
+                                        onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                                        className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-white hover:bg-zinc-800 transition text-lg"
+                                    >
+                                        −
+                                    </button>
+                                    <span className="flex-1 text-center text-sm font-light">{quantity}</span>
+                                    <button
+                                        onClick={() => setQuantity(q => q + 1)}
+                                        className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-white hover:bg-zinc-800 transition text-lg"
+                                    >
+                                        +
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Add to cart */}
-                        <button
-                            onClick={handleAddToCart}
-                            className="w-full bg-gray-900 text-white text-sm font-bold uppercase tracking-[0.2em] py-4 hover:opacity-90 transition"
-                        >
-                            Thêm vào giỏ hàng
-                        </button>
-
-                        {/* Status */}
-                        <p className="mt-4 text-xs uppercase tracking-widest opacity-50">
-                            Trạng thái:{" "}
-                            <span className={product.status === "active" ? "text-gray-900" : "text-on-surface/40"}>
-                                {product.status === "active" ? "Còn hàng" : "Ngừng bán"}
-                            </span>
-                        </p>
+                        {/* Nút thêm vào giỏ hàng lớn màu vàng gold ở dưới cùng */}
+                        <div className="mt-4">
+                            <button
+                                onClick={handleAddToCart}
+                                className="w-full bg-[#cca43b] hover:bg-[#b08b30] text-black text-xs font-semibold uppercase tracking-[0.2em] py-4 flex items-center justify-center gap-2 transition duration-300"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                                </svg>
+                                Thêm vào giỏ hàng
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

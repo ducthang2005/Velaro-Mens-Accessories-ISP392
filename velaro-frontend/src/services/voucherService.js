@@ -1,24 +1,24 @@
-import axiosInstance from './axiosInstance';
+import api from './api';
 
 const voucherService = {
     getAllVouchers: () =>
-        axiosInstance.get('/vouchers').then(r => r.data),
+        api.get('/vouchers').then(r => r.data),
 
     getVoucherById: (id) =>
-        axiosInstance.get(`/vouchers/${id}`).then(r => r.data),
+        api.get(`/vouchers/${id}`).then(r => r.data),
 
     createVoucher: (data) =>
-        axiosInstance.post('/vouchers', data).then(r => r.data),
+        api.post('/vouchers', data).then(r => r.data),
 
     updateVoucher: (id, data) =>
-        axiosInstance.put(`/vouchers/${id}`, data).then(r => r.data),
+        api.put(`/vouchers/${id}`, data).then(r => r.data),
 
     deleteVoucher: (id) =>
-        axiosInstance.delete(`/vouchers/${id}`).then(r => r.data),
+        api.delete(`/vouchers/${id}`).then(r => r.data),
 
     // Check voucher info (không apply, chỉ preview)
     checkVoucher: (code) =>
-        axiosInstance.get(`/vouchers/check/${code}`).then(r => r.data),
+        api.get(`/vouchers/check/${code}`).then(r => r.data),
 };
 
 export default voucherService;

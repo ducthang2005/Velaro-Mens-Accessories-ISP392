@@ -424,4 +424,65 @@ public class OrderServiceImpl implements OrderService {
         }
         return discount.min(subtotal);
     }
+
+    @Override
+    @Transactional
+    public void processGhnWebhook(String trackingCode, String status) {
+        Order order = orderRepository.findByTrackingCode(trackingCode)
+                .orElse(null);
+        if (order == null) {
+            return; // Not our order or tracking code not assigned yet
+        }
+
+        String currentStatus = order.getOrderStatus();
+        if ("completed".equals(currentStatus) || "cancelled".equals(currentStatus) || "returned".equals(currentStatus)) {
+            return; // Terminal states, ignore
+        }
+
+        if ("cancel".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
+            // BR-18: Hủy đơn hàng và hoàn voucher
+            order.setOrderStatus("cancelled");
+            orderRepository.save(order);
+
+            if (order.getVoucher() != null) {
+                Voucher voucher = order.getVoucher();
+                voucher.setUsedCount(Math.max(0, voucher.getUsedCount() - 1));
+                voucherRepository.save(voucher);
+
+                userVoucherRepository
+                        .findByAccountAccountIdAndVoucherVoucherId(
+                                order.getAccount().getAccountId(),
+                                voucher.getVoucherId())
+                        .ifPresent(uv -> {
+                            uv.setStatus("available");
+                            userVoucherRepository.save(uv);
+                        });
+            }
+
+            notificationService.createNotification(
+                    order.getAccount().getAccountId(),
+                    "Đơn hàng bị hủy",
+                    "Đơn hàng " + order.getOrderCode() + " đã bị hủy bởi hệ thống GHN.",
+                    NotificationType.ORDER_CANCELLED
+            );
+        } else if ("delivered".equalsIgnoreCase(status) || "finish".equalsIgnoreCase(status)) {
+            updateOrderStatus(order.getOrderId(), "delivered");
+        } else if ("return".equalsIgnoreCase(status) || "returned".equalsIgnoreCase(status)) {
+            order.setOrderStatus("returned");
+            orderRepository.save(order);
+
+            Shipment shipment = shipmentRepository.findByOrderOrderId(order.getOrderId()).orElse(null);
+            if (shipment != null) {
+                shipment.setShipmentStatus("returned");
+                shipmentRepository.save(shipment);
+            }
+
+            notificationService.createNotification(
+                    order.getAccount().getAccountId(),
+                    "Đơn hàng hoàn về",
+                    "Đơn hàng " + order.getOrderCode() + " giao không thành công và đang được hoàn về kho.",
+                    NotificationType.SHIPPING_UPDATE
+            );
+        }
+    }
 }

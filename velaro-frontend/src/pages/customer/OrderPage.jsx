@@ -99,12 +99,14 @@ const OrderPage = () => {
                                                     order.orderStatus === 'delivered' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
                                                     order.orderStatus === 'shipping' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
                                                     order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                                                    order.orderStatus === 'processing' ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' :
                                                         'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
                                                     }`}>
                                                     {order.orderStatus === 'failed' ? 'Thất Bại' :
                                                             order.orderStatus === 'cancelled' ? 'Đã Hủy' :
                                                                 order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
-                                                                    order.orderStatus === 'shipping' ? 'Đang Giao Hàng' : 'Chờ Xử Lý'}
+                                                                    order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
+                                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị Hàng' : 'Chờ Xử Lý'}
                                                 </span>
                                                 {renderTimer(order)}
                                             </div>

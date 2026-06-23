@@ -198,35 +198,84 @@ export default function ShipmentPage() {
                                                 ) : (order.orderStatus === 'cancelled' || order.orderStatus === 'failed') ? (
                                                     <span className="text-xs text-gray-400 italic mt-1">Không giao</span>
                                                 ) : order.trackingCode ? (
-                                                    <div className="flex flex-col gap-1">
+                                                    <div className="flex flex-col gap-1 w-32">
                                                         {order.orderStatus === 'shipping' && (
-                                                            <button
-                                                                onClick={async () => {
-                                                                    if(window.confirm('Xác nhận đã giao hàng thành công?')) {
+                                                            <div className="flex flex-col gap-1 mt-1 p-1.5 border border-purple-200 rounded bg-purple-50">
+                                                                <span className="text-[9px] font-bold text-purple-700 uppercase text-center">Mock Webhook GHN</span>
+                                                                <button
+                                                                    onClick={async () => {
                                                                         try {
-                                                                            await axios.put(`/api/orders/${order.orderId}/status`, { status: 'delivered' }, authHeaders());
-                                                                            toast.success('Đã cập nhật trạng thái giao hàng thành công');
+                                                                            const m = await import('../../services/shipmentService');
+                                                                            await m.shipmentService.mockWebhook(order.trackingCode, 'delivered');
+                                                                            toast.success('Đã gọi Webhook: Giao thành công');
                                                                             fetchOrders();
                                                                         } catch (e) {
-                                                                            toast.error('Lỗi khi cập nhật trạng thái');
+                                                                            toast.error('Lỗi khi giả lập webhook');
                                                                         }
-                                                                    }
-                                                                }}
-                                                                className="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 shadow-sm"
-                                                            >
-                                                                Xác nhận đã giao
-                                                            </button>
+                                                                    }}
+                                                                    className="text-[10px] px-1.5 py-1 rounded bg-green-500 text-white hover:bg-green-600 shadow-sm"
+                                                                >
+                                                                    Giao thành công
+                                                                </button>
+                                                                <button
+                                                                    onClick={async () => {
+                                                                        if(window.confirm('Giả lập GHN báo hủy/rớt đơn?')) {
+                                                                            try {
+                                                                                const m = await import('../../services/shipmentService');
+                                                                                await m.shipmentService.mockWebhook(order.trackingCode, 'cancel');
+                                                                                toast.success('Đã gọi Webhook: Hủy đơn');
+                                                                                fetchOrders();
+                                                                            } catch (e) {
+                                                                                toast.error('Lỗi khi giả lập webhook');
+                                                                            }
+                                                                        }
+                                                                    }}
+                                                                    className="text-[10px] px-1.5 py-1 rounded bg-red-500 text-white hover:bg-red-600 shadow-sm"
+                                                                >
+                                                                    Hủy / Rớt đơn
+                                                                </button>
+                                                                <button
+                                                                    onClick={async () => {
+                                                                        try {
+                                                                            const m = await import('../../services/shipmentService');
+                                                                            await m.shipmentService.mockWebhook(order.trackingCode, 'return');
+                                                                            toast.success('Đã gọi Webhook: Hoàn hàng');
+                                                                            fetchOrders();
+                                                                        } catch (e) {
+                                                                            toast.error('Lỗi khi giả lập webhook');
+                                                                        }
+                                                                    }}
+                                                                    className="text-[10px] px-1.5 py-1 rounded bg-orange-500 text-white hover:bg-orange-600 shadow-sm"
+                                                                >
+                                                                    Hoàn hàng
+                                                                </button>
+                                                            </div>
                                                         )}
                                                     </div>
+                                                ) : order.orderStatus === 'pending' || order.orderStatus === 'paid' ? (
+                                                    <button
+                                                        onClick={async () => {
+                                                            try {
+                                                                await axios.put(`/api/orders/${order.orderId}/status`, { status: 'processing' }, authHeaders());
+                                                                toast.success('Đã duyệt đơn! Trạng thái: Đang chuẩn bị hàng');
+                                                                fetchOrders();
+                                                            } catch (e) {
+                                                                toast.error('Lỗi khi duyệt đơn');
+                                                            }
+                                                        }}
+                                                        className="text-xs px-3 py-1.5 rounded-lg bg-blue-500 text-white hover:bg-blue-600 shadow-sm"
+                                                    >
+                                                        Duyệt đơn
+                                                    </button>
+                                                ) : order.orderStatus === 'processing' ? (
+                                                    <button
+                                                        onClick={() => handlePushToGHN(order.orderId)}
+                                                        className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white hover:bg-orange-600 shadow-sm"
+                                                    >
+                                                        Giao cho GHN
+                                                    </button>
                                                 ) : (
-                                                    <>
-                                                        <button
-                                                            onClick={() => handlePushToGHN(order.orderId)}
-                                                            className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white hover:bg-orange-600 shadow-sm"
-                                                        >
-                                                            Giao cho GHN
-                                                        </button>
-                                                    </>
+                                                    <span className="text-xs text-gray-400">Không có thao tác</span>
                                                 )}
                                             </td>
                                         </tr>

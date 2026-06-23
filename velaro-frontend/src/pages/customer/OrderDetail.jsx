@@ -115,6 +115,7 @@ const OrderDetail = () => {
                                     (order.orderStatus === 'delivered') ? 'bg-green-100 text-green-700 border border-green-200' :
                                     (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-100 text-red-700 border border-red-200' :
                                     (order.orderStatus === 'shipping') ? 'bg-blue-100 text-blue-700 border border-blue-200' :
+                                    (order.orderStatus === 'processing') ? 'bg-orange-100 text-orange-700 border border-orange-200' :
                                     'bg-yellow-100 text-yellow-700 border border-yellow-200'
                                 }`}>
                                     <span className={`w-2 h-2 rounded-full ${
@@ -122,11 +123,13 @@ const OrderDetail = () => {
                                         (order.orderStatus === 'delivered') ? 'bg-green-500' : 
                                         (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-500' : 
                                         (order.orderStatus === 'shipping') ? 'bg-blue-500' : 
+                                        (order.orderStatus === 'processing') ? 'bg-orange-500' : 
                                         'bg-yellow-500'
                                     }`}></span>
                                     {order.orderStatus === 'completed' ? 'Hoàn Thành' :
                                      order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
                                      order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
+                                     order.orderStatus === 'processing' ? 'Đang Chuẩn Bị Hàng' :
                                      order.orderStatus === 'failed' ? 'Thất Bại' : 
                                      order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>

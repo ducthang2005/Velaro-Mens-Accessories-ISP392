@@ -18,4 +18,5 @@ public interface OrderService {
     void completeOrder(String email, int orderId);
     void assignTracking(int orderId, String trackingCode, String shippingService);
     void updateOrderStatus(int orderId, String status);
+    void processGhnWebhook(String trackingCode, String status);
 }

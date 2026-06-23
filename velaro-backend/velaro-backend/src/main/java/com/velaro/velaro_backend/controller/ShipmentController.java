@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.velaro.velaro_backend.dto.request.GhnCreateOrderRequest;
 import com.velaro.velaro_backend.dto.request.GhnFeeRequest;
 import com.velaro.velaro_backend.service.GhnService;
+import com.velaro.velaro_backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class ShipmentController {
 
     private final GhnService ghnService;
+    private final OrderService orderService;
 
     // Tính phí vận chuyển (public - dùng ở checkout)
     @PostMapping("/calculate-fee")
@@ -56,5 +58,18 @@ public class ShipmentController {
     @GetMapping("/wards/{districtId}")
     public ResponseEntity<JsonNode> getWards(@PathVariable int districtId) {
         return ResponseEntity.ok(ghnService.getWards(districtId));
+    }
+
+    // Webhook để nhận trạng thái từ GHN hoặc từ tool test giả lập
+    @PostMapping("/webhook")
+    public ResponseEntity<String> handleWebhook(@RequestBody com.velaro.velaro_backend.dto.request.GhnWebhookRequest payload) {
+        String trackingCode = payload.getOrderCode();
+        String status = payload.getStatus();
+        
+        if (trackingCode != null && status != null) {
+            orderService.processGhnWebhook(trackingCode, status);
+            return ResponseEntity.ok("Received");
+        }
+        return ResponseEntity.badRequest().body("Invalid payload");
     }
 }

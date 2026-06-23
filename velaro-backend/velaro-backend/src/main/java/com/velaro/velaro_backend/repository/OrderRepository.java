@@ -19,4 +19,8 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     // Tìm đơn hàng pending được tạo trước thời điểm cutoff
     List<Order> findByOrderStatusAndCreatedAtBefore(String orderStatus, LocalDateTime cutoff);
+
+    List<Order> findByOrderStatus(String orderStatus);
+    
+    java.util.Optional<Order> findByTrackingCode(String trackingCode);
 }

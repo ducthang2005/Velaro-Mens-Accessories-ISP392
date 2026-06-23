@@ -54,4 +54,8 @@ public class Order {
 
     @Column(name = "createdAt")
     private LocalDateTime createdAt;
+
+    @org.hibernate.annotations.UpdateTimestamp
+    @Column(name = "updatedAt")
+    private LocalDateTime updatedAt;
 }

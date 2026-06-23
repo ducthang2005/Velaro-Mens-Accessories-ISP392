@@ -44,7 +44,12 @@ export const shipmentService = {
     // Địa chỉ
     getProvinces: async () => {
         const { data } = await axios.get(`${BASE}/provinces`);
-        return data?.data || [];
+        let provinces = data?.data || [];
+        // Lọc bỏ các dữ liệu rác/test từ server dev của GHN
+        return provinces.filter(p => 
+            !p.ProvinceName.toLowerCase().includes('test') && 
+            p.ProvinceName !== 'Hà Nội 02'
+        );
     },
 
     getDistricts: async (provinceId) => {
@@ -56,4 +61,13 @@ export const shipmentService = {
         const { data } = await axios.get(`${BASE}/wards/${districtId}`);
         return data?.data || [];
     },
+
+    // Giả lập webhook gọi vào hệ thống (cho môi trường dev)
+    mockWebhook: async (orderCode, status) => {
+        const { data } = await axios.post(`${BASE}/webhook`, {
+            OrderCode: orderCode,
+            Status: status
+        });
+        return data;
+    }
 };

@@ -25,7 +25,7 @@ const OrderDetail = () => {
         };
 
         fetchOrder(); // Initial fetch
-        
+
         // Auto refresh every 5 seconds to get real-time status updates
         const interval = setInterval(() => {
             fetchOrder();
@@ -37,7 +37,7 @@ const OrderDetail = () => {
     useEffect(() => {
         if (order && order.orderStatus === 'pending') {
             const expireTime = new Date(order.createdAt).getTime() + 15 * 60 * 1000;
-            
+
             const updateTimer = () => {
                 const now = new Date().getTime();
                 const diff = expireTime - now;
@@ -47,7 +47,7 @@ const OrderDetail = () => {
                     setTimeLeft(diff);
                 }
             };
-            
+
             updateTimer();
             const interval = setInterval(updateTimer, 1000);
             return () => clearInterval(interval);
@@ -110,27 +110,25 @@ const OrderDetail = () => {
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                                <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${
-                                    (order.orderStatus === 'completed') ? 'bg-green-100 text-green-700 border border-green-200' :
-                                    (order.orderStatus === 'delivered') ? 'bg-green-100 text-green-700 border border-green-200' :
-                                    (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-100 text-red-700 border border-red-200' :
-                                    (order.orderStatus === 'shipping') ? 'bg-blue-100 text-blue-700 border border-blue-200' :
-                                    'bg-yellow-100 text-yellow-700 border border-yellow-200'
-                                }`}>
-                                    <span className={`w-2 h-2 rounded-full ${
-                                        (order.orderStatus === 'completed') ? 'bg-green-500' :
-                                        (order.orderStatus === 'delivered') ? 'bg-green-500' : 
-                                        (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-500' : 
-                                        (order.orderStatus === 'shipping') ? 'bg-blue-500' : 
-                                        'bg-yellow-500'
-                                    }`}></span>
+                                <span className={`inline-flex py-1.5 px-4 rounded-full text-xs font-bold tracking-wider uppercase items-center gap-2 ${(order.orderStatus === 'completed') ? 'bg-green-100 text-green-700 border border-green-200' :
+                                        (order.orderStatus === 'delivered') ? 'bg-green-100 text-green-700 border border-green-200' :
+                                            (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-100 text-red-700 border border-red-200' :
+                                                (order.orderStatus === 'shipping') ? 'bg-blue-100 text-blue-700 border border-blue-200' :
+                                                    'bg-yellow-100 text-yellow-700 border border-yellow-200'
+                                    }`}>
+                                    <span className={`w-2 h-2 rounded-full ${(order.orderStatus === 'completed') ? 'bg-green-500' :
+                                            (order.orderStatus === 'delivered') ? 'bg-green-500' :
+                                                (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-500' :
+                                                    (order.orderStatus === 'shipping') ? 'bg-blue-500' :
+                                                        'bg-yellow-500'
+                                        }`}></span>
                                     {order.orderStatus === 'completed' ? 'Hoàn Thành' :
-                                     order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
-                                     order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
-                                     order.orderStatus === 'failed' ? 'Thất Bại' : 
-                                     order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                        order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
+                                            order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
+                                                order.orderStatus === 'failed' ? 'Thất Bại' :
+                                                    order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>
-                                
+
                                 {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft > 0 && (
                                     <span className="text-red-500 text-sm font-bold flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-md border border-red-100">
                                         <svg className="w-4 h-4 animate-spin-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -164,7 +162,7 @@ const OrderDetail = () => {
                                         Thử thanh toán lại
                                     </button>
                                 )}
-                                
+
                                 {order.orderStatus === 'delivered' && (
                                     <button
                                         onClick={async () => {

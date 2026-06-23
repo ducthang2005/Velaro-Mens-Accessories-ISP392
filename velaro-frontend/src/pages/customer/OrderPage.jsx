@@ -118,6 +118,11 @@ const OrderPage = () => {
                                         </td>
                                     </tr>
                                 ))}
+                                {Array.from({ length: itemsPerPage - currentOrders.length }).map((_, i) => (
+                                    <tr key={`empty-${i}`} className="border-b border-gray-800 h-[64.5px]">
+                                        <td colSpan="5">&nbsp;</td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
 

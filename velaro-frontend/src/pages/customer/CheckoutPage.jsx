@@ -4,6 +4,7 @@ import paymentService from '../../services/paymentService';
 import cartService from '../../services/cartService';
 import { shipmentService } from '../../services/shipmentService';
 import profileService from '../../services/profileService';
+import voucherService from '../../services/voucherService';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "react-toastify";
 
@@ -15,6 +16,13 @@ const CheckoutPage = () => {
     const [paymentMethod, setPaymentMethod] = useState('momo');
     const navigate = useNavigate();
     const [errors, setErrors] = useState({});
+
+    // Voucher states
+    const [voucherCode, setVoucherCode] = useState('');
+    const [voucherDiscount, setVoucherDiscount] = useState(0);
+    const [voucherInfo, setVoucherInfo] = useState(null);
+    const [voucherLoading, setVoucherLoading] = useState(false);
+    const [voucherError, setVoucherError] = useState('');
 
     const [provinces, setProvinces] = useState([]);
     const [districts, setDistricts] = useState([]);
@@ -117,12 +125,11 @@ const CheckoutPage = () => {
         setShippingInfo(prev => ({ ...prev, ward: selectedWard }));
 
         if (selectedWard && shippingInfo.district) {
-            // Tính phí
             try {
                 const feeData = await shipmentService.calculateFee({
                     toDistrictId: shippingInfo.district.DistrictID,
                     toWardCode: selectedWard.WardCode,
-                    weight: 500, // gram mặc định
+                    weight: 500,
                     insuranceValue: amount
                 });
                 
@@ -131,16 +138,83 @@ const CheckoutPage = () => {
                 } else if (feeData && feeData.data && feeData.data.MONEY_TOTAL) {
                     setShippingFee(feeData.data.MONEY_TOTAL);
                 } else {
-                    setShippingFee(35000); // Mặc định nếu API trả về cấu trúc khác
+                    setShippingFee(35000);
                 }
             } catch (error) {
                 console.error("Lỗi tính phí ship:", error);
-                setShippingFee(35000); // Phí tạm tính nếu lỗi
+                setShippingFee(35000);
             }
         } else {
             setShippingFee(0);
         }
     };
+
+    // ── Voucher handlers ──────────────────────────────────────────────────────
+
+    const handleApplyVoucher = async () => {
+        const code = voucherCode.trim().toUpperCase();
+        if (!code) {
+            setVoucherError('Vui lòng nhập mã voucher.');
+            return;
+        }
+        setVoucherLoading(true);
+        setVoucherError('');
+        try {
+            // Lấy info voucher để preview discount
+            const info = await voucherService.checkVoucher(code);
+            // Tính discount phía client để hiển thị (validate thật sự xảy ra ở backend khi tạo order)
+            let discount = 0;
+            if (info.discountType === 'percentage') {
+                discount = Math.round(amount * (info.discountValue / 100));
+                if (info.maxDiscount && discount > info.maxDiscount) {
+                    discount = info.maxDiscount;
+                }
+            } else {
+                discount = info.discountValue;
+            }
+            discount = Math.min(discount, amount);
+
+            if (info.minOrderValue && amount < info.minOrderValue) {
+                setVoucherError(`Đơn hàng tối thiểu ${Number(info.minOrderValue).toLocaleString('vi-VN')}₫ để áp dụng voucher này.`);
+                setVoucherDiscount(0);
+                setVoucherInfo(null);
+                return;
+            }
+
+            if (info.status !== 'active') {
+                setVoucherError('Voucher đã hết hạn hoặc không hợp lệ.');
+                setVoucherDiscount(0);
+                setVoucherInfo(null);
+                return;
+            }
+
+            if (info.usageLimit && info.usedCount >= info.usageLimit) {
+                setVoucherError('Voucher đã hết lượt sử dụng.');
+                setVoucherDiscount(0);
+                setVoucherInfo(null);
+                return;
+            }
+
+            setVoucherDiscount(discount);
+            setVoucherInfo(info);
+            toast.success(`Áp dụng voucher thành công! Giảm ${discount.toLocaleString('vi-VN')}₫`);
+        } catch {
+            setVoucherError('Mã voucher không hợp lệ hoặc đã hết hạn.');
+            setVoucherDiscount(0);
+            setVoucherInfo(null);
+        } finally {
+            setVoucherLoading(false);
+        }
+    };
+
+    const handleRemoveVoucher = () => {
+        setVoucherCode('');
+        setVoucherDiscount(0);
+        setVoucherInfo(null);
+        setVoucherError('');
+    };
+
+    // ─────────────────────────────────────────────────────────────────────────
 
     const customStyles = {
         control: (provided, state) => ({
@@ -184,13 +258,14 @@ const CheckoutPage = () => {
         setLoading(true);
 
         try {
-            const totalPayment = amount + shippingFee;
+            const totalPayment = Math.max(0, amount - voucherDiscount + shippingFee);
             
             const addressString = `${shippingInfo.address}, ${shippingInfo.ward ? shippingInfo.ward.WardName : ''}, ${shippingInfo.district ? shippingInfo.district.DistrictName : ''}, ${shippingInfo.province ? shippingInfo.province.ProvinceName : ''}`;
             
             const payload = {
                 amount: totalPayment,
                 shippingFee: shippingFee,
+                voucherCode: voucherInfo ? voucherCode.trim().toUpperCase() : null,
                 shippingName: shippingInfo.fullName,
                 shippingPhone: shippingInfo.phone,
                 shippingAddress: addressString,
@@ -209,7 +284,7 @@ const CheckoutPage = () => {
                 const response = await paymentService.createCodPayment(payload);
                 if (response?.orderCode) {
                     toast.success("Đặt hàng thành công!");
-                    navigate('/customer/orders'); // Navigate to orders page
+                    navigate('/customer/orders');
                 } else {
                     toast.error("Lỗi khi tạo đơn hàng COD.");
                 }
@@ -226,6 +301,8 @@ const CheckoutPage = () => {
 
     const inputClass = "w-full bg-transparent border-0 border-b-2 border-[#151b2b]/30 focus:ring-0 focus:border-[#151b2b] px-0 py-3 text-base text-black font-medium placeholder-gray-400 transition-colors";
     const labelClass = "block text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1";
+
+    const totalPayment = Math.max(0, amount - voucherDiscount + shippingFee);
 
     return (
         <div className="min-h-screen bg-white pt-8 pb-20">
@@ -254,7 +331,6 @@ const CheckoutPage = () => {
                                     {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
                                 </div>
                                 
-                                {/* Tỉnh thành */}
                                 <div className="md:col-span-2">
                                     <label className={labelClass}>Thành phố / Tỉnh <span className="text-red-500">*</span></label>
                                     <Select
@@ -268,7 +344,6 @@ const CheckoutPage = () => {
                                     {errors.province && <p className="text-red-500 text-xs mt-1">{errors.province}</p>}
                                 </div>
 
-                                {/* Quận huyện */}
                                 <div>
                                     <label className={labelClass}>Quận / Huyện <span className="text-red-500">*</span></label>
                                     <Select
@@ -283,7 +358,6 @@ const CheckoutPage = () => {
                                     {errors.district && <p className="text-red-500 text-xs mt-1">{errors.district}</p>}
                                 </div>
 
-                                {/* Phường xã */}
                                 <div>
                                     <label className={labelClass}>Phường / Xã <span className="text-red-500">*</span></label>
                                     <Select
@@ -306,7 +380,6 @@ const CheckoutPage = () => {
                             </div>
                         </section>
 
-                        {/* PHƯƠNG THỨC THANH TOÁN */}
                         <section>
                             <h2 className="text-lg font-bold text-black uppercase tracking-widest mb-6 flex items-center gap-4">
                                 <span className="w-8 h-0.5 bg-[#151b2b]"></span>
@@ -338,9 +411,12 @@ const CheckoutPage = () => {
                         </section>
                     </div>
 
+                    {/* ── Order Summary ── */}
                     <div className="lg:col-span-1">
                         <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 sticky top-24">
                             <h2 className="text-lg font-bold text-gray-800 uppercase tracking-widest mb-6">Đơn hàng của bạn</h2>
+
+                            {/* Cart items */}
                             <div className="space-y-4 mb-6 max-h-100 overflow-y-auto pr-2 custom-scrollbar">
                                 {cartItems.map((item, index) => (
                                     <div key={index} className="flex gap-4 items-center bg-white p-3 rounded-lg border border-gray-100 shadow-sm">
@@ -356,11 +432,57 @@ const CheckoutPage = () => {
                                     </div>
                                 ))}
                             </div>
+
+                            {/* ── Voucher input ── */}
+                            <div className="mb-5">
+                                {voucherInfo ? (
+                                    <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2.5">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-green-600 text-lg">🎟️</span>
+                                            <div>
+                                                <p className="text-sm font-bold text-green-700">{voucherCode.toUpperCase()}</p>
+                                                <p className="text-xs text-green-600">Giảm {voucherDiscount.toLocaleString('vi-VN')}₫</p>
+                                            </div>
+                                        </div>
+                                        <button onClick={handleRemoveVoucher} className="text-gray-400 hover:text-red-500 transition-colors text-lg leading-none">&times;</button>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Mã giảm giá</label>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={voucherCode}
+                                                onChange={e => { setVoucherCode(e.target.value.toUpperCase()); setVoucherError(''); }}
+                                                onKeyDown={e => e.key === 'Enter' && handleApplyVoucher()}
+                                                placeholder="Nhập mã voucher"
+                                                className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-black placeholder-gray-400 focus:outline-none focus:border-[#151b2b] transition-colors"
+                                            />
+                                            <button
+                                                onClick={handleApplyVoucher}
+                                                disabled={voucherLoading}
+                                                className="px-3 py-2 bg-[#151b2b] text-white text-xs font-semibold rounded-lg hover:bg-[#0f131f] transition-colors disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
+                                            >
+                                                {voucherLoading ? '...' : 'Áp dụng'}
+                                            </button>
+                                        </div>
+                                        {voucherError && <p className="text-red-500 text-xs mt-1.5">{voucherError}</p>}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Totals */}
                             <div className="border-t border-gray-200 pt-4 space-y-3 mb-6">
                                 <div className="flex justify-between text-sm text-gray-600">
                                     <span>Tạm tính</span>
                                     <span>{amount.toLocaleString('vi-VN')}₫</span>
                                 </div>
+                                {voucherDiscount > 0 && (
+                                    <div className="flex justify-between text-sm text-green-600">
+                                        <span>Giảm giá</span>
+                                        <span>- {voucherDiscount.toLocaleString('vi-VN')}₫</span>
+                                    </div>
+                                )}
                                 <div className="flex justify-between text-sm text-gray-600">
                                     <span>Phí vận chuyển</span>
                                     <span className="text-gray-900 font-medium">
@@ -368,10 +490,12 @@ const CheckoutPage = () => {
                                     </span>
                                 </div>
                             </div>
+
                             <div className="border-t border-gray-200 pt-4 mb-8 flex justify-between items-center">
                                 <span className="text-base font-bold text-gray-900 uppercase tracking-wider">Tổng cộng</span>
-                                <span className="text-2xl font-bold text-yellow-600">{(amount + shippingFee).toLocaleString('vi-VN')}₫</span>
+                                <span className="text-2xl font-bold text-yellow-600">{totalPayment.toLocaleString('vi-VN')}₫</span>
                             </div>
+
                             <button
                                 onClick={handlePayment}
                                 disabled={loading || amount <= 0 || (shippingInfo.ward && shippingFee === 0)}

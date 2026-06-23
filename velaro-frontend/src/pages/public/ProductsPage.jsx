@@ -148,7 +148,7 @@ export default function ProductsPage() {
           <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <h1 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
-                TẤT CẢ SẢN PHẨM
+                Tất cả Sản phẩm
               </h1>
               <div className="text-[10px] text-white/50 tracking-widest uppercase font-semibold">
                 <span>Home</span>

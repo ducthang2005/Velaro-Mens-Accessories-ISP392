@@ -9,7 +9,7 @@ const OrderPage = () => {
     const [currentTime, setCurrentTime] = useState(new Date().getTime());
 
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 6;
+    const itemsPerPage = 5;
 
     const indexOfLastItem = currentPage * itemsPerPage;
     const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -45,7 +45,7 @@ const OrderPage = () => {
         const diff = expireTime - currentTime;
 
         if (diff <= 0) {
-            return <span className="text-[10px] text-gray-500 italic px-2 py-0.5 border border-gray-800 rounded bg-gray-900/50">(Hết hạn)</span>;
+            return <span className="text-[10px] text-gray-500 italic block mt-0.5">(Hết hạn)</span>;
         }
 
         const totalSeconds = Math.floor(diff / 1000);
@@ -53,115 +53,136 @@ const OrderPage = () => {
         const s = (totalSeconds % 60).toString().padStart(2, '0');
 
         return (
-            <span className="font-mono text-[12px] text-red-400 font-bold bg-red-500/10 px-2 py-1 rounded-md border border-red-500/20 shadow-[0_0_8px_rgba(248,113,113,0.15)] animate-pulse tracking-tight">
-                {m}:{s}
+            <span className="font-mono text-[11px] text-red-400 block mt-0.5 animate-pulse">
+                Chờ thanh toán ({m}:{s})
             </span>
         );
     };
 
-    if (loading) return <div className="p-8 text-center">Đang tải lịch sử đơn hàng...</div>;
+    if (loading) return <div className="p-8 text-center text-gray-400 bg-[#111111] min-h-screen">Đang tải lịch sử đơn hàng...</div>;
 
     return (
-        <div className="max-w-6xl mx-auto p-6 mt-10 mb-20 text-white">
-            <h1 className="text-3xl font-bold text-white mb-2">Lịch sử Đơn hàng</h1>
-            <p className="text-gray-400 mb-8 text-sm">Danh sách các đơn hàng bạn đã đặt trên hệ thống</p>
+        <div className="bg-[#111111] min-h-screen text-white font-sans antialiased selection:bg-[#c2a45a]/30">
+            <div className="max-w-6xl mx-auto px-6 py-12">
 
-            {orders.length === 0 ? (
-                <div className="text-center text-gray-500 py-10">Bạn chưa có đơn hàng nào.</div>
-            ) : (
-                <div className="bg-[#0f0f0f] rounded-xl border border-gray-800 overflow-hidden shadow-lg min-h-[400px]">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="border-b border-gray-800 text-gray-300 text-sm">
-                                    <th className="py-4 px-6 font-medium">Mã Đơn</th>
-                                    <th className="py-4 px-6 font-medium">Ngày Đặt</th>
-                                    <th className="py-4 px-6 font-medium">Tổng Tiền</th>
-                                    <th className="py-4 px-6 font-medium">Trạng Thái</th>
-                                    <th className="py-4 px-6 font-medium text-right">Hành Động</th>
-                                </tr>
-                            </thead>
-                            <tbody className="text-gray-400 text-sm">
-                                {currentOrders.map(order => (
-                                    <tr key={order.orderId} className="border-b border-gray-800/50 hover:bg-white/[0.02] transition-colors">
-                                        <td className="py-4 px-6 font-medium text-white">
-                                            {order.orderCode}
-                                        </td>
-                                        <td className="py-4 px-6">
-                                            {new Date(order.createdAt).toLocaleDateString('vi-VN')}
-                                        </td>
-                                        <td className="py-4 px-6 font-semibold text-yellow-500">
-                                            {order.totalAmount.toLocaleString('vi-VN')} đ
-                                        </td>
-                                        <td className="py-4 px-6">
-                                            <div className="flex items-center gap-2">
-                                                <span className={`py-1 px-3 rounded-md text-xs font-medium border ${
-                                                    order.orderStatus === 'delivered' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                                                    order.orderStatus === 'shipping' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
-                                                    order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-                                                    order.orderStatus === 'processing' ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' :
-                                                        'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                                                    }`}>
-                                                    {order.orderStatus === 'failed' ? 'Thất Bại' :
+                {/* Header */}
+                <h1 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+                    Lịch sử Đơn hàng
+                </h1>
+                <p className="text-neutral-400 mb-10 text-[14px]">
+                    Danh sách các đơn hàng bạn đã đặt trên hệ thống của Velaro.
+                </p>
+
+                {orders.length === 0 ? (
+                    <div className="text-center text-neutral-500 py-16 border border-neutral-800 rounded-lg bg-[#161616]">
+                        Bạn chưa có đơn hàng nào.
+                    </div>
+                ) : (
+                    /* Table Container */
+                    <div className="bg-[#161616]/40 border border-neutral-800/80 rounded-sm overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-neutral-800 text-neutral-400 text-[12px] uppercase tracking-wider font-semibold">
+                                        <th className="py-5 px-6 font-medium w-[25%]">Mã Đơn</th>
+                                        <th className="py-5 px-6 font-medium w-[20%]">Ngày Đặt</th>
+                                        <th className="py-5 px-6 font-medium w-[20%]">Tổng Tiền</th>
+                                        <th className="py-5 px-6 font-medium w-[20%]">Trạng Thái</th>
+                                        <th className="py-5 px-6 font-medium w-[15%]">Hành Động</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="text-neutral-300 text-[14px] divide-y divide-neutral-800/40">
+                                    {currentOrders.map(order => (
+                                        <tr key={order.orderId} className="hover:bg-white/[0.01] transition-colors">
+                                            {/* Mã Đơn */}
+                                            <td className="py-5 px-6 font-bold text-white tracking-wide">
+                                                {order.orderCode}
+                                            </td>
+
+                                            {/* Ngày Đặt */}
+                                            <td className="py-5 px-6 text-neutral-400">
+                                                {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                                            </td>
+
+                                            {/* Tổng Tiền */}
+                                            <td className="py-5 px-6 font-bold text-[#c2a45a] text-[15px]">
+                                                {order.totalAmount.toLocaleString('vi-VN')} đ
+                                            </td>
+
+                                            {/* Trạng Thái */}
+                                            <td className="py-5 px-6">
+                                                <div className="inline-block">
+                                                    <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${order.orderStatus === 'delivered' ? 'border-[#1e5235] text-[#4ade80] bg-[#1e5235]/10' :
+                                                        order.orderStatus === 'shipping' ? 'border-blue-900 text-blue-400 bg-blue-950/20' :
+                                                            order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-[#7f1d1d] text-[#f87171] bg-[#7f1d1d]/10' :
+                                                                order.orderStatus === 'processing' ? 'border-amber-900 text-amber-400 bg-amber-950/20' :
+                                                                    'border-neutral-700 text-neutral-400 bg-neutral-800/20'
+                                                        }`}>
+                                                        {order.orderStatus === 'failed' ? 'Thất Bại' :
                                                             order.orderStatus === 'cancelled' ? 'Đã Hủy' :
                                                                 order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
                                                                     order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
-                                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị Hàng' : 'Chờ Xử Lý'}
-                                                </span>
-                                                {renderTimer(order)}
-                                            </div>
-                                        </td>
-                                        <td className="py-4 px-6 text-right">
-                                            <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-blue-500 hover:text-blue-400 text-sm">
-                                                Xem Chi Tiết
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))}
-                                {Array.from({ length: itemsPerPage - currentOrders.length }).map((_, i) => (
-                                    <tr key={`empty-${i}`} className="border-b border-gray-800 h-[64.5px]">
-                                        <td colSpan="5">&nbsp;</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị' : 'Chờ Xử Lý'}
+                                                    </span>
+                                                    {renderTimer(order)}
+                                                </div>
+                                            </td>
 
+                                            {/* Hành Động */}
+                                            <td className="py-5 px-6">
+                                                <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
+                                                    Xem Chi Tiết
+                                                </Link>
+                                            </td>
+                                        </tr>
+                                    ))}
 
+                                    {/* Giữ chiều cao cố định cho Table giống thiết kế khi trang cuối thiếu item */}
+                                    {Array.from({ length: itemsPerPage - currentOrders.length }).map((_, i) => (
+                                        <tr key={`empty-${i}`} className="h-[65px]">
+                                            <td colSpan="5">&nbsp;</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-                </div>
-            )}
-            {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-8">
-                    <button
-                        disabled={currentPage === 1}
-                        onClick={() => setCurrentPage(prev => prev - 1)}
-                        className="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-800 hover:bg-white/10 disabled:opacity-30 transition-all"
-                    >
-                        &lt;
-                    </button>
+                )}
 
-                    {[...Array(totalPages)].map((_, i) => (
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-1.5 mt-10">
                         <button
-                            key={i}
-                            onClick={() => setCurrentPage(i + 1)}
-                            className={`w-10 h-10 rounded-lg border transition-all ${currentPage === i + 1
-                                ? "bg-white text-black font-bold"
-                                : "border-black bg-[#0f0f0f] text-gray-400 hover:border-gray-700"
-                                }`}
+                            disabled={currentPage === 1}
+                            onClick={() => setCurrentPage(prev => prev - 1)}
+                            className="w-9 h-9 flex items-center justify-center rounded border border-neutral-800 text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent transition-all"
                         >
-                            {i + 1}
+                            &lt;
                         </button>
-                    ))}
 
-                    <button
-                        disabled={currentPage === totalPages}
-                        onClick={() => setCurrentPage(prev => prev + 1)}
-                        className="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-800 hover:bg-white/10 disabled:opacity-30 transition-all"
-                    >
-                        &gt;
-                    </button>
-                </div>
-            )}
+                        {[...Array(totalPages)].map((_, i) => (
+                            <button
+                                key={i}
+                                onClick={() => setCurrentPage(i + 1)}
+                                className={`w-9 h-9 rounded border text-[13px] font-medium transition-all ${currentPage === i + 1
+                                    ? "bg-white text-black border-white font-bold"
+                                    : "border-neutral-800 bg-transparent text-neutral-400 hover:border-neutral-600 hover:text-white"
+                                    }`}
+                            >
+                                {i + 1}
+                            </button>
+                        ))}
+
+                        <button
+                            disabled={currentPage === totalPages}
+                            onClick={() => setCurrentPage(prev => prev + 1)}
+                            className="w-9 h-9 flex items-center justify-center rounded border border-neutral-800 text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent transition-all"
+                        >
+                            &gt;
+                        </button>
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

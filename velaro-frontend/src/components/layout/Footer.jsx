@@ -31,8 +31,8 @@ export default function Footer() {
                 <div className="flex flex-col gap-4">
                     <h3 className="text-[20px] uppercase tracking-[0.2em] font-bold">Liên hệ</h3>
                     <p className="text-[16px] font-body text-gray-400">
-                        Email: contact@velaro.vn <br />
-                        Hotline: 1900 888 888
+                        Email: velaro.fpt@gmail.com <br />
+                        Hotline: 0393 702 857
                     </p>
                 </div>
             </div>

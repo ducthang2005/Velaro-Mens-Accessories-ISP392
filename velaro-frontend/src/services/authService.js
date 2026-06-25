@@ -46,3 +46,18 @@ export const resendRegisterOtp = async (email) => {
   });
   return response.data;
 };
+
+export const forgotPassword = async (email) => {
+  const response = await api.post(API_ENDPOINTS.AUTH_FORGOT_PASSWORD, { email });
+  return response.data;
+};
+
+export const verifyResetOtp = async (email, otp) => {
+  const response = await api.post(API_ENDPOINTS.AUTH_VERIFY_RESET_OTP, { email, otp });
+  return response.data;
+};
+
+export const resetPassword = async (resetToken, newPassword) => {
+  const response = await api.post(API_ENDPOINTS.AUTH_RESET_PASSWORD, { resetToken, newPassword });
+  return response.data;
+};

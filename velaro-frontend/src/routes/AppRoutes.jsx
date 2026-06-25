@@ -4,6 +4,7 @@ import { ROLES } from '../constants/role';
 // AUTH
 import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
+import ForgotPassword from '../pages/auth/ForgotPassword'
 import ProductsPage from '../pages/public/ProductsPage'
 
 // PUBLIC
@@ -98,6 +99,7 @@ export default function AppRoutes() {
       {/* ================= AUTH ================= */}
       <Route path="/login" element={<AuthLayout><Login /></AuthLayout>} />
       <Route path="/register" element={<AuthLayout><Register /></AuthLayout>} />
+      <Route path="/forgot-password" element={<AuthLayout><ForgotPassword /></AuthLayout>} />
 
       {/* ================= CUSTOMER ================= */}
       <Route

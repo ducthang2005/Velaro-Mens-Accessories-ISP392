@@ -20,6 +20,9 @@ export default function Profile() {
         setProfile(data);
       } catch (error) {
         console.error(error);
+        toast.error("Phiên đăng nhập đã hết hạn hoặc có lỗi xảy ra. Vui lòng đăng nhập lại.");
+        localStorage.clear();
+        window.location.href = "/login";
       }
     };
 

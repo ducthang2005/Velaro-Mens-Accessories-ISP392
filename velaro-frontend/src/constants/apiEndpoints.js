@@ -3,6 +3,9 @@ export const API_ENDPOINTS = {
     AUTH_LOGIN: "/auth/login",
     AUTH_GOOGLE_LOGIN: "/auth/google",
     AUTH_REGISTER: "/auth/register",
+    AUTH_FORGOT_PASSWORD: "/auth/forgot-password",
+    AUTH_VERIFY_RESET_OTP: "/auth/verify-reset-otp",
+    AUTH_RESET_PASSWORD: "/auth/reset-password",
     AUTH_VERIFY_REGISTER_OTP: "/auth/verify-register-otp",
     AUTH_RESEND_REGISTER_OTP: "/auth/resend-register-otp",
     // AccountController 

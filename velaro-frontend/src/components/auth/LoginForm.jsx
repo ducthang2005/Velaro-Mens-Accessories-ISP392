@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function LoginForm({ onSubmit, loading, error }) {
     const [form, setForm] = useState({ email: '', password: '' });
@@ -41,9 +42,9 @@ export default function LoginForm({ onSubmit, loading, error }) {
                     <label className="text-[10px] tracking-[0.15em] uppercase text-gray-400 font-medium">
                         Mật khẩu
                     </label>
-                    <a href="#" className="text-[12px] text-white hover:text-gray-300 font-light transition">
+                    <Link to="/forgot-password" className="text-[12px] text-white hover:text-gray-300 font-light transition">
                         Quên mật khẩu?
-                    </a>
+                    </Link>
                 </div>
                 <input
                     type="password"

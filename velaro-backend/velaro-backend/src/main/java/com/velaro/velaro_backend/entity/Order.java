@@ -43,7 +43,7 @@ public class Order {
     @Column(name = "shippingPhone", length = 20)
     private String shippingPhone;
 
-    @Column(name = "shippingAddress", columnDefinition = "TEXT")
+    @Column(name = "shippingAddress", columnDefinition = "text")
     private String shippingAddress;
 
     @Column(name = "shippingWardCode", length = 50)

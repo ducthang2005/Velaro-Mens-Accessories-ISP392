@@ -8,8 +8,7 @@ import ScrollToTop from "./components/common/ScrollToTop";
 
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
-const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-
+const clientId = "774337394818-65g3etb7h7v09j4add6irtgcq1brtsj6.apps.googleusercontent.com";
 ReactDOM.createRoot(document.getElementById("root")).render(
   <GoogleOAuthProvider clientId={clientId}>
     <AuthProvider>

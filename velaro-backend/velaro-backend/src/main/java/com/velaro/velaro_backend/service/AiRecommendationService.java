@@ -1,6 +1,8 @@
 // File: service/AiRecommendationService.java
 package com.velaro.velaro_backend.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.velaro.velaro_backend.dto.request.ChatMessageDto;
 import com.velaro.velaro_backend.dto.request.ChatRequest;
 import com.velaro.velaro_backend.dto.response.ChatResponse;
@@ -24,6 +26,7 @@ public class AiRecommendationService {
 
     private final ProductVariantRepository productVariantRepository;
     private final RestTemplate restTemplate = new RestTemplate();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${gemini.api.key}")
     private String geminiApiKey;
@@ -32,27 +35,29 @@ public class AiRecommendationService {
     private String geminiApiUrl;
 
     public ChatResponse chat(ChatRequest request) {
-        // Khong loc theo form nua, lay mot tap san pham lam ngu canh cho AI
         List<Product> candidates = productVariantRepository
                 .findCandidateProductsForRecommendation(null, BigDecimal.ZERO, new BigDecimal("999999999"));
 
         if (candidates.size() > 40) {
-            candidates = candidates.subList(0, 40); // gioi han token gui cho AI
+            candidates = candidates.subList(0, 40);
         }
 
         String systemInstruction = buildSystemInstruction(candidates);
-        String reply = callGemini(systemInstruction, request.getHistory(), request.getMessage());
-
-        return new ChatResponse(reply);
+        return callGemini(systemInstruction, request.getHistory(), request.getMessage());
     }
 
     private String buildSystemInstruction(List<Product> candidates) {
         StringBuilder sb = new StringBuilder();
         sb.append("Ban la tro ly tu van ban phu kien nam cho shop Velaro. ")
-                .append("Tra loi khach hang bang van ban tu nhien, ngan gon, than thien, dung tieng Viet, KHONG tra ve JSON. ")
-                .append("Chi nhac den san pham co trong danh sach duoi day, dung dung gia da cho, khong tu bia san pham hay gia khac. ")
-                .append("Neu thieu thong tin de tu van chinh xac (ngan sach, phong cach, muc dich su dung...), hay hoi lai khach truoc.\n\n")
-                .append("Danh sach san pham hien co (id | ten | thuong hieu | gia tu | mo ta):\n");
+                .append("Tra loi bang tieng Viet, ngan gon, than thien. ")
+                .append("Neu thieu thong tin hay hoi lai truoc.\n\n")
+                .append("QUAN TRONG: Luon tra ve dung dinh dang JSON sau, KHONG them gi ngoai JSON:\n")
+                .append("{\n")
+                .append("  \"reply\": \"<noi dung tra loi tu nhien cho khach>\",\n")
+                .append("  \"productIds\": [<danh sach id cac san pham ban NHAC DEN trong reply, de trong neu khong nhac san pham nao>]\n")
+                .append("}\n\n")
+                .append("Chi nhac san pham co trong danh sach duoi day, dung gia da cho:\n")
+                .append("id | ten | thuong hieu | gia tu | mo ta\n");
 
         for (Product p : candidates) {
             BigDecimal minPrice = productVariantRepository.findByProductProductId(p.getProductId())
@@ -74,7 +79,7 @@ public class AiRecommendationService {
         return sb.toString();
     }
 
-    private String callGemini(String systemInstruction, List<ChatMessageDto> history, String newMessage) {
+    private ChatResponse callGemini(String systemInstruction, List<ChatMessageDto> history, String newMessage) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", geminiApiKey);
@@ -91,6 +96,8 @@ public class AiRecommendationService {
         Map<String, Object> body = new HashMap<>();
         body.put("contents", contents);
         body.put("systemInstruction", Map.of("parts", List.of(Map.of("text", systemInstruction))));
+        // Ép Gemini trả JSON
+        body.put("generationConfig", Map.of("responseMimeType", "application/json"));
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
         Map<?, ?> response = restTemplate.postForObject(geminiApiUrl, entity, Map.class);
@@ -100,6 +107,24 @@ public class AiRecommendationService {
         Map<?, ?> contentMap = (Map<?, ?>) firstCandidate.get("content");
         List<?> partsList = (List<?>) contentMap.get("parts");
         Map<?, ?> firstPart = (Map<?, ?>) partsList.get(0);
-        return (String) firstPart.get("text");
+        String rawText = (String) firstPart.get("text");
+
+        // Parse JSON từ Gemini
+        try {
+            JsonNode node = objectMapper.readTree(rawText);
+            String reply = node.path("reply").asText("Xin lỗi, mình chưa thể trả lời lúc này.");
+
+            List<Long> productIds = new ArrayList<>();
+            JsonNode idsNode = node.path("productIds");
+            if (idsNode.isArray()) {
+                for (JsonNode idNode : idsNode) {
+                    productIds.add(idNode.asLong());
+                }
+            }
+            return new ChatResponse(reply, productIds);
+        } catch (Exception e) {
+            // Fallback nếu parse lỗi
+            return new ChatResponse(rawText, Collections.emptyList());
+        }
     }
 }

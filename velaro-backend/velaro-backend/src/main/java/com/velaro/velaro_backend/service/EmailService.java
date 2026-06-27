@@ -19,4 +19,20 @@ public class EmailService {
                 + "\nMa co hieu luc trong 5 phut. Vui long khong chia se ma nay voi bat ky ai.");
         mailSender.send(message);
     }
+
+    public void sendSupportReply(String toEmail, String customerName,
+            String ticketTitle, String replyContent) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("[Velaro] Phản hồi yêu cầu hỗ trợ: " + ticketTitle);
+        message.setText(
+                "Xin chào " + customerName + ",\n\n" +
+                        "Nhân viên Velaro đã phản hồi yêu cầu hỗ trợ của bạn:\n\n" +
+                        "---\n" +
+                        replyContent + "\n" +
+                        "---\n\n" +
+                        "Nếu bạn cần hỗ trợ thêm, vui lòng liên hệ lại qua website.\n\n" +
+                        "Trân trọng,\nĐội ngũ Velaro");
+        mailSender.send(message);
+    }
 }

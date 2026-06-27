@@ -8,7 +8,6 @@ const PREVIEW_ENDPOINT = "/api/products/preview";
 const formatPrice = (price) =>
     price ? new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price) : "";
 
-
 function ProductCard({ product }) {
     const navigate = useNavigate();
     return (
@@ -40,6 +39,7 @@ function ProductCard({ product }) {
         </div>
     );
 }
+
 function MessageBubble({ message }) {
     const isUser = message.role === "user";
     return (
@@ -74,6 +74,9 @@ export default function AiChatBox() {
     ]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
+    const [showSupportModal, setShowSupportModal] = useState(false);
+    const [supportForm, setSupportForm] = useState({ title: "", content: "", imageUrl: "", orderId: "" });
+    const [submittingSupport, setSubmittingSupport] = useState(false);
     const bottomRef = useRef(null);
 
     useEffect(() => {
@@ -132,51 +135,82 @@ export default function AiChatBox() {
             sendMessage();
         }
     };
-    const requestSupport = async () => {
+
+    const submitSupportTicket = async () => {
         const token = localStorage.getItem("token");
         if (!token) {
             setMessages((prev) => [...prev, {
                 role: "model",
-                content: "Bạn cần đăng nhập để sử dụng tính năng này.",
+                content: "Bạn cần đăng nhập để gửi yêu cầu hỗ trợ.",
                 products: []
             }]);
+            setShowSupportModal(false);
             return;
         }
-
+        setSubmittingSupport(true);
         try {
-            const res = await fetch("/api/ai/request-support", {
+            const res = await fetch("/api/support/tickets", {
                 method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${token}`
-                }
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    title: supportForm.title,
+                    content: supportForm.content,
+                    imageUrl: supportForm.imageUrl || null,
+                    orderId: supportForm.orderId ? parseInt(supportForm.orderId) : null,
+                })
             });
             if (res.ok) {
+                setShowSupportModal(false);
+                setSupportForm({ title: "", content: "", imageUrl: "", orderId: "" });
                 setMessages((prev) => [...prev, {
                     role: "model",
-                    content: "Đã ghi nhận! Nhân viên sẽ liên hệ với bạn sớm nhất có thể qua email.",
+                    content: "Đã gửi yêu cầu hỗ trợ! Nhân viên sẽ liên hệ qua email của bạn sớm nhất.",
                     products: []
                 }]);
             }
         } catch (err) {
-            setMessages((prev) => [...prev, {
-                role: "model",
-                content: "Xin lỗi, không thể gửi yêu cầu lúc này. Bạn thử lại sau nhé.",
-                products: []
-            }]);
+            console.error(err);
+        } finally {
+            setSubmittingSupport(false);
+        }
+    };
+    const [uploadingImage, setUploadingImage] = useState(false);
+
+    const handleImageUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        setUploadingImage(true);
+        try {
+            const formData = new FormData();
+            formData.append("file", file);
+            const token = localStorage.getItem("token");
+            const res = await fetch("/api/support/upload", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+                body: formData,
+            });
+            const data = await res.json();
+            setSupportForm((p) => ({ ...p, imageUrl: data.imageUrl }));
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setUploadingImage(false);
         }
     };
     return (
         <div className="fixed bottom-5 right-5 z-50">
             {isOpen && (
-                <div className="mb-3 flex h-[520px] w-80 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xl">
+                <div className="relative mb-3 flex h-[520px] w-80 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xl">
                     {/* Header */}
                     <div className="flex items-center justify-between bg-neutral-900 px-4 py-3">
                         <span className="text-sm font-semibold text-amber-400">Tư vấn cùng Velaro AI</span>
                         <div className="flex items-center gap-2">
                             <button
-                                onClick={requestSupport}
+                                onClick={() => setShowSupportModal(true)}
                                 className="text-xs text-neutral-400 hover:text-amber-400 border border-neutral-700 rounded-lg px-2 py-1 transition"
-                                title="Gặp nhân viên hỗ trợ"
                             >
                                 Gặp nhân viên
                             </button>
@@ -225,6 +259,62 @@ export default function AiChatBox() {
                             Gửi
                         </button>
                     </div>
+
+                    {/* Support Modal */}
+                    {showSupportModal && (
+                        <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center z-10 p-4">
+                            <div className="bg-white rounded-xl w-full p-4 flex flex-col gap-3">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-sm font-semibold text-neutral-900">Gửi yêu cầu hỗ trợ</h3>
+                                    <button onClick={() => setShowSupportModal(false)} className="text-neutral-400 hover:text-neutral-600">✕</button>
+                                </div>
+                                <input
+                                    type="text"
+                                    placeholder="Tiêu đề vấn đề *"
+                                    value={supportForm.title}
+                                    onChange={(e) => setSupportForm((p) => ({ ...p, title: e.target.value }))}
+                                    className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+                                />
+
+                                <textarea
+                                    rows={3}
+                                    placeholder="Mô tả chi tiết vấn đề *"
+                                    value={supportForm.content}
+                                    onChange={(e) => setSupportForm((p) => ({ ...p, content: e.target.value }))}
+                                    className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 resize-none focus:outline-none focus:border-neutral-900"
+                                />
+
+                                <input
+                                    type="text"
+                                    placeholder="Mã đơn hàng liên quan (nếu có)"
+                                    value={supportForm.orderId}
+                                    onChange={(e) => setSupportForm((p) => ({ ...p, orderId: e.target.value }))}
+                                    className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+                                />
+
+                                <div className="w-full">
+                                    <label className="block text-xs text-neutral-500 mb-1">Ảnh đính kèm (nếu có)</label>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleImageUpload}
+                                        className="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm text-neutral-900 file:mr-3 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-amber-100 file:text-amber-700 focus:outline-none"
+                                    />
+                                    {uploadingImage && <p className="text-xs text-neutral-400 mt-1">Đang tải ảnh...</p>}
+                                    {supportForm.imageUrl && !uploadingImage && (
+                                        <img src={supportForm.imageUrl} alt="preview" className="mt-2 h-20 rounded-lg object-cover border border-neutral-200" />
+                                    )}
+                                </div>
+                                <button
+                                    onClick={submitSupportTicket}
+                                    disabled={submittingSupport || !supportForm.title || !supportForm.content}
+                                    className="w-full bg-amber-500 text-neutral-900 rounded-lg py-2 text-sm font-medium disabled:opacity-40"
+                                >
+                                    {submittingSupport ? "Đang gửi..." : "Gửi yêu cầu"}
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 

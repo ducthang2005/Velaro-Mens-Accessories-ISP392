@@ -26,7 +26,6 @@ public class JwtFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
-        // BỎ QUA LOGIN / AUTH API
         String path = request.getServletPath();
 
         if (path.startsWith("/api/auth/")) {

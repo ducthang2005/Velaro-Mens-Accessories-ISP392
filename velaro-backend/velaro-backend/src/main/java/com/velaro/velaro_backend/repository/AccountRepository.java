@@ -16,4 +16,5 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
     boolean existsByPhoneAndAccountIdNot(String phone, Integer accountId);
 
     java.util.List<Account> findByRoleIn(java.util.List<String> roles);
+
 }

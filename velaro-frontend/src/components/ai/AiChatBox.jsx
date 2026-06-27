@@ -132,7 +132,39 @@ export default function AiChatBox() {
             sendMessage();
         }
     };
+    const requestSupport = async () => {
+        const token = localStorage.getItem("token");
+        if (!token) {
+            setMessages((prev) => [...prev, {
+                role: "model",
+                content: "Bạn cần đăng nhập để sử dụng tính năng này.",
+                products: []
+            }]);
+            return;
+        }
 
+        try {
+            const res = await fetch("/api/ai/request-support", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+            if (res.ok) {
+                setMessages((prev) => [...prev, {
+                    role: "model",
+                    content: "Đã ghi nhận! Nhân viên sẽ liên hệ với bạn sớm nhất có thể qua email.",
+                    products: []
+                }]);
+            }
+        } catch (err) {
+            setMessages((prev) => [...prev, {
+                role: "model",
+                content: "Xin lỗi, không thể gửi yêu cầu lúc này. Bạn thử lại sau nhé.",
+                products: []
+            }]);
+        }
+    };
     return (
         <div className="fixed bottom-5 right-5 z-50">
             {isOpen && (
@@ -140,15 +172,24 @@ export default function AiChatBox() {
                     {/* Header */}
                     <div className="flex items-center justify-between bg-neutral-900 px-4 py-3">
                         <span className="text-sm font-semibold text-amber-400">Tư vấn cùng Velaro AI</span>
-                        <button
-                            onClick={() => setIsOpen(false)}
-                            className="text-neutral-400 hover:text-white"
-                            aria-label="Đóng"
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
-                            </svg>
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={requestSupport}
+                                className="text-xs text-neutral-400 hover:text-amber-400 border border-neutral-700 rounded-lg px-2 py-1 transition"
+                                title="Gặp nhân viên hỗ trợ"
+                            >
+                                Gặp nhân viên
+                            </button>
+                            <button
+                                onClick={() => setIsOpen(false)}
+                                className="text-neutral-400 hover:text-white"
+                                aria-label="Đóng"
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     {/* Messages */}

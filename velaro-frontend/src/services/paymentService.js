@@ -18,6 +18,14 @@ const paymentService = {
         return data;
     },
 
+    createSepayPayment: async (paymentData) => {
+        const { data } = await api.post(
+            '/payments/sepay/create',
+            paymentData
+        );
+        return data;
+    },
+
     retryPayment: async (paymentData) => {
         const { data } = await api.post(
             API_ENDPOINTS.PAYMENT_RETRY,

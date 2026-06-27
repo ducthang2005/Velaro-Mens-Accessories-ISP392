@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +15,10 @@ import com.velaro.velaro_backend.dto.response.MomoPaymentResponse;
 import com.velaro.velaro_backend.entity.Order;
 import com.velaro.velaro_backend.service.MomoService;
 import com.velaro.velaro_backend.service.OrderService;
+import com.velaro.velaro_backend.service.SepayService;
+import com.velaro.velaro_backend.dto.request.SepayWebhookRequest;
+import com.velaro.velaro_backend.dto.response.SepayPaymentResponse;
+import org.springframework.beans.factory.annotation.Value;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,6 +29,10 @@ public class PaymentController {
 
     private final MomoService momoService;
     private final OrderService orderService;
+    private final SepayService sepayService;
+
+    @Value("${sepay.webhook.token:}")
+    private String sepayWebhookToken;
 
     @PostMapping("/momo/create")
     public ResponseEntity<?> createMomoPayment(Authentication authentication,
@@ -143,5 +152,90 @@ public class PaymentController {
             e.printStackTrace();
         }
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/sepay/create")
+    public ResponseEntity<?> createSepayPayment(Authentication authentication,
+            @RequestBody Map<String, Object> payload) {
+        if (authentication == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+        try {
+            Double parsedAmount = Double.parseDouble(payload.getOrDefault("amount", 0).toString());
+            BigDecimal amount = BigDecimal.valueOf(parsedAmount);
+            Double parsedShippingFee = Double.parseDouble(payload.getOrDefault("shippingFee", 0).toString());
+            BigDecimal shippingFee = BigDecimal.valueOf(parsedShippingFee);
+            String voucherCode = payload.get("voucherCode") != null ? payload.get("voucherCode").toString() : null;
+            String shippingName = payload.get("shippingName") != null ? payload.get("shippingName").toString() : null;
+            String shippingPhone = payload.get("shippingPhone") != null ? payload.get("shippingPhone").toString() : null;
+            String shippingAddress = payload.get("shippingAddress") != null ? payload.get("shippingAddress").toString() : null;
+            String shippingWardCode = payload.get("shippingWardCode") != null ? payload.get("shippingWardCode").toString() : null;
+            Integer shippingDistrictId = payload.get("shippingDistrictId") != null ? 
+                                         Integer.parseInt(payload.get("shippingDistrictId").toString()) : null;
+
+            Order order = orderService.createOrderFromCart(authentication.getName(), voucherCode, shippingFee,
+                                                           shippingName, shippingPhone, shippingAddress, 
+                                                           shippingWardCode, shippingDistrictId);
+            sepayService.processSepayPayment(order.getOrderCode(), amount);
+
+            return ResponseEntity.ok(new SepayPaymentResponse(order.getOrderCode(), amount));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
+        }
+    }
+
+    @PostMapping("/sepay/webhook")
+    public ResponseEntity<?> sepayWebhook(
+            @org.springframework.web.bind.annotation.RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody SepayWebhookRequest payload) {
+        
+        System.out.println("Received SePay Webhook: " + payload);
+        
+        // Xác thực token nếu có cấu hình
+        if (sepayWebhookToken != null && !sepayWebhookToken.isEmpty()) {
+            if (authHeader == null) {
+                return ResponseEntity.status(401).body(Map.of("success", false, "message", "Unauthorized"));
+            }
+            String token = authHeader.replace("Bearer ", "").replace("Apikey ", "");
+            if (!token.equals(sepayWebhookToken)) {
+                return ResponseEntity.status(401).body(Map.of("success", false, "message", "Unauthorized"));
+            }
+        }
+
+        try {
+            sepayService.processWebhook(payload);
+            return ResponseEntity.ok(Map.of("success", true));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/sepay/status/{orderCode}")
+    public ResponseEntity<?> checkSepayStatus(Authentication authentication, @org.springframework.web.bind.annotation.PathVariable String orderCode) {
+        if (authentication == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+        try {
+            Order order = orderService.getAllOrders().stream()
+                    .filter(o -> o.getOrderCode().equals(orderCode))
+                    .findFirst()
+                    .map(dto -> {
+                        Order entity = new Order();
+                        entity.setOrderStatus(dto.getOrderStatus());
+                        return entity;
+                    })
+                    .orElse(null);
+            
+            if (order != null) {
+                return ResponseEntity.ok(Map.of("status", order.getOrderStatus()));
+            }
+            // Fallback if not found in list (though it should be)
+            return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+        }
     }
 }

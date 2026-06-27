@@ -288,6 +288,13 @@ const CheckoutPage = () => {
                 } else {
                     toast.error("Lỗi khi tạo đơn hàng COD.");
                 }
+            } else if (paymentMethod === "sepay") {
+                const response = await paymentService.createSepayPayment(payload);
+                if (response?.orderCode) {
+                    navigate(`/customer/checkout/bank-transfer/${response.orderCode}`, { state: { amount: totalPayment } });
+                } else {
+                    toast.error("Lỗi khi tạo đơn hàng chuyển khoản.");
+                }
             } else {
                 toast.error("Phương thức thanh toán này hiện chưa được hỗ trợ.");
             }
@@ -406,6 +413,17 @@ const CheckoutPage = () => {
                                         </div>
                                     </div>
                                     <img src="https://pub-7003f991c9ee426fa678b8266bdcd9a6.r2.dev/Screenshot%202026-06-17%20164959.png" alt="MoMo" className="h-8 w-8 object-cover rounded-md" />
+                                </label>
+
+                                <label onClick={() => setPaymentMethod('sepay')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'sepay' ? 'border-[#151b2b] bg-[#151b2b]/5' : 'border-gray-200 hover:border-gray-300 bg-white'}`}>
+                                    <div className="flex items-center gap-4">
+                                        <input type="radio" name="payment" value="sepay" checked={paymentMethod === 'sepay'} onChange={() => setPaymentMethod('sepay')} className="w-5 h-5 text-[#151b2b] focus:ring-[#151b2b] border-gray-300" />
+                                        <div>
+                                            <p className="font-semibold text-black">Chuyển khoản (SePay)</p>
+                                            <p className="text-sm text-gray-500">Quét mã QR để thanh toán tự động</p>
+                                        </div>
+                                    </div>
+                                    <div className="h-8 w-12 bg-blue-100 rounded flex items-center justify-center text-blue-600 text-xs font-bold border border-blue-200">QR</div>
                                 </label>
                             </div>
                         </section>

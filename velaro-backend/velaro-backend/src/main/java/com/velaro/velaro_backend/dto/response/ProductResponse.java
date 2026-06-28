@@ -20,4 +20,6 @@ public class ProductResponse {
     private List<String> images; // tất cả ảnh (thumbnail + gallery), dùng cho trang chi tiết
 
     private BigDecimal minPrice;
+    private Double averageRating;
+    private Long reviewCount;
 }

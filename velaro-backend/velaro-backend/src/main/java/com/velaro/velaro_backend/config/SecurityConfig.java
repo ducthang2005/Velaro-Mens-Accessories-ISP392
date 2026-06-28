@@ -36,10 +36,16 @@ public class SecurityConfig {
                     response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
                 }))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**")
+                        .permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/test-db").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/api/accounts/**", "/api/cart/**", "/api/orders/**", "/api/checkout/**", "/api/admin/**", "/api/notifications/**").authenticated()
+                        .requestMatchers("/api/accounts/**", "/api/cart/**", "/api/orders/**", "/api/checkout/**",
+                                "/api/admin/**", "/api/notifications/**")
+                        .authenticated()
                         .requestMatchers("/api/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

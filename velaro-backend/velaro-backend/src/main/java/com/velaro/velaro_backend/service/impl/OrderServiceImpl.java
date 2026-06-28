@@ -40,8 +40,8 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Order createOrderFromCart(String email, String voucherCode, BigDecimal shippingFee,
-                                     String shippingName, String shippingPhone, String shippingAddress,
-                                     String shippingWardCode, Integer shippingDistrictId) {
+            String shippingName, String shippingPhone, String shippingAddress,
+            String shippingWardCode, Integer shippingDistrictId) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
@@ -226,6 +226,19 @@ public class OrderServiceImpl implements OrderService {
 
             res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
 
+            res.setItems(items.stream().map(item -> {
+                OrderItemDto itemDto = new OrderItemDto();
+                itemDto.setOrderItemId(item.getOrderItemId());
+                itemDto.setProductId(item.getVariant().getProduct().getProductId());
+                itemDto.setProductName(item.getVariant().getProduct().getProductName());
+                itemDto.setColor(item.getVariant().getColor());
+                itemDto.setSize(item.getVariant().getSize());
+                itemDto.setQuantity(item.getQuantity());
+                itemDto.setUnitPrice(item.getVariant().getPrice());
+                itemDto.setSubtotal(item.getVariant().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+                return itemDto;
+            }).collect(Collectors.toList()));
+
             paymentRepository.findByOrderOrderId(order.getOrderId()).stream().findFirst().ifPresent(payment -> {
                 res.setPaymentMethod(payment.getPaymentMethod().getMethodName());
             });
@@ -262,6 +275,19 @@ public class OrderServiceImpl implements OrderService {
 
             res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
 
+            res.setItems(items.stream().map(item -> {
+                OrderItemDto itemDto = new OrderItemDto();
+                itemDto.setOrderItemId(item.getOrderItemId());
+                itemDto.setProductId(item.getVariant().getProduct().getProductId());
+                itemDto.setProductName(item.getVariant().getProduct().getProductName());
+                itemDto.setColor(item.getVariant().getColor());
+                itemDto.setSize(item.getVariant().getSize());
+                itemDto.setQuantity(item.getQuantity());
+                itemDto.setUnitPrice(item.getVariant().getPrice());
+                itemDto.setSubtotal(item.getVariant().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+                return itemDto;
+            }).collect(Collectors.toList()));
+
             paymentRepository.findByOrderOrderId(order.getOrderId()).stream().findFirst().ifPresent(payment -> {
                 res.setPaymentMethod(payment.getPaymentMethod().getMethodName());
             });
@@ -292,7 +318,7 @@ public class OrderServiceImpl implements OrderService {
         res.setOrderStatus(order.getOrderStatus());
         res.setShippingFee(order.getShippingFee());
         res.setCreatedAt(order.getCreatedAt());
-        res.setTrackingCode(order.getTrackingCode());       // <-- THÊM
+        res.setTrackingCode(order.getTrackingCode()); // <-- THÊM
         res.setShippingService(order.getShippingService()); // <-- THÊM
 
         res.setCustomerName(order.getShippingName() != null ? order.getShippingName() : account.getFullName());
@@ -435,7 +461,8 @@ public class OrderServiceImpl implements OrderService {
         }
 
         String currentStatus = order.getOrderStatus();
-        if ("completed".equals(currentStatus) || "cancelled".equals(currentStatus) || "returned".equals(currentStatus)) {
+        if ("completed".equals(currentStatus) || "cancelled".equals(currentStatus)
+                || "returned".equals(currentStatus)) {
             return; // Terminal states, ignore
         }
 
@@ -463,8 +490,7 @@ public class OrderServiceImpl implements OrderService {
                     order.getAccount().getAccountId(),
                     "Đơn hàng bị hủy",
                     "Đơn hàng " + order.getOrderCode() + " đã bị hủy bởi hệ thống GHN.",
-                    NotificationType.ORDER_CANCELLED
-            );
+                    NotificationType.ORDER_CANCELLED);
         } else if ("delivered".equalsIgnoreCase(status) || "finish".equalsIgnoreCase(status)) {
             updateOrderStatus(order.getOrderId(), "delivered");
         } else if ("return".equalsIgnoreCase(status) || "returned".equalsIgnoreCase(status)) {
@@ -481,8 +507,7 @@ public class OrderServiceImpl implements OrderService {
                     order.getAccount().getAccountId(),
                     "Đơn hàng hoàn về",
                     "Đơn hàng " + order.getOrderCode() + " giao không thành công và đang được hoàn về kho.",
-                    NotificationType.SHIPPING_UPDATE
-            );
+                    NotificationType.SHIPPING_UPDATE);
         }
     }
 }

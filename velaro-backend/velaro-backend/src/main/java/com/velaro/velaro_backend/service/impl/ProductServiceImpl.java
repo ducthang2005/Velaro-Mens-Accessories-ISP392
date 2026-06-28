@@ -21,6 +21,7 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
     private final ProductImageRepository productImageRepository;
+    private final ReviewRepository reviewRepository;
     // ===== PRODUCT =====
 
     @Override
@@ -174,6 +175,13 @@ public class ProductServiceImpl implements ProductService {
                         .map(ProductVariant::getPrice)
                         .min(java.math.BigDecimal::compareTo)
                         .orElse(java.math.BigDecimal.ZERO));
+
+        // Lấy rating và review count
+        Double avgRating = reviewRepository.getAverageRatingByProductId(p.getProductId());
+        Long reviewCount = reviewRepository.countByProductProductId(p.getProductId());
+        res.setAverageRating(avgRating != null ? avgRating : 0.0);
+        res.setReviewCount(reviewCount);
+
         return res;
     }
 

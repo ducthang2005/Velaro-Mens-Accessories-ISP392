@@ -3,6 +3,7 @@ package com.velaro.velaro_backend.dto.response;
 import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class OrderResponse {
@@ -14,4 +15,5 @@ public class OrderResponse {
     private BigDecimal shippingFee;
     private LocalDateTime createdAt;
     private String paymentMethod;
+    private List<OrderItemDto> items;
 }

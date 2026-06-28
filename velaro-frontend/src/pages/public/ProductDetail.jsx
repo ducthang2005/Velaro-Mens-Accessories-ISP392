@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import cartService from "../../services/cartService";
 import productService from "../../services/productService";
+import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
+import ProductReviewSection from "../../components/product/ProductReviewSection";
+import { useLocation } from "react-router-dom";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -18,6 +21,9 @@ export default function ProductDetail() {
     const [selectedSize, setSelectedSize] = useState(null);
     const [selectedColor, setSelectedColor] = useState(null);
     const [quantity, setQuantity] = useState(1);
+
+    const { user } = useAuth();
+    const location = useLocation();
 
     const handleSelectSize = (size) => {
         setSelectedSize(prevSize => prevSize === size ? null : size);
@@ -52,6 +58,22 @@ export default function ProductDetail() {
 
         fetchProductData();
     }, [id]);
+
+    useEffect(() => {
+        if (!loading && location.search.includes("focus=review-form")) {
+            const timer = setTimeout(() => {
+                const reviewFormElement = document.getElementById("review-form");
+                if (reviewFormElement) {
+                    reviewFormElement.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+                }
+            }, 400);
+
+            return () => clearTimeout(timer);
+        }
+    }, [loading, location.search]);
 
     const sizes = [...new Set(variants.map(v => v.size).filter(Boolean))];
     const colors = [...new Set(variants.map(v => v.color).filter(Boolean))];
@@ -177,12 +199,29 @@ export default function ProductDetail() {
                             </h1>
 
                             {/* Giá tiền & Trạng thái */}
-                            <div className="flex items-center gap-4 mb-6">
+                            <div className="flex items-center gap-4 mb-2">
                                 <span className="text-2xl font-medium text-[#cca43b]">{priceDisplay()}</span>
                                 <span className="flex items-center gap-1.5 text-xs text-[#4cd964] bg-[#4cd964]/10 px-2.5 py-1 rounded-full">
                                     <span className="w-1.5 h-1.5 rounded-full bg-[#4cd964]"></span>
                                     Còn hàng
                                 </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 mb-6">
+                                <div className="text-[#cca43b] text-[20px] flex gap-0.5">
+                                    {product?.averageRating ? (
+                                        [...Array(5)].map((_, index) => (
+                                            <span key={index}>
+                                                {index < Math.round(product.averageRating) ? "★" : "☆"}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className="text-gray-500">Chưa có đánh giá</span>
+                                    )}
+                                </div>
+                                {product?.reviewCount > 0 && (
+                                    <span className="text-xs text-gray-400">({product.reviewCount} đánh giá)</span>
+                                )}
                             </div>
 
                             <hr className="border-gray-800 mb-6" />
@@ -273,6 +312,8 @@ export default function ProductDetail() {
                         </div>
                     </div>
                 </div>
+
+                <ProductReviewSection productId={id} user={user} />
             </div>
         </div>
     );

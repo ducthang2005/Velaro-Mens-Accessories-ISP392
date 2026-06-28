@@ -6,5 +6,6 @@ import java.util.List;
 
 public interface ProductImageRepository extends JpaRepository<ProductImage, Integer> {
     List<ProductImage> findByProductProductId(int productId);
+
     void deleteByProductProductId(int productId);
 }

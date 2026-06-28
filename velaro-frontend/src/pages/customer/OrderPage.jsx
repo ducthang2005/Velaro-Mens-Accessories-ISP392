@@ -92,52 +92,69 @@ const OrderPage = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="text-neutral-300 text-[14px] divide-y divide-neutral-800/40">
-                                    {currentOrders.map(order => (
-                                        <tr key={order.orderId} className="hover:bg-white/[0.01] transition-colors">
-                                            {/* Mã Đơn */}
-                                            <td className="py-5 px-6 font-bold text-white tracking-wide">
-                                                {order.orderCode}
-                                            </td>
+                                    {currentOrders.map(order => {
+                                        const normalizedStatus = (order.orderStatus || '').toLowerCase();
+                                        const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
+                                        const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
 
-                                            {/* Ngày Đặt */}
-                                            <td className="py-5 px-6 text-neutral-400">
-                                                {new Date(order.createdAt).toLocaleDateString('vi-VN')}
-                                            </td>
+                                        return (
+                                            <tr key={order.orderId} className="hover:bg-white/[0.01] transition-colors">
+                                                {/* Mã Đơn */}
+                                                <td className="py-5 px-6 font-bold text-white tracking-wide">
+                                                    {order.orderCode}
+                                                </td>
 
-                                            {/* Tổng Tiền */}
-                                            <td className="py-5 px-6 font-bold text-[#c2a45a] text-[15px]">
-                                                {order.totalAmount.toLocaleString('vi-VN')} đ
-                                            </td>
+                                                {/* Ngày Đặt */}
+                                                <td className="py-5 px-6 text-neutral-400">
+                                                    {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                                                </td>
 
-                                            {/* Trạng Thái */}
-                                            <td className="py-5 px-6">
-                                                <div className="inline-block">
-                                                    <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${order.orderStatus === 'delivered' ? 'border-[#1e5235] text-[#4ade80] bg-[#1e5235]/10' :
-                                                        order.orderStatus === 'shipping' ? 'border-blue-900 text-blue-400 bg-blue-950/20' :
-                                                            order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-[#7f1d1d] text-[#f87171] bg-[#7f1d1d]/10' :
-                                                                order.orderStatus === 'processing' ? 'border-amber-900 text-amber-400 bg-amber-950/20' :
-                                                                    'border-neutral-700 text-neutral-400 bg-neutral-800/20'
-                                                        }`}>
-                                                        {order.orderStatus === 'failed' ? 'Thất Bại' :
-                                                            order.orderStatus === 'cancelled' ? 'Đã Hủy' :
-                                                                order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
-                                                                    order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
-                                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị' : 'Chờ Xử Lý'}
-                                                    </span>
-                                                    {renderTimer(order)}
-                                                </div>
-                                            </td>
+                                                {/* Tổng Tiền */}
+                                                <td className="py-5 px-6 font-bold text-[#c2a45a] text-[15px]">
+                                                    {order.totalAmount.toLocaleString('vi-VN')} đ
+                                                </td>
 
-                                            {/* Hành Động */}
-                                            <td className="py-5 px-6">
-                                                <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
-                                                    Xem Chi Tiết
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                {/* Trạng Thái & Link Đánh Giá */}
+                                                <td className="py-5 px-6">
+                                                    <div className="inline-flex flex-col items-start">
+                                                        <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${order.orderStatus === 'delivered' ? 'border-[#1e5235] text-[#4ade80] bg-[#1e5235]/10' :
+                                                                order.orderStatus === 'shipping' ? 'border-blue-900 text-blue-400 bg-blue-950/20' :
+                                                                    order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-[#7f1d1d] text-[#f87171] bg-[#7f1d1d]/10' :
+                                                                        order.orderStatus === 'processing' ? 'border-amber-900 text-amber-400 bg-amber-950/20' :
+                                                                            'border-neutral-700 text-neutral-400 bg-neutral-800/20'
+                                                            }`}>
+                                                            {order.orderStatus === 'failed' ? 'Thất Bại' :
+                                                                order.orderStatus === 'cancelled' ? 'Đã Hủy' :
+                                                                    order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
+                                                                        order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
+                                                                            order.orderStatus === 'processing' ? 'Đang Chuẩn Bị' : 'Chờ Xử Lý'}
+                                                        </span>
 
-                                    {/* Giữ chiều cao cố định cho Table giống thiết kế khi trang cuối thiếu item */}
+                                                        {/*LINK ĐÁNH GIÁ*/}
+                                                        {canReview && (
+                                                            <Link
+                                                                to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
+                                                                className="text-[#c2a45a] hover:text-white text-[11px] mt-1.5 underline underline-offset-4 tracking-wide transition-colors duration-200"
+                                                            >
+                                                                Viết đánh giá
+                                                            </Link>
+                                                        )}
+
+                                                        {renderTimer(order)}
+                                                    </div>
+                                                </td>
+
+                                                {/* Hành Động */}
+                                                <td className="py-5 px-6">
+                                                    <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
+                                                        Xem Chi Tiết
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+
+                                    {/* Giữ chiều cao cố định cho Table */}
                                     {Array.from({ length: itemsPerPage - currentOrders.length }).map((_, i) => (
                                         <tr key={`empty-${i}`} className="h-[65px]">
                                             <td colSpan="5">&nbsp;</td>

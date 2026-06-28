@@ -83,4 +83,12 @@ export const API_ENDPOINTS = {
     NOTIFICATION_UNREAD_COUNT: "/notifications/unread-count",
     NOTIFICATION_MARK_READ: (id) => `/notifications/${id}/read`,
     NOTIFICATION_MARK_ALL_READ: "/notifications/read-all",
+
+    // ReviewController
+    REVIEWS: "/reviews",
+    REVIEW_CREATE: "/reviews",
+    REVIEW_UPDATE: (id) => `/reviews/${id}`,
+    REVIEW_DELETE: (id) => `/reviews/${id}`,
+    REVIEW_PRODUCT_LIST: (productId) => `/reviews/product/${productId}`,
+    REVIEW_MY_PRODUCT: (productId) => `/reviews/product/${productId}/mine`,
 };

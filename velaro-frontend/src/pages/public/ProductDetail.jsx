@@ -25,6 +25,9 @@ export default function ProductDetail() {
     const { user } = useAuth();
     const location = useLocation();
 
+    const avgRating = product?.averageRating || 0;
+    const reviewCount = product?.reviewCount || 0;
+
     const handleSelectSize = (size) => {
         setSelectedSize(prevSize => prevSize === size ? null : size);
     };
@@ -207,24 +210,24 @@ export default function ProductDetail() {
                                 </span>
                             </div>
 
-                            <div className="flex items-center gap-2 mb-6">
-                                <div className="text-[#cca43b] text-[20px] flex gap-0.5">
-                                    {product?.averageRating ? (
-                                        [...Array(5)].map((_, index) => (
-                                            <span key={index}>
-                                                {index < Math.round(product.averageRating) ? "★" : "☆"}
+                            <div className="h-5 flex items-center">
+                                <div className="flex gap-0.5 items-center tracking-wide">
+                                    <div className="text-[#cca43b] text-[25px] flex gap-0.5">
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                            <span key={star}>
+                                                {star <= Math.round(avgRating || 0) ? "★" : "☆"}
                                             </span>
-                                        ))
-                                    ) : (
-                                        <span className="text-gray-500">Chưa có đánh giá</span>
-                                    )}
+                                        ))}
+                                    </div>
+
+                                    {/* Luôn hiển thị số lượng đánh giá, kể cả khi bằng 0 */}
+                                    <span className="text-white/30 text-[15px] ml-1.5 font-medium">
+                                        ({reviewCount || 0})
+                                    </span>
                                 </div>
-                                {product?.reviewCount > 0 && (
-                                    <span className="text-xs text-gray-400">({product.reviewCount} đánh giá)</span>
-                                )}
                             </div>
 
-                            <hr className="border-gray-800 mb-6" />
+                            <hr className="border-gray-800 mt-6 mb-6" />
 
                             {/* Mô tả chi tiết */}
                             <div className="mb-8">

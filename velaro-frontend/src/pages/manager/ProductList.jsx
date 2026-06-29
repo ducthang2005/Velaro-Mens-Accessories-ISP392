@@ -9,7 +9,7 @@ export default function ProductList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const itemsPerPage = 7;
 
   // ── Modal state ──
   const [showModal, setShowModal] = useState(false);
@@ -268,6 +268,9 @@ export default function ProductList() {
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-white">Quản lý sản phẩm</h1>
+        <div className="text-sm text-gray-400 mt-1">
+          Tổng số: <span className="text-white font-medium">{products.length}</span> sản phẩm
+        </div>
         <button
           onClick={handleAddNew}
           className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
@@ -275,8 +278,7 @@ export default function ProductList() {
           + Thêm sản phẩm
         </button>
       </div>
-
-      <div className="overflow-x-auto rounded-xl border border-gray-800">
+      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[357px]">
         <table className="w-full text-sm text-gray-300">
           <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
@@ -285,7 +287,7 @@ export default function ProductList() {
               <th className="px-4 py-3 text-left font-medium">Danh mục</th>
               <th className="px-4 py-3 text-left font-medium">Thương hiệu</th>
               <th className="px-4 py-3 text-left font-medium">Trạng thái</th>
-              <th className="px-4 py-3 text-left font-medium">Hành động</th>
+              <th className="px-4 py-3 text-center font-medium">Hành động</th>
             </tr>
           </thead>
           <tbody>
@@ -307,39 +309,45 @@ export default function ProductList() {
                       {p.status === 'active' ? 'Còn hàng' : 'Hết hàng'}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
-                    <button onClick={() => handleEdit(p)} className="text-blue-400 hover:text-blue-300 font-medium transition-colors mr-3">
-                      Sửa
-                    </button>
-                    <button onClick={() => handleDelete(p.productId)} className="text-red-500 hover:text-red-400 font-medium transition-colors">
-                      Xóa
-                    </button>
+                  <td className="px-4 text-center">
+                    <div className="flex items-center justify-center gap-2">
+                      <button onClick={() => handleEdit(p)}
+                        className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors"
+                        title="Sửa thông tin"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                      </button>
+                      <button onClick={() => handleDelete(p.productId)}
+                        className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                        title="Xóa khách hàng"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
-        {totalPages > 1 && (
-          <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
-            <div className="flex gap-2">
-              <button 
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Trang trước
-              </button>
-              <button 
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Trang sau
-              </button>
-            </div>
-          </div>
-        )}
+      </div>
+      <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Trang trước
+          </button>
+          <button
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Trang sau
+          </button>
+        </div>
       </div>
 
       {/* ── MODAL ── */}

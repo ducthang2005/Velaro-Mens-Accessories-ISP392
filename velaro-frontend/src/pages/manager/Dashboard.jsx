@@ -11,7 +11,8 @@ import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     PieChart, Pie, Cell
 } from 'recharts';
-
+import { Ticket } from "lucide-react";
+import VoucherManagePage from './VoucherManagePage';
 import ProductList from './ProductList';
 import CategoryList from './CategoryList';
 import CustomerList from './CustomerList';
@@ -158,6 +159,7 @@ export default function Dashboard() {
         { id: "shipments", label: "Vận chuyển", icon: Truck },
         { id: "customers", label: "Khách hàng", icon: Users },
         { id: "brands", label: "Thương hiệu", icon: Tags },
+        { id: "vouchers", label: "Voucher", icon: Ticket },
     ];
 
     const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
@@ -370,6 +372,11 @@ export default function Dashboard() {
                     <div className={activeTab === 'shipments' ? "block" : "hidden"}>
                         <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
                             <ShipmentPage />
+                        </div>
+                    </div>
+                    <div className={activeTab === 'vouchers' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <VoucherManagePage />
                         </div>
                     </div>
                 </div>

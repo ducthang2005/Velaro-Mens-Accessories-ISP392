@@ -6,6 +6,9 @@ export default function CustomerList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -28,29 +31,15 @@ export default function CustomerList() {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
   };
 
-  const handleExportCSV = () => {
-    if (customers.length === 0) return;
-    
-    const headers = ['ID', 'Họ và tên', 'Email', 'SĐT', 'Số đơn', 'Tổng chi tiêu', 'Trạng thái'];
-    
-    const csvRows = customers.map(c => [
-      c.accountId,
-      `"${c.fullName || ''}"`,
-      `"${c.email || ''}"`,
-      `"${c.phone || ''}"`,
-      c.totalOrders || 0,
-      c.totalSpent || 0,
-      c.status
-    ].join(','));
-    
-    const csvString = [headers.join(','), ...csvRows].join('\n');
-    const blob = new Blob(['\uFEFF' + csvString], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `khach_hang_${new Date().getTime()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const handleEditClick = (customer) => {
+    setSelectedCustomer(customer);
+    setIsEditModalOpen(true);
+  };
+
+  const handleDeleteClick = (customer) => {
+    if (window.confirm(`Bạn có chắc muốn xóa khách hàng ${customer.fullName || customer.email}?`)) {
+      alert("Chức năng xóa đang được phát triển!");
+    }
   };
 
   if (loading) {
@@ -74,11 +63,11 @@ export default function CustomerList() {
           </p>
         </div>
         <button 
-          onClick={handleExportCSV}
-          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors flex items-center gap-2"
+          onClick={() => setIsAddModalOpen(true)}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors flex items-center gap-2"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-          Xuất CSV
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
+          Thêm khách hàng mới
         </button>
       </div>
 
@@ -97,12 +86,13 @@ export default function CustomerList() {
               <th className="px-4 py-3 text-center font-medium">Số đơn</th>
               <th className="px-4 py-3 text-right font-medium">Tổng chi tiêu</th>
               <th className="px-4 py-3 text-center font-medium">Trạng thái</th>
+              <th className="px-4 py-3 text-center font-medium">Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {currentCustomers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-4 text-gray-400">
+                <td colSpan={7} className="text-center py-4 text-gray-400">
                   Chưa có khách hàng nào
                 </td>
               </tr>
@@ -121,6 +111,24 @@ export default function CustomerList() {
                     <span className={`px-2 py-1 rounded text-xs font-medium border ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
                       {c.status}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <div className="flex items-center justify-center gap-2">
+                      <button 
+                        onClick={() => handleEditClick(c)}
+                        className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors"
+                        title="Sửa thông tin"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteClick(c)}
+                        className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                        title="Xóa khách hàng"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -148,6 +156,100 @@ export default function CustomerList() {
           </div>
         )}
       </div>
+
+      {/* Add Modal */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
+          <div className="bg-[#1a1a1a] p-6 rounded-xl w-full max-w-md border border-gray-800 shadow-xl">
+            <h2 className="text-xl font-bold text-white mb-4">Thêm khách hàng mới</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Họ và tên</label>
+                <input type="text" className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập họ và tên" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
+                <input type="email" className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập email" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Số điện thoại</label>
+                <input type="text" className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập số điện thoại" />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
+              <button 
+                onClick={() => setIsAddModalOpen(false)}
+                className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
+              >
+                Hủy
+              </button>
+              <button 
+                onClick={() => { alert('Chức năng thêm khách hàng đang được phát triển!'); setIsAddModalOpen(false); }}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
+              >
+                Thêm mới
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal / Customer Profile */}
+      {isEditModalOpen && selectedCustomer && (
+        <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
+          <div className="bg-[#1a1a1a] p-6 rounded-xl w-full max-w-md border border-gray-800 shadow-xl">
+            <h2 className="text-xl font-bold text-white mb-4">Hồ sơ khách hàng</h2>
+            <div className="space-y-4">
+              <div className="flex justify-between border-b border-gray-800 pb-3">
+                <span className="text-gray-400">ID Hệ thống</span>
+                <span className="text-white font-medium bg-gray-800 px-2 py-0.5 rounded text-sm">{selectedCustomer.accountId}</span>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Họ và tên</label>
+                <input type="text" defaultValue={selectedCustomer.fullName || ""} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
+                <input type="email" defaultValue={selectedCustomer.email || ""} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Số điện thoại</label>
+                <input type="text" defaultValue={selectedCustomer.phone || ""} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+              </div>
+              <div className="flex justify-between border-t border-gray-800 pt-3 mt-2">
+                <span className="text-gray-400">Số đơn đã mua</span>
+                <span className="text-white font-medium">{selectedCustomer.totalOrders || 0} đơn</span>
+              </div>
+              <div className="flex justify-between border-b border-gray-800 pb-3">
+                <span className="text-gray-400">Tổng chi tiêu</span>
+                <span className="text-green-400 font-bold">{formatVND(selectedCustomer.totalSpent)}</span>
+              </div>
+              <div className="flex justify-between items-center pt-2">
+                <span className="text-gray-400">Trạng thái tài khoản</span>
+                <select className="bg-[#111] border border-gray-800 text-white rounded-lg px-3 py-1.5 outline-none text-sm focus:border-blue-500 transition-colors" defaultValue={selectedCustomer.status}>
+                  <option value="active">Hoạt động (Active)</option>
+                  <option value="pending">Chờ xử lý (Pending)</option>
+                  <option value="suspended">Tạm khóa (Suspended)</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
+              <button 
+                onClick={() => setIsEditModalOpen(false)}
+                className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
+              >
+                Đóng
+              </button>
+              <button 
+                onClick={() => { alert('Chức năng cập nhật đang được phát triển!'); setIsEditModalOpen(false); }}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
+              >
+                Lưu thay đổi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -12,7 +12,7 @@ export default function HomePage() {
   return (
     <div>
 
-      <div className="relative h-screen w-full">
+      <div className="relative min-h-[100svh] w-full overflow-hidden">
         <HeroSection />
       </div>
 

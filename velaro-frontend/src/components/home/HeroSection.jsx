@@ -3,17 +3,17 @@ import heroImage from "../../assets/images/HeroSection.png";
 
 export default function HeroSection() {
     return (
-        <section className="relative h-screen flex items-center text-white overflow-hidden">
-            {/* Background Image */}
-            <div className="absolute inset-0 z-0 overflow-hidden">
-                <img
-                    src={heroImage}
-                    alt="VELARO Premium Hero"
-                    className="w-full h-full object-cover object-center scale-105"
-                />
-                {/* Overlay - Giảm độ tối xuống 40% để ảnh sáng và rõ hơn */}
-                <div className="absolute inset-0 bg-black/10" />
-            </div>
+        <section
+            className="relative w-full min-h-[100svh] flex items-center text-white overflow-hidden"
+            style={{
+                backgroundImage: `url(${heroImage})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundRepeat: 'no-repeat',
+            }}
+        >
+            {/* Overlay - Giảm độ tối xuống 40% để ảnh sáng và rõ hơn */}
+            <div className="absolute inset-0 bg-black/10" />
 
             {/* Content Container */}
             <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-16 w-full animate-in fade-in slide-in-from-bottom-10 duration-1000 ease-out">

@@ -3,7 +3,6 @@ package com.velaro.velaro_backend.service.impl;
 import com.velaro.velaro_backend.dto.request.VoucherRequest;
 import com.velaro.velaro_backend.dto.response.VoucherResponse;
 import com.velaro.velaro_backend.entity.Account;
-import com.velaro.velaro_backend.entity.UserVoucher;
 import com.velaro.velaro_backend.entity.Voucher;
 import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.repository.UserVoucherRepository;

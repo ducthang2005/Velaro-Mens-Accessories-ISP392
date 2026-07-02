@@ -52,7 +52,6 @@ public class NotificationController {
         notificationService.markAllAsRead(getCurrentAccountId(authentication));
     }
 
-    // TODO: chỉnh lại nếu JWT subject của bạn không phải email (vd username)
     private int getCurrentAccountId(Authentication authentication) {
         String email = authentication.getName();
         Account account = accountRepository.findByEmail(email)

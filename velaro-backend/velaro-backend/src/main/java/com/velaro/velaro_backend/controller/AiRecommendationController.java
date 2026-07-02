@@ -10,10 +10,6 @@ import com.velaro.velaro_backend.service.NotificationService;
 import com.velaro.velaro_backend.util.JwtUtil;
 
 import lombok.RequiredArgsConstructor;
-import com.velaro.velaro_backend.service.NotificationService;
-import com.velaro.velaro_backend.repository.AccountRepository;
-import com.velaro.velaro_backend.util.JwtUtil;
-import com.velaro.velaro_backend.entity.Account;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;

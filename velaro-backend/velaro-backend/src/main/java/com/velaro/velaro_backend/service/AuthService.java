@@ -160,6 +160,7 @@ public class AuthService {
     public LoginResponse googleLogin(com.velaro.velaro_backend.dto.request.GoogleLoginRequest request) {
         String url = "https://www.googleapis.com/oauth2/v3/userinfo?access_token=" + request.getCredential();
         try {
+            @SuppressWarnings("unchecked")
             Map<String, Object> tokenInfo = restTemplate.getForObject(url, Map.class);
             if (tokenInfo == null || !tokenInfo.containsKey("email")) {
                 throw new RuntimeException("Google token không hợp lệ");

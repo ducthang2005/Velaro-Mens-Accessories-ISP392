@@ -28,7 +28,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        if (path.startsWith("/api/auth/")) {
+        if (path != null && path.startsWith("/api/auth/")) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -40,10 +40,12 @@ public class JwtFilter extends OncePerRequestFilter {
                 String email = jwtUtil.extractEmail(token);
                 String role = jwtUtil.extractRole(token);
 
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        email, null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                if (email != null && role != null) {
+                    UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                            email, null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             }
         }
 

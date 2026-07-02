@@ -152,21 +152,21 @@ export default function ShipmentPage() {
 
 
             {/* Danh sách đơn hàng */}
-            <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden text-black">
-                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-gray-700">Tất cả đơn hàng</h2>
-                    <button onClick={fetchOrders} className="text-xs text-gray-500 hover:text-black">↻ Làm mới</button>
+            <div className="overflow-x-auto rounded-xl border border-gray-800 text-gray-300">
+                <div className="px-5 py-4 border-b border-gray-800 flex items-center justify-between bg-[#111]">
+                    <h2 className="text-sm font-semibold text-white">Tất cả đơn hàng</h2>
+                    <button onClick={fetchOrders} className="text-xs text-gray-400 hover:text-white transition-colors">↻ Làm mới</button>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-gray-50 border-b border-gray-200">
+                        <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
                             <tr>
-                                <th className="text-left px-4 py-3 font-semibold text-gray-600">ID</th>
-                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã đơn</th>
-                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Mã GHN</th>
-                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Trạng thái</th>
-                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Tổng tiền</th>
-                                <th className="text-left px-4 py-3 font-semibold text-gray-600">Thao tác</th>
+                                <th className="text-left px-4 py-3 font-medium">ID</th>
+                                <th className="text-left px-4 py-3 font-medium">Mã đơn</th>
+                                <th className="text-left px-4 py-3 font-medium">Mã GHN</th>
+                                <th className="text-left px-4 py-3 font-medium">Trạng thái</th>
+                                <th className="text-left px-4 py-3 font-medium">Tổng tiền</th>
+                                <th className="text-left px-4 py-3 font-medium">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -178,11 +178,11 @@ export default function ShipmentPage() {
                                 currentOrders.map((order) => {
                                     const s = statusLabel(order.orderStatus);
                                     return (
-                                        <tr key={order.orderId} className="border-b border-gray-100 hover:bg-gray-50">
-                                            <td className="px-4 py-3 text-gray-500">#{order.orderId}</td>
-                                            <td className="px-4 py-3 font-medium">{order.orderCode}</td>
-                                            <td className="px-4 py-3 font-mono text-xs text-blue-600 font-bold">
-                                                {order.trackingCode || <span className="text-gray-300 font-normal">—</span>}
+                                        <tr key={order.orderId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
+                                            <td className="px-4 py-3 text-gray-400">#{order.orderId}</td>
+                                            <td className="px-4 py-3 font-medium text-white">{order.orderCode}</td>
+                                            <td className="px-4 py-3 font-mono text-xs text-blue-400 font-bold">
+                                                {order.trackingCode || <span className="text-gray-500 font-normal">—</span>}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${s.cls}`}>
@@ -285,19 +285,19 @@ export default function ShipmentPage() {
                         </tbody>
                     </table>
                     {totalPages > 1 && (
-                        <div className="flex justify-end p-4 border-t border-gray-100 bg-white">
+                        <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
                             <div className="flex gap-2">
                                 <button 
                                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                     disabled={currentPage === 1}
-                                    className="px-3 py-1.5 text-sm bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                     Trang trước
                                 </button>
                                 <button 
                                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                                     disabled={currentPage === totalPages}
-                                    className="px-3 py-1.5 text-sm bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                     Trang sau
                                 </button>

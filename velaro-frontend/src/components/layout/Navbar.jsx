@@ -15,7 +15,7 @@ export default function Navbar() {
 
                 {/* Logo sang trọng hơn với tracking lớn */}
                 <a 
-                    href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : ROUTES.MANAGER_DASHBOARD) : ROUTES.HOME} 
+                    href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : user.role?.toLowerCase() === ROLES.MANAGER ? ROUTES.MANAGER_DASHBOARD : ROUTES.STAFF_DASHBOARD) : ROUTES.HOME} 
                     className="cursor-pointer"
                 >
                     <h1 className="text-2xl tracking-[0.5em] font-serif uppercase cursor-pointer text-white">
@@ -38,7 +38,7 @@ export default function Navbar() {
                     {user ? (
                         <>
                             {(user.role?.toLowerCase() === ROLES.ADMIN || user.role?.toLowerCase() === ROLES.MANAGER || user.role?.toLowerCase() === ROLES.STAFF) && (
-                                <a href={user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : ROUTES.MANAGER_DASHBOARD} className={navLinkClass}>
+                                <a href={user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : user.role?.toLowerCase() === ROLES.MANAGER ? ROUTES.MANAGER_DASHBOARD : ROUTES.STAFF_DASHBOARD} className={navLinkClass}>
                                     Dashboard
                                 </a>
                             )}

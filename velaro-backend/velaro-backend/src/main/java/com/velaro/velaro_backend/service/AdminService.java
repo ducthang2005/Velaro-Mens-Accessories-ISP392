@@ -53,4 +53,29 @@ public class AdminService {
         securityLogService.logAction("SYSTEM", "TOGGLE_STATUS", "Thay đổi trạng thái tài khoản " + account.getEmail() + " thành " + account.getStatus());
         return savedAccount;
     }
+
+    public void deleteInternalAccount(Integer id) {
+        Account account = accountRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+        accountRepository.delete(account);
+        securityLogService.logAction("SYSTEM", "DELETE_ACCOUNT", "Đã xóa tài khoản nội bộ: " + account.getEmail());
+    }
+
+    public Account updateInternalAccount(Integer id, CreateInternalAccountRequest request) {
+        Account account = accountRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+        
+        account.setFullName(request.getFullName());
+        account.setEmail(request.getEmail());
+        if (request.getPassword() != null && !request.getPassword().isEmpty()) {
+            account.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        }
+        if (request.getRole() != null) {
+            account.setRole(request.getRole().toLowerCase());
+        }
+        
+        Account savedAccount = accountRepository.save(account);
+        securityLogService.logAction("SYSTEM", "UPDATE_ACCOUNT", "Đã cập nhật tài khoản nội bộ: " + request.getEmail());
+        return savedAccount;
+    }
 }

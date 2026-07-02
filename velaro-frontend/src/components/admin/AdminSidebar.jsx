@@ -5,9 +5,7 @@ export default function AdminSidebar() {
   const location = useLocation();
 
   const menuItems = [
-    { name: 'Tổng quan', path: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Nhân sự', path: '/admin/accounts', icon: Users },
-    { name: 'Tích hợp', path: '/admin/integrations', icon: LinkIcon },
     { name: 'Nhật ký bảo mật', path: '/admin/security-logs', icon: ShieldCheck },
   ];
 

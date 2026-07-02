@@ -43,7 +43,7 @@ export default function CreateAccountModal({ isOpen, onClose, onSubmit }) {
               value={formData.name} 
               onChange={handleChange} 
               required 
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
+              className="w-full text-black border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
               placeholder="Nguyễn Văn A"
             />
           </div>
@@ -55,7 +55,7 @@ export default function CreateAccountModal({ isOpen, onClose, onSubmit }) {
               value={formData.email} 
               onChange={handleChange} 
               required 
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
+              className="w-full text-black border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
               placeholder="staff@velaro.com"
             />
           </div>
@@ -67,7 +67,7 @@ export default function CreateAccountModal({ isOpen, onClose, onSubmit }) {
               value={formData.password} 
               onChange={handleChange} 
               required 
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
+              className="w-full text-black border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
               placeholder="••••••••"
             />
           </div>
@@ -77,7 +77,7 @@ export default function CreateAccountModal({ isOpen, onClose, onSubmit }) {
               name="role" 
               value={formData.role} 
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
+              className="w-full text-black border border-gray-300 rounded-md px-3 py-2 focus:ring-[#d4af37] focus:border-[#d4af37] outline-none"
             >
               <option value="staff">Staff (Nhân viên)</option>
               <option value="manager">Manager (Quản lý)</option>

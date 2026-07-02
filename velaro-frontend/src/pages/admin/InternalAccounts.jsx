@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import InternalAccountsTable from '../../components/admin/InternalAccountsTable';
 import CreateAccountModal from '../../components/admin/CreateAccountModal';
+import EditAccountModal from '../../components/admin/EditAccountModal';
 import adminService from '../../services/adminService';
 import { Plus } from 'lucide-react';
 
 export default function InternalAccounts() {
   const [accounts, setAccounts] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [accountToEdit, setAccountToEdit] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch từ Backend
@@ -53,7 +56,7 @@ export default function InternalAccounts() {
     }
   };
 
-  // Hàm xử lý Submit Form
+  // Hàm xử lý Submit Form Create
   const handleCreateAccount = async (formData) => {
     try {
       const dataToSend = {
@@ -74,6 +77,41 @@ export default function InternalAccounts() {
     }
   };
 
+  const handleEdit = (account) => {
+    setAccountToEdit(account);
+    setIsEditModalOpen(true);
+  };
+
+  const handleEditSubmit = async (accountId, formData) => {
+    try {
+      const dataToSend = {
+        fullName: formData.name,
+        email: formData.email,
+        role: formData.role,
+        ...(formData.password && { password: formData.password }) // only send password if provided
+      };
+      await adminService.updateInternalAccount(accountId, dataToSend);
+      alert('Cập nhật tài khoản thành công!');
+      setIsEditModalOpen(false);
+      setAccountToEdit(null);
+      fetchAccounts();
+    } catch (error) {
+      console.error(error);
+      alert('Cập nhật tài khoản thất bại!');
+    }
+  };
+
+  const handleDelete = async (accountId) => {
+    try {
+      await adminService.deleteInternalAccount(accountId);
+      alert('Xóa tài khoản thành công!');
+      fetchAccounts();
+    } catch (error) {
+      console.error(error);
+      alert('Xóa tài khoản thất bại!');
+    }
+  };
+
   if (isLoading) {
     return <div className="text-center py-10">Đang tải dữ liệu...</div>;
   }
@@ -91,20 +129,41 @@ export default function InternalAccounts() {
         </button>
       </div>
 
-      <p className="text-gray-500 mb-6">
-        Danh sách các tài khoản quản trị viên và nhân viên đang hoạt động trong hệ thống.
-      </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6">
+        <p className="text-gray-500">
+          Danh sách các tài khoản quản trị viên và nhân viên đang hoạt động trong hệ thống.
+        </p>
+        <div className="bg-[#1a1a1a] px-4 py-2 rounded-lg border border-gray-800 mt-4 md:mt-0 flex items-center shadow-inner">
+          <span className="font-medium text-gray-300 mr-2">Tổng nhân sự:</span> 
+          <span className="font-bold text-white text-lg">{accounts.length}</span>
+          <span className="text-xs text-gray-500 ml-3 border-l border-gray-700 pl-3">
+            Manager: {accounts.filter(a => a.role === 'manager').length} | Staff: {accounts.filter(a => a.role === 'staff').length}
+          </span>
+        </div>
+      </div>
 
       {/* Truyền State và Hàm xử lý xuống UI Component */}
       <InternalAccountsTable 
         accounts={accounts} 
         onToggleStatus={handleToggleStatus} 
+        onEdit={handleEdit}
+        onDelete={handleDelete}
       />
 
       <CreateAccountModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleCreateAccount}
+      />
+
+      <EditAccountModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setAccountToEdit(null);
+        }}
+        onSubmit={handleEditSubmit}
+        account={accountToEdit}
       />
     </div>
   );

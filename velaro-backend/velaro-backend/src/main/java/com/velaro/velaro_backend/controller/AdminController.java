@@ -45,4 +45,25 @@ public class AdminController {
         AccountResponse response = modelMapper.map(account, AccountResponse.class);
         return ResponseEntity.ok(response);
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateInternalAccount(@PathVariable Integer id, @RequestBody CreateInternalAccountRequest request) {
+        try {
+            Account account = adminService.updateInternalAccount(id, request);
+            AccountResponse response = modelMapper.map(account, AccountResponse.class);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteInternalAccount(@PathVariable Integer id) {
+        try {
+            adminService.deleteInternalAccount(id);
+            return ResponseEntity.ok().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }

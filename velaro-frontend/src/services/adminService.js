@@ -22,6 +22,21 @@ const adminService = {
     return data;
   },
 
+  updateInternalAccount: async (accountId, accountData) => {
+    const { data } = await api.put(
+      `${API_ENDPOINTS.ADMIN_ACCOUNTS}/${accountId}`,
+      accountData
+    );
+    return data;
+  },
+
+  deleteInternalAccount: async (accountId) => {
+    const { data } = await api.delete(
+      `${API_ENDPOINTS.ADMIN_ACCOUNTS}/${accountId}`
+    );
+    return data;
+  },
+
   getSecurityLogs: async () => {
     const { data } = await api.get(API_ENDPOINTS.ADMIN_SECURITY_LOGS);
     return data;

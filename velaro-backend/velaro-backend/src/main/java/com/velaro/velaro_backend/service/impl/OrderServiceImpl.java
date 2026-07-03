@@ -201,99 +201,96 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
         List<Order> orders = orderRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId());
+        if (orders.isEmpty()) return List.of();
+
+        List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
+
+        java.util.Map<Integer, List<OrderItem>> itemsMap = orderItemRepository.findByOrderOrderIdIn(orderIds)
+                .stream().collect(Collectors.groupingBy(i -> i.getOrder().getOrderId()));
+
+        java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdIn(orderIds)
+                .stream().collect(Collectors.groupingBy(p -> p.getOrder().getOrderId()));
 
         return orders.stream().map(order -> {
-            OrderResponse res = new OrderResponse();
-            res.setOrderId(order.getOrderId());
-            res.setOrderCode(order.getOrderCode());
-            res.setOrderStatus(order.getOrderStatus());
-            res.setTrackingCode(order.getTrackingCode());
-            res.setCreatedAt(order.getCreatedAt());
-            res.setShippingFee(order.getShippingFee());
-
-            List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
-            BigDecimal subtotal = items.stream()
-                    .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            BigDecimal discount = BigDecimal.ZERO;
-            if (order.getVoucher() != null) {
-                discount = calculateDiscountAmount(order.getVoucher(), subtotal);
+            int oid = order.getOrderId();
+            List<OrderItem> items = itemsMap.getOrDefault(oid, List.of());
+            List<Payment> payments = paymentsMap.getOrDefault(oid, List.of());
+            
+            String paymentMethodName = null;
+            if (!payments.isEmpty()) {
+                paymentMethodName = payments.get(0).getPaymentMethod().getMethodName();
             }
 
-            BigDecimal totalAmount = subtotal.subtract(discount)
-                    .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
-
-            res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
-
-            res.setItems(items.stream().map(item -> {
-                OrderItemDto itemDto = new OrderItemDto();
-                itemDto.setOrderItemId(item.getOrderItemId());
-                itemDto.setProductId(item.getVariant().getProduct().getProductId());
-                itemDto.setProductName(item.getVariant().getProduct().getProductName());
-                itemDto.setColor(item.getVariant().getColor());
-                itemDto.setSize(item.getVariant().getSize());
-                itemDto.setQuantity(item.getQuantity());
-                itemDto.setUnitPrice(item.getVariant().getPrice());
-                itemDto.setSubtotal(item.getVariant().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
-                return itemDto;
-            }).collect(Collectors.toList()));
-
-            paymentRepository.findByOrderOrderId(order.getOrderId()).stream().findFirst().ifPresent(payment -> {
-                res.setPaymentMethod(payment.getPaymentMethod().getMethodName());
-            });
-
-            return res;
+            return buildOrderResponse(order, items, paymentMethodName);
         }).collect(Collectors.toList());
     }
 
     @Override
     public List<OrderResponse> getAllOrders() {
         List<Order> orders = orderRepository.findAllByOrderByCreatedAtDesc();
+        if (orders.isEmpty()) return List.of();
+
+        List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
+
+        java.util.Map<Integer, List<OrderItem>> itemsMap = orderItemRepository.findByOrderOrderIdIn(orderIds)
+                .stream().collect(Collectors.groupingBy(i -> i.getOrder().getOrderId()));
+
+        java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdIn(orderIds)
+                .stream().collect(Collectors.groupingBy(p -> p.getOrder().getOrderId()));
 
         return orders.stream().map(order -> {
-            OrderResponse res = new OrderResponse();
-            res.setOrderId(order.getOrderId());
-            res.setOrderCode(order.getOrderCode());
-            res.setOrderStatus(order.getOrderStatus());
-            res.setTrackingCode(order.getTrackingCode());
-            res.setCreatedAt(order.getCreatedAt());
-            res.setShippingFee(order.getShippingFee());
-
-            List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
-            BigDecimal subtotal = items.stream()
-                    .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            BigDecimal discount = BigDecimal.ZERO;
-            if (order.getVoucher() != null) {
-                discount = calculateDiscountAmount(order.getVoucher(), subtotal);
+            int oid = order.getOrderId();
+            List<OrderItem> items = itemsMap.getOrDefault(oid, List.of());
+            List<Payment> payments = paymentsMap.getOrDefault(oid, List.of());
+            
+            String paymentMethodName = null;
+            if (!payments.isEmpty()) {
+                paymentMethodName = payments.get(0).getPaymentMethod().getMethodName();
             }
 
-            BigDecimal totalAmount = subtotal.subtract(discount)
-                    .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
-
-            res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
-
-            res.setItems(items.stream().map(item -> {
-                OrderItemDto itemDto = new OrderItemDto();
-                itemDto.setOrderItemId(item.getOrderItemId());
-                itemDto.setProductId(item.getVariant().getProduct().getProductId());
-                itemDto.setProductName(item.getVariant().getProduct().getProductName());
-                itemDto.setColor(item.getVariant().getColor());
-                itemDto.setSize(item.getVariant().getSize());
-                itemDto.setQuantity(item.getQuantity());
-                itemDto.setUnitPrice(item.getVariant().getPrice());
-                itemDto.setSubtotal(item.getVariant().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
-                return itemDto;
-            }).collect(Collectors.toList()));
-
-            paymentRepository.findByOrderOrderId(order.getOrderId()).stream().findFirst().ifPresent(payment -> {
-                res.setPaymentMethod(payment.getPaymentMethod().getMethodName());
-            });
-
-            return res;
+            return buildOrderResponse(order, items, paymentMethodName);
         }).collect(Collectors.toList());
+    }
+
+    private OrderResponse buildOrderResponse(Order order, List<OrderItem> items, String paymentMethodName) {
+        OrderResponse res = new OrderResponse();
+        res.setOrderId(order.getOrderId());
+        res.setOrderCode(order.getOrderCode());
+        res.setOrderStatus(order.getOrderStatus());
+        res.setTrackingCode(order.getTrackingCode());
+        res.setCreatedAt(order.getCreatedAt());
+        res.setShippingFee(order.getShippingFee());
+
+        BigDecimal subtotal = items.stream()
+                .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal discount = BigDecimal.ZERO;
+        if (order.getVoucher() != null) {
+            discount = calculateDiscountAmount(order.getVoucher(), subtotal);
+        }
+
+        BigDecimal totalAmount = subtotal.subtract(discount)
+                .add(order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO);
+
+        res.setTotalAmount(totalAmount.max(BigDecimal.ZERO));
+
+        res.setItems(items.stream().map(item -> {
+            OrderItemDto itemDto = new OrderItemDto();
+            itemDto.setOrderItemId(item.getOrderItemId());
+            itemDto.setProductId(item.getVariant().getProduct().getProductId());
+            itemDto.setProductName(item.getVariant().getProduct().getProductName());
+            itemDto.setColor(item.getVariant().getColor());
+            itemDto.setSize(item.getVariant().getSize());
+            itemDto.setQuantity(item.getQuantity());
+            itemDto.setUnitPrice(item.getVariant().getPrice());
+            itemDto.setSubtotal(item.getVariant().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+            return itemDto;
+        }).collect(Collectors.toList()));
+
+        res.setPaymentMethod(paymentMethodName);
+
+        return res;
     }
 
     @Override

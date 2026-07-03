@@ -27,4 +27,13 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             """)
     Double getAverageRatingByProductId(
             @Param("productId") Integer productId);
+
+    @Query("""
+                SELECT r.product.productId, AVG(r.rating), COUNT(r)
+                FROM Review r
+                WHERE r.product.productId IN :productIds
+                GROUP BY r.product.productId
+            """)
+    List<Object[]> getReviewStatsByProductIds(
+            @Param("productIds") List<Integer> productIds);
 }

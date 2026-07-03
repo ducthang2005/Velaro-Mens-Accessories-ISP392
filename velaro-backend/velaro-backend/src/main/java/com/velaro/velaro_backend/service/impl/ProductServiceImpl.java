@@ -26,8 +26,35 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<ProductResponse> getAllProducts() {
-        return productRepository.findAll()
-                .stream().map(this::toProductResponse).collect(Collectors.toList());
+        List<Product> products = productRepository.findAll();
+        if (products.isEmpty()) return List.of();
+
+        List<Integer> productIds = products.stream().map(Product::getProductId).toList();
+        
+        // Bulk fetch
+        java.util.Map<Integer, List<ProductImage>> imagesMap = productImageRepository.findByProductProductIdIn(productIds)
+            .stream().collect(Collectors.groupingBy(img -> img.getProduct().getProductId()));
+        
+        java.util.Map<Integer, List<ProductVariant>> variantsMap = variantRepository.findByProductProductIdIn(productIds)
+            .stream().collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
+
+        java.util.Map<Integer, Object[]> reviewsMap = reviewRepository.getReviewStatsByProductIds(productIds)
+            .stream().collect(Collectors.toMap(
+                row -> (Integer) row[0], 
+                row -> row
+            ));
+
+        return products.stream().map(p -> {
+            int pid = p.getProductId();
+            List<ProductImage> images = imagesMap.getOrDefault(pid, List.of());
+            List<ProductVariant> variants = variantsMap.getOrDefault(pid, List.of());
+            Object[] reviewStats = reviewsMap.get(pid);
+            
+            Double avgRating = reviewStats != null && reviewStats[1] != null ? ((Number) reviewStats[1]).doubleValue() : 0.0;
+            Long reviewCount = reviewStats != null && reviewStats[2] != null ? ((Number) reviewStats[2]).longValue() : 0L;
+
+            return buildProductResponse(p, images, variants, avgRating, reviewCount);
+        }).collect(Collectors.toList());
     }
 
     @Override
@@ -145,6 +172,14 @@ public class ProductServiceImpl implements ProductService {
     // ===== MAPPERS =====
 
     private ProductResponse toProductResponse(Product p) {
+        List<ProductImage> images = productImageRepository.findByProductProductId(p.getProductId());
+        var variants = variantRepository.findByProductProductId(p.getProductId());
+        Double avgRating = reviewRepository.getAverageRatingByProductId(p.getProductId());
+        Long reviewCount = reviewRepository.countByProductProductId(p.getProductId());
+        return buildProductResponse(p, images, variants, avgRating != null ? avgRating : 0.0, reviewCount);
+    }
+
+    private ProductResponse buildProductResponse(Product p, List<ProductImage> images, List<ProductVariant> variants, Double avgRating, Long reviewCount) {
         ProductResponse res = new ProductResponse();
         res.setProductId(p.getProductId());
         res.setCategoryName(p.getCategory().getCategoryName());
@@ -154,8 +189,6 @@ public class ProductServiceImpl implements ProductService {
         res.setStatus(p.getStatus());
         res.setCreatedAt(p.getCreatedAt());
         res.setUpdatedAt(p.getUpdatedAt());
-
-        List<ProductImage> images = productImageRepository.findByProductProductId(p.getProductId());
 
         res.setImageUrl(
                 images.stream()
@@ -169,17 +202,13 @@ public class ProductServiceImpl implements ProductService {
                         .map(ProductImage::getImageUrl)
                         .collect(Collectors.toList()));
 
-        var variants = variantRepository.findByProductProductId(p.getProductId());
         res.setMinPrice(
                 variants.stream()
                         .map(ProductVariant::getPrice)
                         .min(java.math.BigDecimal::compareTo)
                         .orElse(java.math.BigDecimal.ZERO));
 
-        // Lấy rating và review count
-        Double avgRating = reviewRepository.getAverageRatingByProductId(p.getProductId());
-        Long reviewCount = reviewRepository.countByProductProductId(p.getProductId());
-        res.setAverageRating(avgRating != null ? avgRating : 0.0);
+        res.setAverageRating(avgRating);
         res.setReviewCount(reviewCount);
 
         return res;

@@ -12,6 +12,8 @@ import java.util.Optional;
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, Integer> {
         List<ProductVariant> findByProductProductId(int productId);
 
+        List<ProductVariant> findByProductProductIdIn(List<Integer> productIds);
+
         Optional<ProductVariant> findBySku(String sku);
 
         boolean existsBySku(String sku);

@@ -7,6 +7,8 @@ import java.util.List;
 public interface OrderItemRepository extends JpaRepository<OrderItem, Integer> {
     java.util.List<OrderItem> findByOrderOrderId(Integer orderId);
 
+    java.util.List<OrderItem> findByOrderOrderIdIn(List<Integer> orderIds);
+
     boolean existsByOrderAccountAccountIdAndVariantProductProductIdAndOrderOrderStatusIn(
             Integer accountId,
             Integer productId,

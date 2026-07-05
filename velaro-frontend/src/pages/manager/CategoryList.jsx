@@ -79,12 +79,13 @@ export default function CategoryList() {
 
   const totalPages = Math.ceil(categories.length / itemsPerPage);
   const currentCategories = categories.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const rowHeightClass = "h-[44px] min-h-[44px]";
 
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-white">Quản lý danh mục</h1>
-        <div className="text-sm text-gray-400 mt-1">
+        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
           Tổng số: <span className="text-white font-medium">{categories.length}</span> danh mục
         </div>
         <button
@@ -95,14 +96,14 @@ export default function CategoryList() {
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[357px]">
-        <table className="w-full text-sm text-gray-300">
+      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
+        <table className="w-full table-fixed text-sm text-gray-300">
           <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">ID</th>
-              <th className="px-4 py-3 text-left font-medium">Tên danh mục</th>
-              <th className="px-4 py-3 text-left font-medium">Mô tả</th>
-              <th className="px-4 py-3 text-center font-medium">Thao tác</th>
+              <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
+              <th className="w-[22%] px-4 py-3 text-left font-medium">Tên danh mục</th>
+              <th className="w-[54%] px-4 py-3 text-left font-medium">Mô tả</th>
+              <th className="w-[10%] px-4 py-3 text-center font-medium">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -114,11 +115,13 @@ export default function CategoryList() {
               </tr>
             ) : (
               currentCategories.map(c => (
-                <tr key={c.categoryId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
-                  <td className="px-4 py-3">{c.categoryId}</td>
-                  <td className="px-4 py-3 font-medium text-white">{c.categoryName}</td>
-                  <td className="px-4 py-3 text-gray-400">{c.description}</td>
-                  <td className="px-4 text-center">
+                <tr key={c.categoryId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
+                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{c.categoryId}</td>
+                  <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{c.categoryName}</td>
+                  <td className={`px-3 py-1 align-middle text-gray-400 leading-4 text-[10px] break-words whitespace-normal line-clamp-2 overflow-hidden ${rowHeightClass}`}>
+                    {c.description}
+                  </td>
+                  <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => openEdit(c)}
@@ -142,7 +145,7 @@ export default function CategoryList() {
           </tbody>
         </table>
       </div>
-      <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
+      <div className="flex justify-end p-4">
         <div className="flex gap-2">
           <button
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}

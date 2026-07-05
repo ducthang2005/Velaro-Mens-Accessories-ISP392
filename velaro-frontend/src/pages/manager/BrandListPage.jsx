@@ -10,7 +10,7 @@ export default function BrandListPage() {
     const [editingBrand, setEditingBrand] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const itemsPerPage = 7;
 
     useEffect(() => {
         fetchBrands();
@@ -92,11 +92,10 @@ export default function BrandListPage() {
 
     return (
         <div className="p-6">
-            {/* Tiêu đề & Nút bấm đồng bộ hoàn toàn với CategoryList */}
             <div className="flex justify-between items-center mb-6">
-                <div>
-                    <h1 className="text-2xl font-bold text-white">Quản lý Thương Hiệu</h1>
-                    <p className="text-sm text-gray-400 mt-1">Danh sách thương hiệu phụ kiện trong hệ thống</p>
+                <h1 className="text-2xl font-bold text-white">Quản lý Thương Hiệu</h1>
+                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
+                    Tổng số: <span className="text-white font-medium">{brands.length}</span> thương hiệu
                 </div>
                 <button
                     onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
@@ -107,33 +106,33 @@ export default function BrandListPage() {
             </div>
 
             {/* Khung bao ngoài bảng với viền border-gray-800 mỏng gọn */}
-            <div className="overflow-x-auto rounded-xl border border-gray-800">
+            <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
                 <BrandTable
                     brands={currentBrands}
                     onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }}
                     onDelete={handleDeleteBrand}
                 />
-                {totalPages > 1 && (
-                    <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
-                        <div className="flex gap-2">
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Trang trước
-                            </button>
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Trang sau
-                            </button>
-                        </div>
-                    </div>
-                )}
             </div>
+
+            <div className="flex justify-end p-4">
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={currentPage === 1}
+                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Trang trước
+                    </button>
+                    <button
+                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                        disabled={currentPage === totalPages}
+                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Trang sau
+                    </button>
+                </div>
+            </div>
+
 
             {/* Modal Form */}
             <BrandModal

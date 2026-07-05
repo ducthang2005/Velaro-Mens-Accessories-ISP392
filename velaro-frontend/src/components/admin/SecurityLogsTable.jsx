@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 export default function SecurityLogsTable({ logs }) {
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const itemsPerPage = 5;
 
   const totalPages = Math.ceil(logs.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -40,7 +40,7 @@ export default function SecurityLogsTable({ logs }) {
           <thead>
             <tr className="bg-[#1a1a1a] border-b border-gray-800">
               <th className="py-4 px-6 font-semibold text-sm text-gray-300 uppercase tracking-widest">Thời gian</th>
-              <th className="py-4 px-6 font-semibold text-sm text-gray-300 uppercase tracking-widest">Hành động</th>
+              <th className="py-4 px-6 font-semibold text-sm text-gray-300 uppercase tracking-widest w-48">Hành động</th>
               <th className="py-4 px-6 font-semibold text-sm text-gray-300 uppercase tracking-widest">Thực hiện bởi (Email)</th>
               <th className="py-4 px-6 font-semibold text-sm text-gray-300 uppercase tracking-widest">IP Address</th>
               <th className="py-4 px-6 font-semibold text-sm text-gray-300 uppercase tracking-widest">Chi tiết</th>

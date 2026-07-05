@@ -9,7 +9,7 @@ export default function CustomerList() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const itemsPerPage = 10;
+  const itemsPerPage = 7;
 
   useEffect(() => {
     const fetchCustomers = async () => {
@@ -52,21 +52,32 @@ export default function CustomerList() {
 
   const totalPages = Math.ceil(customers.length / itemsPerPage);
   const currentCustomers = customers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const rowHeightClass = "h-[44px] min-h-[44px]";
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Quản lý khách hàng</h1>
-          <p className="text-sm text-gray-400 mt-1">
-            Danh sách tất cả khách hàng đã đăng ký trên hệ thống
-          </p>
+        <h1 className="text-2xl font-bold text-white">Quản lý khách hàng</h1>
+        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
+          Tổng số: <span className="text-white font-medium">{customers.length}</span> khách hàng
         </div>
-        <button 
+        <button
           onClick={() => setIsAddModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors flex items-center gap-2"
+          className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg inline-flex items-center gap-2"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
+          <svg
+            className="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
           Thêm khách hàng mới
         </button>
       </div>
@@ -76,17 +87,17 @@ export default function CustomerList() {
           {error}
         </div>
       )}
-      <div className="overflow-x-auto rounded-xl border border-gray-800">
-        <table className="w-full text-sm text-gray-300">
+      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
+        <table className="w-full table-fixed text-sm text-gray-300">
           <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">ID</th>
-              <th className="px-4 py-3 text-left font-medium">Họ và tên</th>
-              <th className="px-4 py-3 text-left font-medium">Email / SĐT</th>
-              <th className="px-4 py-3 text-center font-medium">Số đơn</th>
-              <th className="px-4 py-3 text-right font-medium">Tổng chi tiêu</th>
-              <th className="px-4 py-3 text-center font-medium">Trạng thái</th>
-              <th className="px-4 py-3 text-center font-medium">Thao tác</th>
+              <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
+              <th className="w-[18%] px-4 py-3 text-left font-medium">Họ và tên</th>
+              <th className="w-[24%] px-4 py-3 text-left font-medium">Email / SĐT</th>
+              <th className="w-[10%] px-4 py-3 text-center font-medium">Số đơn</th>
+              <th className="w-[16%] px-4 py-3 text-right font-medium">Tổng chi tiêu</th>
+              <th className="w-[12%] px-4 py-3 text-center font-medium">Trạng thái</th>
+              <th className="w-[10%] px-4 py-3 text-center font-medium">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -98,30 +109,30 @@ export default function CustomerList() {
               </tr>
             ) : (
               currentCustomers.map(c => (
-                <tr key={c.accountId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
-                  <td className="px-4 py-3">{c.accountId}</td>
-                  <td className="px-4 py-3 font-medium text-white">{c.fullName || "—"}</td>
-                  <td className="px-4 py-3">
+                <tr key={c.accountId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
+                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{c.accountId}</td>
+                  <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{c.fullName || "—"}</td>
+                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
                     <div className="text-gray-300">{c.email}</div>
                     <div className="text-xs text-gray-500">{c.phone || "—"}</div>
                   </td>
-                  <td className="px-4 py-3 text-center font-medium">{c.totalOrders || 0}</td>
-                  <td className="px-4 py-3 text-right text-green-400 font-semibold">{formatVND(c.totalSpent)}</td>
-                  <td className="px-4 py-3 text-center">
-                    <span className={`px-2 py-1 rounded text-xs font-medium border ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                  <td className={`px-3 py-1 align-middle text-center font-medium leading-none ${rowHeightClass}`}>{c.totalOrders || 0}</td>
+                  <td className={`px-3 py-1 align-middle text-right text-green-400 font-semibold leading-none ${rowHeightClass}`}>{formatVND(c.totalSpent)}</td>
+                  <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
+                    <span className={`px-3 py-1 rounded-md border text-xs font-medium ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
                       {c.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex items-center justify-center gap-2">
-                      <button 
+                  <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
+                    <div className="flex min-h-[24px] items-center justify-center gap-2">
+                      <button
                         onClick={() => handleEditClick(c)}
                         className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors"
                         title="Sửa thông tin"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                       </button>
-                      <button 
+                      <button
                         onClick={() => handleDeleteClick(c)}
                         className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
                         title="Xóa khách hàng"
@@ -135,26 +146,24 @@ export default function CustomerList() {
             )}
           </tbody>
         </table>
-        {totalPages > 1 && (
-          <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
-            <div className="flex gap-2">
-              <button 
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Trang trước
-              </button>
-              <button 
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Trang sau
-              </button>
-            </div>
-          </div>
-        )}
+      </div>
+      <div className="flex justify-end p-4">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Trang trước
+          </button>
+          <button
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Trang sau
+          </button>
+        </div>
       </div>
 
       {/* Add Modal */}
@@ -177,13 +186,13 @@ export default function CustomerList() {
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
-              <button 
+              <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
               >
                 Hủy
               </button>
-              <button 
+              <button
                 onClick={() => { alert('Chức năng thêm khách hàng đang được phát triển!'); setIsAddModalOpen(false); }}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
               >
@@ -234,13 +243,13 @@ export default function CustomerList() {
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
-              <button 
+              <button
                 onClick={() => setIsEditModalOpen(false)}
                 className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
               >
                 Đóng
               </button>
-              <button 
+              <button
                 onClick={() => { alert('Chức năng cập nhật đang được phát triển!'); setIsEditModalOpen(false); }}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
               >

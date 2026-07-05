@@ -183,9 +183,9 @@ export default function Dashboard() {
                 <p className="text-gray-400 mt-2 text-sm tracking-wide">Hệ thống quản lý nội bộ cửa hàng.</p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                <div className="lg:col-span-1">
-                    <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl h-full sticky top-6">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                <div className="lg:col-span-1 self-start">
+                    <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl h-full min-h-[548px] sticky top-6">
                         <h3 className="text-gray-100 font-semibold mb-6 flex items-center uppercase tracking-widest text-xs">
                             <LayoutDashboard size={16} className="mr-3 text-gray-400" />
                             Menu Quản lý
@@ -198,12 +198,12 @@ export default function Dashboard() {
                                     <button
                                         key={link.id}
                                         onClick={() => setActiveTab(link.id)}
-                                        className={`group flex items-center p-3 rounded-xl transition-all duration-300 w-full text-left ${isActive
+                                        className={`group flex items-center py-2 px-3 rounded-xl transition-all duration-300 w-full text-left ${isActive
                                             ? "bg-white text-black shadow-lg"
                                             : "bg-transparent text-gray-400 hover:bg-[#1a1a1a] hover:text-white"
                                             }`}
                                     >
-                                        <div className={`p-2 rounded-lg transition-colors ${isActive ? "text-black" : "text-gray-500 group-hover:text-white"}`}>
+                                        <div className={`p-1.5 rounded-lg transition-colors ${isActive ? "text-black" : "text-gray-500 group-hover:text-white"}`}>
                                             <Icon size={18} />
                                         </div>
                                         <span className={`font-medium ml-2 ${isActive ? "text-black" : "text-gray-400 group-hover:text-white"}`}>
@@ -216,7 +216,7 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                <div className="lg:col-span-3 space-y-6">
+                <div className="lg:col-span-3 space-y-6 min-h-[560px]">
                     {activeTab === 'dashboard' && (
                         <>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -340,42 +340,42 @@ export default function Dashboard() {
                     )}
 
                     <div className={activeTab === 'products' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <ProductList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'categories' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <CategoryList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'brands' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <BrandListPage />
                         </div>
                     </div>
 
                     <div className={activeTab === 'customers' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <CustomerList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'orders' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <OrderList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'shipments' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <ShipmentPage />
                         </div>
                     </div>
                     <div className={activeTab === 'vouchers' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <VoucherManagePage />
                         </div>
                     </div>

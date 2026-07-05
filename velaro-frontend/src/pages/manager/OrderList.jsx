@@ -12,7 +12,7 @@ export default function OrderList() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const itemsPerPage = 7;
 
     useEffect(() => {
         let isMounted = true;
@@ -86,9 +86,9 @@ export default function OrderList() {
 
     const handleExportCSV = () => {
         if (orders.length === 0) return;
-        
+
         const headers = ['Mã Đơn', 'Ngày Đặt', 'Trạng Thái', 'Tổng Tiền'];
-        
+
         const csvRows = orders.map(o => {
             let dateStr = "Không xác định";
             if (o.createdAt) {
@@ -103,7 +103,7 @@ export default function OrderList() {
                     day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
                 }).format(dateObj);
             }
-            
+
             return [
                 `"${o.orderCode || ''}"`,
                 `"${dateStr}"`,
@@ -111,7 +111,7 @@ export default function OrderList() {
                 o.totalAmount || 0
             ].join(',');
         });
-        
+
         const csvString = [headers.join(','), ...csvRows].join('\n');
         const blob = new Blob(['\uFEFF' + csvString], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -132,48 +132,67 @@ export default function OrderList() {
 
     const totalPages = Math.ceil(orders.length / itemsPerPage);
     const currentOrders = orders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const rowHeightClass = "h-[44px] min-h-[44px]";
 
     return (
         <div className="p-6">
+            {/* Phần Header */}
             <div className="flex justify-between items-center mb-6">
-                <div>
-                    <h2 className="text-xl font-bold text-white tracking-wide uppercase">
-                        Quản lý Đơn hàng
-                    </h2>
-                    <div className="text-sm text-gray-400 mt-1">
-                        Tổng số: <span className="text-white font-medium">{orders.length}</span> đơn hàng
-                    </div>
+                <h1 className="text-2xl font-bold text-white">
+                    Quản lý Đơn hàng
+                </h1>
+                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
+                    Tổng số: <span className="text-white font-medium">{orders.length}</span> đơn hàng
                 </div>
-                <button 
+                <button
                     onClick={handleExportCSV}
-                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors flex items-center gap-2"
+                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg flex items-center gap-2"
                 >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                        />
+                    </svg>
                     Xuất CSV
                 </button>
             </div>
 
-            <div className="bg-[#050505] rounded-xl border border-gray-800 overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-[#111] border-b border-gray-800 text-gray-400 text-xs uppercase tracking-wider">
-                                <th className="p-4 font-medium">Mã Đơn</th>
-                                <th className="p-4 font-medium">Ngày Đặt</th>
-                                <th className="p-4 font-medium">Trạng Thái</th>
-                                <th className="p-4 font-medium text-right">Tổng Tiền</th>
+            {/* Khung Bảng Dữ Liệu */}
+            <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
+                <table className="w-full table-fixed text-sm text-gray-300 border-collapse">
+                    <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+                        <tr>
+                            <th className="px-4 py-3 text-left font-medium">Mã Đơn</th>
+                            <th className="px-4 py-3 text-left font-medium">Ngày Đặt</th>
+                            <th className="px-4 py-3 text-left font-medium">Trạng Thái</th>
+                            <th className="px-4 py-3 text-right font-medium">Tổng Tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-800/50">
+                        {currentOrders.length === 0 ? (
+                            <tr>
+                                <td colSpan={4} className="text-center py-4 text-gray-400">
+                                    Chưa có đơn hàng nào trong hệ thống.
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-800">
-                            {currentOrders.map((order) => (
+                        ) : (
+                            currentOrders.map((order) => (
                                 <tr
                                     key={order.orderId}
-                                    className="hover:bg-[#111] transition-colors"
+                                    className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}
                                 >
-                                    <td className="p-4">
-                                        <div className="font-medium text-white">{order.orderCode}</div>
+                                    <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>
+                                        {order.orderCode}
                                     </td>
-                                    <td className="p-4 text-gray-400 text-sm">
+                                    <td className={`px-3 py-1 align-middle text-gray-400 leading-none ${rowHeightClass}`}>
                                         {(() => {
                                             if (!order.createdAt) return "Không xác định";
                                             let dateObj;
@@ -192,47 +211,38 @@ export default function OrderList() {
                                             }).format(dateObj);
                                         })()}
                                     </td>
-                                    <td className="p-4">
+                                    <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
                                         <span className={`py-1 px-3 rounded-md text-xs font-medium border ${getStatusStyle(order.orderStatus)}`}>
                                             {getStatusLabel(order.orderStatus)}
                                         </span>
                                     </td>
-                                    <td className="p-4 text-right">
-                                        <div className="font-medium text-white">
-                                            {formatVND(order.totalAmount)}
-                                        </div>
+                                    <td className={`px-3 py-1 align-middle text-right font-medium text-white leading-none ${rowHeightClass}`}>
+                                        {formatVND(order.totalAmount)}
                                     </td>
                                 </tr>
-                            ))}
-                            {currentOrders.length === 0 && (
-                                <tr>
-                                    <td colSpan="4" className="p-8 text-center text-gray-500">
-                                        Chưa có đơn hàng nào trong hệ thống.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                    {totalPages > 1 && (
-                        <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
-                            <div className="flex gap-2">
-                                <button 
-                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                    disabled={currentPage === 1}
-                                    className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    Trang trước
-                                </button>
-                                <button 
-                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                    disabled={currentPage === totalPages}
-                                    className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    Trang sau
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                            ))
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            {/* Thanh Phân Trang */}
+            <div className="flex justify-end p-4">
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={currentPage === 1}
+                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Trang trước
+                    </button>
+                    <button
+                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                        disabled={currentPage === totalPages}
+                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Trang sau
+                    </button>
                 </div>
             </div>
         </div>

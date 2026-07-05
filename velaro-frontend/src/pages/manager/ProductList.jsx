@@ -263,12 +263,13 @@ export default function ProductList() {
 
   const totalPages = Math.ceil(products.length / itemsPerPage);
   const currentProducts = products.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const rowHeightClass = "h-[44px] min-h-[44px]";
 
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-white">Quản lý sản phẩm</h1>
-        <div className="text-sm text-gray-400 mt-1">
+        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
           Tổng số: <span className="text-white font-medium">{products.length}</span> sản phẩm
         </div>
         <button
@@ -278,39 +279,39 @@ export default function ProductList() {
           + Thêm sản phẩm
         </button>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[357px]">
-        <table className="w-full text-sm text-gray-300">
+      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
+        <table className="w-full table-fixed text-sm text-gray-300">
           <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">ID</th>
-              <th className="px-4 py-3 text-left font-medium">Tên sản phẩm</th>
-              <th className="px-4 py-3 text-left font-medium">Danh mục</th>
-              <th className="px-4 py-3 text-left font-medium">Thương hiệu</th>
-              <th className="px-4 py-3 text-left font-medium">Trạng thái</th>
-              <th className="px-4 py-3 text-center font-medium">Hành động</th>
+              <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
+              <th className="w-[28%] px-4 py-3 text-left font-medium">Tên sản phẩm</th>
+              <th className="w-[18%] px-4 py-3 text-left font-medium">Danh mục</th>
+              <th className="w-[18%] px-4 py-3 text-left font-medium">Thương hiệu</th>
+              <th className="w-[14%] px-4 py-3 text-left font-medium">Trạng thái</th>
+              <th className="w-[12%] px-4 py-3 text-center font-medium">Hành động</th>
             </tr>
           </thead>
           <tbody>
             {currentProducts.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-4 text-gray-400">
+                <td colSpan={6} className="text-center py-10 text-gray-400">
                   Chưa có sản phẩm nào
                 </td>
               </tr>
             ) : (
               currentProducts.map(p => (
-                <tr key={p.productId} className="hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0">
-                  <td className="px-4 py-3">{p.productId}</td>
-                  <td className="px-4 py-3 text-white">{p.productName}</td>
-                  <td className="px-4 py-3">{p.categoryName}</td>
-                  <td className="px-4 py-3">{p.brandName}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded text-xs font-medium border ${p.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                <tr key={p.productId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
+                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.productId}</td>
+                  <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{p.productName}</td>
+                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.categoryName}</td>
+                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.brandName}</td>
+                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
+                    <span className={`px-3 py-1 rounded-md border text-xs font-medium ${p.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
                       {p.status === 'active' ? 'Còn hàng' : 'Hết hàng'}
                     </span>
                   </td>
-                  <td className="px-4 text-center">
-                    <div className="flex items-center justify-center gap-2">
+                  <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
+                    <div className="flex min-h-[24px] items-center justify-center gap-2">
                       <button onClick={() => handleEdit(p)}
                         className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors"
                         title="Sửa thông tin"
@@ -331,7 +332,7 @@ export default function ProductList() {
           </tbody>
         </table>
       </div>
-      <div className="flex justify-end p-4 border-t border-gray-800 bg-[#111]">
+      <div className="flex justify-end p-4">
         <div className="flex gap-2">
           <button
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}

@@ -6,6 +6,7 @@ import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import com.velaro.velaro_backend.dto.response.OrderItemDto;
 import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
+import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.NotificationService;
 import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.VoucherService;
@@ -36,6 +37,7 @@ public class OrderServiceImpl implements OrderService {
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
     private final ShipmentRepository shipmentRepository;
+    private final InventoryService inventoryService;
 
     @Override
     @Transactional
@@ -94,6 +96,8 @@ public class OrderServiceImpl implements OrderService {
         Order savedOrder = orderRepository.save(order);
 
         for (CartItem item : cartItems) {
+            inventoryService.checkAndReduceStock(item.getVariant().getVariantId(), item.getQuantity());
+
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(savedOrder);
             orderItem.setVariant(item.getVariant());
@@ -481,6 +485,12 @@ public class OrderServiceImpl implements OrderService {
                             uv.setStatus("available");
                             userVoucherRepository.save(uv);
                         });
+            }
+
+            // Hoàn lại kho
+            List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
+            for (OrderItem item : items) {
+                inventoryService.restoreStock(item.getVariant().getVariantId(), item.getQuantity());
             }
 
             notificationService.createNotification(

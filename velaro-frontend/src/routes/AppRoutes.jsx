@@ -45,6 +45,9 @@ import InternalAccounts from '../pages/admin/InternalAccounts'
 //CATEGORY
 import CategoryList from '../pages/manager/CategoryList'
 
+// INVENTORY
+import InventoryPage from '../pages/manager/InventoryPage'
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -160,6 +163,12 @@ export default function AppRoutes() {
       <Route
         path="/manager/shipments"
         element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ShipmentPage /></MainLayout></ProtectedRoute>}
+      />
+
+      {/* INVENTORY */}
+      <Route
+        path="/manager/inventory"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><InventoryPage /></MainLayout></ProtectedRoute>}
       />
 
       {/* ================= STAFF ================= */}

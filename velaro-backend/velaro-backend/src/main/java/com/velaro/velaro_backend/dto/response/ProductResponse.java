@@ -22,4 +22,5 @@ public class ProductResponse {
     private BigDecimal minPrice;
     private Double averageRating;
     private Long reviewCount;
+    private int totalStock;
 }

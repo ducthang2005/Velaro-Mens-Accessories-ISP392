@@ -72,6 +72,10 @@ export const API_ENDPOINTS = {
     ADMIN_RESTORE_BACKUP: (fileName) => `/admin/backups/restore/${fileName}`,
     ADMIN_DELETE_BACKUP: (fileName) => `/admin/backups/${fileName}`,
 
+    // Inventory
+    INVENTORY: "/inventory",
+    INVENTORY_ADJUST: (variantId) => `/inventory/${variantId}/adjust`,
+
     // Manager
     MANAGER_ORDERS: "/orders/manager/all",
 

@@ -6,6 +6,7 @@ import com.velaro.velaro_backend.dto.response.CartResponse;
 import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
 import com.velaro.velaro_backend.service.CartService;
+import com.velaro.velaro_backend.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,7 @@ public class CartServiceImpl implements CartService {
     private final CartItemRepository cartItemRepository;
     private final ProductVariantRepository variantRepository;
     private final ProductImageRepository productImageRepository;
+    private final InventoryService inventoryService;
 
     @Override
     public CartResponse getCart(String email) {
@@ -45,15 +47,22 @@ public class CartServiceImpl implements CartService {
         Optional<CartItem> existing = cartItemRepository
                 .findByCartCartIdAndVariantVariantId(cart.getCartId(), variant.getVariantId());
 
+        int requestedQty = existing.isPresent() ? existing.get().getQuantity() + qty : qty;
+        int availableStock = inventoryService.getInventoryByVariantId(variant.getVariantId()).getQuantity();
+
+        if (requestedQty > availableStock) {
+            throw new RuntimeException("Sản phẩm không đủ số lượng tồn kho. (Còn " + availableStock + " sản phẩm)");
+        }
+
         if (existing.isPresent()) {
             CartItem item = existing.get();
-            item.setQuantity(item.getQuantity() + qty);
+            item.setQuantity(requestedQty);
             cartItemRepository.save(item);
         } else {
             CartItem item = new CartItem();
             item.setCart(cart);
             item.setVariant(variant);
-            item.setQuantity(qty);
+            item.setQuantity(requestedQty);
             item.setAddedAt(LocalDateTime.now());
             cartItemRepository.save(item);
         }
@@ -73,6 +82,10 @@ public class CartServiceImpl implements CartService {
         if (quantity <= 0) {
             cartItemRepository.delete(item);
         } else {
+            int availableStock = inventoryService.getInventoryByVariantId(item.getVariant().getVariantId()).getQuantity();
+            if (quantity > availableStock) {
+                throw new RuntimeException("Sản phẩm không đủ số lượng tồn kho. (Còn " + availableStock + " sản phẩm)");
+            }
             item.setQuantity(quantity);
             cartItemRepository.save(item);
         }

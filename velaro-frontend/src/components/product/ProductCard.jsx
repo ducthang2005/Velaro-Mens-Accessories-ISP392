@@ -37,9 +37,9 @@ export default function ProductCard({ product, onAddToCart }) {
 
                     {/* Left Status Badge */}
                     <div className="absolute top-4 left-4 flex items-center gap-1.5 drop-shadow-md">
-                        <span className={`h-1.5 w-1.5 rounded-full ${product.status === "active" ? "bg-[#d4af37]" : "bg-gray-500"}`}></span>
+                        <span className={`h-1.5 w-1.5 rounded-full ${product.status === "active" && product.totalStock > 0 ? "bg-[#d4af37]" : "bg-red-500"}`}></span>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-black/80">
-                            {product.status === "active" ? "Còn hàng" : "Ngừng bán"}
+                            {product.status === "active" ? (product.totalStock > 0 || product.totalStock === undefined ? "Còn hàng" : "Hết hàng") : "Ngừng bán"}
                         </span>
                     </div>
 

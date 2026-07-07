@@ -4,6 +4,7 @@ import com.velaro.velaro_backend.dto.request.*;
 import com.velaro.velaro_backend.dto.response.*;
 import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
+import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class ProductServiceImpl implements ProductService {
     private final BrandRepository brandRepository;
     private final ProductImageRepository productImageRepository;
     private final ReviewRepository reviewRepository;
+    private final InventoryService inventoryService;
     // ===== PRODUCT =====
 
     @Override
@@ -139,7 +141,10 @@ public class ProductServiceImpl implements ProductService {
         variant.setWeight(request.getWeight());
         variant.setStatus(request.getStatus() != null ? request.getStatus() : "active");
 
-        return toVariantResponse(variantRepository.save(variant));
+        ProductVariant savedVariant = variantRepository.save(variant);
+        inventoryService.initializeInventoryForVariant(savedVariant.getVariantId());
+
+        return toVariantResponse(savedVariant);
     }
 
     @Override
@@ -208,6 +213,11 @@ public class ProductServiceImpl implements ProductService {
                         .min(java.math.BigDecimal::compareTo)
                         .orElse(java.math.BigDecimal.ZERO));
 
+        int totalStock = variants.stream()
+                .mapToInt(v -> inventoryService.getInventoryByVariantId(v.getVariantId()).getQuantity())
+                .sum();
+        res.setTotalStock(totalStock);
+
         res.setAverageRating(avgRating);
         res.setReviewCount(reviewCount);
 
@@ -224,6 +234,7 @@ public class ProductServiceImpl implements ProductService {
         res.setColor(v.getColor());
         res.setPrice(v.getPrice());
         res.setWeight(v.getWeight());
+        res.setStockQuantity(inventoryService.getInventoryByVariantId(v.getVariantId()).getQuantity());
         res.setStatus(v.getStatus());
         return res;
     }

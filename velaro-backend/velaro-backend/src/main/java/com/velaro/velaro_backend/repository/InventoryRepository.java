@@ -3,5 +3,17 @@ package com.velaro.velaro_backend.repository;
 import com.velaro.velaro_backend.entity.Inventory;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 public interface InventoryRepository extends JpaRepository<Inventory, Integer> {
+    Optional<Inventory> findByVariant_VariantId(int variantId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Inventory i WHERE i.variant.variantId = :variantId")
+    Optional<Inventory> findByVariant_VariantIdForUpdate(@Param("variantId") int variantId);
 }

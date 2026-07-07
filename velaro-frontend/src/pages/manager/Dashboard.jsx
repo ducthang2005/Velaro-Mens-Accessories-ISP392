@@ -19,6 +19,7 @@ import CustomerList from './CustomerList';
 import BrandListPage from './BrandListPage';
 import OrderList from './OrderList';
 import ShipmentPage from './ShipmentPage';
+import InventoryPage from './InventoryPage';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -160,6 +161,7 @@ export default function Dashboard() {
         { id: "customers", label: "Khách hàng", icon: Users },
         { id: "brands", label: "Thương hiệu", icon: Tags },
         { id: "vouchers", label: "Voucher", icon: Ticket },
+        { id: "inventory", label: "Kho hàng", icon: Package },
     ];
 
     const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
@@ -377,6 +379,12 @@ export default function Dashboard() {
                     <div className={activeTab === 'vouchers' ? "block" : "hidden"}>
                         <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
                             <VoucherManagePage />
+                        </div>
+                    </div>
+                    
+                    <div className={activeTab === 'inventory' ? "block" : "hidden"}>
+                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                            <InventoryPage />
                         </div>
                     </div>
                 </div>

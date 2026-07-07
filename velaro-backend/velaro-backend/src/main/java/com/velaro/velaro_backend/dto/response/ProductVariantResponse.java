@@ -13,5 +13,6 @@ public class ProductVariantResponse {
     private String color;
     private BigDecimal price;
     private BigDecimal weight;
+    private int stockQuantity;
     private String status;
 }

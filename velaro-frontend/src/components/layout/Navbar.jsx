@@ -2,6 +2,7 @@ import { ROUTES } from "../../constants/routes";
 import { useAuth } from "../../context/AuthContext";
 import { ROLES } from "../../constants/role";
 import NotificationBell from "../notification/NotificationBell";
+import { LogOut } from 'lucide-react';
 
 export default function Navbar() {
     const { user, logout } = useAuth();
@@ -55,8 +56,9 @@ export default function Navbar() {
                             )}
                             
                             {[ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) && (
-                                <button onClick={logout} className="text-[10px] uppercase tracking-[0.2em] text-red-400 hover:text-white transition-colors">
-                                    Logout
+                                <button onClick={logout} className="flex items-center gap-2 text-sm text-white/80 hover:text-white transition-colors">
+                                    <LogOut className="w-4 h-4" />
+                                    Đăng xuất
                                 </button>
                             )}
 

@@ -8,8 +8,11 @@ import com.velaro.velaro_backend.entity.PaymentMethod;
 import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.repository.PaymentMethodRepository;
 import com.velaro.velaro_backend.repository.PaymentRepository;
+import com.velaro.velaro_backend.service.EmailService;
 import com.velaro.velaro_backend.service.NotificationService;
+import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.SepayService;
+import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +31,8 @@ public class SepayServiceImpl implements SepayService {
     private final PaymentRepository paymentRepository;
     private final PaymentMethodRepository paymentMethodRepository;
     private final NotificationService notificationService;
+    private final EmailService emailService;
+    private final OrderService orderService;
 
     @Override
     @Transactional
@@ -115,6 +120,13 @@ public class SepayServiceImpl implements SepayService {
                     "Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua chuyển khoản ngân hàng.",
                     NotificationType.PAYMENT_SUCCESS
             );
+
+            try {
+                OrderDetailResponse detail = orderService.getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
+                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, "http://localhost:5173");
+            } catch (Exception e) {
+                System.err.println("Failed to send Sepay confirmation email: " + e.getMessage());
+            }
         } else {
             System.out.println("Insufficient amount. Order amount: " + sepayPayment.getAmount() + ", received: " + request.getAmountIn());
         }

@@ -83,7 +83,7 @@ public class AuthService {
         accountRepository.save(account);
 
         String otp = otpService.generateOtp(account.getEmail(), "REGISTER");
-        emailService.sendOtpEmail(account.getEmail(), otp, "xac thuc tai khoan");
+        emailService.sendOtpEmail(account.getEmail(), otp, "xác thực tài khoản");
 
         securityLogService.logAction(request.getEmail(), "REGISTER_SUCCESS", "Đăng ký thành công, chờ xác thực OTP");
     }
@@ -112,7 +112,7 @@ public class AuthService {
         }
 
         String otp = otpService.generateOtp(account.getEmail(), "REGISTER");
-        emailService.sendOtpEmail(account.getEmail(), otp, "xac thuc tai khoan");
+        emailService.sendOtpEmail(account.getEmail(), otp, "xác thực tài khoản");
 
         return Map.of("message", "Đã gửi lại mã OTP");
     }
@@ -123,7 +123,7 @@ public class AuthService {
                 .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
 
         String otp = otpService.generateOtp(account.getEmail(), "RESET_PASSWORD");
-        emailService.sendOtpEmail(account.getEmail(), otp, "dat lai mat khau");
+        emailService.sendOtpEmail(account.getEmail(), otp, "đặt lại mật khẩu");
         securityLogService.logAction(request.getEmail(), "FORGOT_PASSWORD_OTP_SENT", "Đã gửi OTP đặt lại mật khẩu");
 
         return Map.of("message", "Mã OTP đã được gửi đến email của bạn");

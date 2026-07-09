@@ -111,15 +111,19 @@ const OrderDetail = () => {
                                 <span className={`inline-flex py-1 px-3 rounded-none text-[10px] font-bold tracking-wider uppercase items-center gap-2 border ${(order.orderStatus === 'completed' || order.orderStatus === 'delivered') ? 'bg-emerald-950/30 text-emerald-400 border-emerald-800' :
                                         (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-950/30 text-red-400 border-red-900' :
                                             (order.orderStatus === 'shipping') ? 'bg-blue-950/30 text-blue-400 border-blue-900' :
-                                                (order.orderStatus === 'processing') ? 'bg-amber-950/30 text-amber-400 border-amber-900' :
-                                                    'bg-zinc-800 text-zinc-300 border-zinc-700'
+                                                (order.orderStatus === 'paid') ? 'bg-blue-900/30 text-blue-400 border-blue-800' :
+                                                    (order.orderStatus === 'confirmed') ? 'bg-cyan-950/30 text-cyan-400 border-cyan-900' :
+                                                        (order.orderStatus === 'processing') ? 'bg-amber-950/30 text-amber-400 border-amber-900' :
+                                                            'bg-zinc-800 text-zinc-300 border-zinc-700'
                                     }`}>
                                     {order.orderStatus === 'completed' ? 'Hoàn Thành' :
                                         order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
                                             order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
-                                                order.orderStatus === 'processing' ? 'Đang Chuẩn Bị Hàng' :
-                                                    order.orderStatus === 'failed' ? 'Thất Bại' :
-                                                        order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                                order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
+                                                    order.orderStatus === 'confirmed' ? 'Đã Xác Nhận' :
+                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị Hàng' :
+                                                            order.orderStatus === 'failed' ? 'Thất Bại' :
+                                                                order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>
 
                                 {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft > 0 && (

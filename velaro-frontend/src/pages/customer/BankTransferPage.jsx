@@ -74,22 +74,22 @@ const BankTransferPage = () => {
 
     return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-            <div className="bg-white p-8 rounded-xl shadow-lg max-w-md w-full text-center">
-                <h2 className="text-2xl font-bold text-gray-800 mb-2 uppercase tracking-wider">Thanh toán chuyển khoản</h2>
-                <p className="text-gray-600 mb-6">Mã đơn hàng: <span className="font-bold text-[#151b2b]">{orderCode}</span></p>
+            <div className="bg-white p-6 rounded-xl shadow-lg max-w-md w-full text-center">
+                <h2 className="text-xl font-bold text-gray-800 mb-2 uppercase tracking-wider whitespace-nowrap">Thanh toán chuyển khoản</h2>
+                <p className="text-gray-600 mb-4">Mã đơn hàng: <span className="font-bold text-[#151b2b]">{orderCode}</span></p>
 
-                <div className="bg-blue-50 p-4 rounded-lg mb-6 border border-blue-100">
+                <div className="bg-blue-50 p-3 rounded-lg mb-4 border border-blue-100">
                     <p className="text-sm text-gray-500 mb-1 uppercase tracking-wider">Số tiền cần thanh toán</p>
-                    <p className="text-3xl font-bold text-blue-600">{Number(amount).toLocaleString('vi-VN')}₫</p>
+                    <p className="text-2xl font-bold text-blue-600">{Number(amount).toLocaleString('vi-VN')}₫</p>
                 </div>
 
-                <div className="flex justify-center mb-6">
+                <div className="flex justify-center mb-4">
                     <div className="p-2 border-2 border-dashed border-gray-300 rounded-xl bg-white shadow-inner">
-                        <img src={qrUrl} alt="Mã QR Thanh Toán" className="w-64 h-64 object-contain" />
+                        <img src={qrUrl} alt="Mã QR Thanh Toán" className="w-56 h-56 object-contain" />
                     </div>
                 </div>
 
-                <div className="text-left bg-gray-50 p-4 rounded-lg text-sm text-gray-700 space-y-2 mb-6 border border-gray-200">
+                <div className="text-left bg-gray-50 p-3 rounded-lg text-sm text-gray-700 space-y-1 mb-4 border border-gray-200">
                     <p className="flex justify-between">Ngân hàng: <span className="font-semibold">{BANK_ID}</span></p>
                     <p className="flex justify-between">Chủ tài khoản: <span className="font-semibold">{ACCOUNT_NAME}</span></p>
                     <p className="flex justify-between">Số tài khoản: <span className="font-semibold">{ACCOUNT_NO}</span></p>

@@ -419,7 +419,7 @@ const CheckoutPage = () => {
                                     <div className="flex items-center gap-4">
                                         <input type="radio" name="payment" value="sepay" checked={paymentMethod === 'sepay'} onChange={() => setPaymentMethod('sepay')} className="w-5 h-5 text-[#151b2b] focus:ring-[#151b2b] border-gray-300" />
                                         <div>
-                                            <p className="font-semibold text-black">Chuyển khoản (SePay)</p>
+                                            <p className="font-semibold text-black">Chuyển khoản VietQR</p>
                                             <p className="text-sm text-gray-500">Quét mã QR để thanh toán tự động</p>
                                         </div>
                                     </div>

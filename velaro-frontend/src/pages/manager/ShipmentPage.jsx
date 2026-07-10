@@ -140,6 +140,10 @@ export default function ShipmentPage() {
                 text: "Đã thanh toán",
                 cls: "bg-green-500/10 text-green-400 border border-green-500/20"
             },
+            processing: {
+                text: "Đang xử lý",
+                cls: "bg-orange-500/10 text-orange-400 border border-orange-500/20"
+            },
             shipping: {
                 text: "Đang giao",
                 cls: "bg-blue-500/10 text-blue-400 border border-blue-500/20"
@@ -147,6 +151,10 @@ export default function ShipmentPage() {
             delivered: {
                 text: "Đã giao",
                 cls: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+            },
+            returned: {
+                text: "Đã hoàn hàng",
+                cls: "bg-purple-500/10 text-purple-400 border border-purple-500/20"
             },
             failed: {
                 text: "Thất bại",

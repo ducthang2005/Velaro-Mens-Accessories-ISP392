@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import userService from "../../services/userService";
 import orderService from "../../services/orderService";
 import productService from "../../services/productService";
@@ -38,6 +38,25 @@ export default function Dashboard() {
     });
     const [loading, setLoading] = useState(true);
     const [revenueData, setRevenueData] = useState([]);
+
+    const monthChange = useMemo(() => {
+        if (!revenueData || revenueData.length === 0) return { text: '—', cls: 'text-gray-400' };
+        const now = new Date();
+        const idx = now.getMonth(); // 0..11
+        const prevIdx = idx === 0 ? 11 : idx - 1;
+        const curr = Number(revenueData[idx]?.revenue || 0);
+        const prev = Number(revenueData[prevIdx]?.revenue || 0);
+
+        if (prev === 0) {
+            if (curr === 0) return { text: '0%', cls: 'text-gray-400' };
+            return { text: `+${(100).toFixed(1)}%`, cls: 'text-green-400' };
+        }
+
+        const change = ((curr - prev) / Math.abs(prev)) * 100;
+        const sign = change >= 0 ? '+' : '';
+        const cls = change > 0 ? 'text-green-400' : change < 0 ? 'text-red-400' : 'text-gray-400';
+        return { text: `${sign}${change.toFixed(1)}%`, cls };
+    }, [revenueData]);
 
     useEffect(() => {
         if (activeTab !== "dashboard") return;
@@ -230,9 +249,9 @@ export default function Dashboard() {
                                     <div className="mt-4 flex items-baseline gap-2 relative z-10">
                                         <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : formatVND(stats.totalRevenue)}</span>
                                     </div>
-                                    <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
-                                        <TrendingUp size={16} className="mr-2 text-green-400" />
-                                        <span>+12.5% tháng trước</span>
+                                    <div className="mt-4 flex items-center text-sm relative z-10">
+                                        <TrendingUp size={16} className={`mr-2 ${monthChange.cls}`} />
+                                        <span className={`${monthChange.cls} font-medium`}>{monthChange.text} so với tháng trước</span>
                                     </div>
                                 </div>
                                 <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">

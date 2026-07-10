@@ -53,7 +53,7 @@ export default function Sidebar({
             </button>
 
             <button onClick={logout} className="w-full mt-3 py-2 border border-red-200 text-red-500 rounded hover:bg-red-500 hover:text-white transition">
-                Logout
+                Đăng xuất
             </button>
         </div>
     );

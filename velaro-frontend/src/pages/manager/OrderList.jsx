@@ -53,11 +53,16 @@ export default function OrderList() {
                 return "bg-yellow-500/10 text-yellow-400 border-yellow-500/20";
             case "paid":
                 return "bg-green-500/10 text-green-400 border-green-500/20";
+            case "processing":
+                return "bg-orange-500/10 text-orange-400 border-orange-500/20";
             case "shipping":
                 return "bg-blue-500/10 text-blue-400 border-blue-500/20";
             case "delivered":
             case "completed":
                 return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+            case "returned":
+            case "return":
+                return "bg-purple-500/10 text-purple-400 border-purple-500/20";
             case "cancelled":
                 return "bg-red-500/10 text-red-400 border-red-500/20";
             default:
@@ -71,12 +76,17 @@ export default function OrderList() {
                 return "Chờ xử lý";
             case "paid":
                 return "Đã thanh toán";
+            case "processing":
+                return "Đang xử lý";
             case "shipping":
                 return "Đang giao hàng";
             case "delivered":
                 return "Đã giao hàng";
             case "completed":
                 return "Hoàn thành";
+            case "returned":
+            case "return":
+                return "Đã hoàn hàng";
             case "cancelled":
                 return "Đã hủy";
             default:

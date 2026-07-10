@@ -2,6 +2,8 @@ package com.velaro.velaro_backend.controller;
 
 import com.velaro.velaro_backend.dto.request.SupportTicketRequest;
 import com.velaro.velaro_backend.dto.response.SupportTicketResponse;
+import com.velaro.velaro_backend.entity.Account;
+import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.service.SupportTicketService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +25,7 @@ import java.util.UUID;
 public class SupportTicketController {
 
     private final SupportTicketService supportTicketService;
+    private final AccountRepository accountRepository;
     private final S3Client s3Client;
 
     @Value("${cloudflare.r2.productBucketName}")
@@ -39,9 +42,23 @@ public class SupportTicketController {
                 supportTicketService.createTicket(authentication.getName(), request));
     }
 
+    // Staff/Manager: xem tất cả ticket (list, không kèm thread đầy đủ)
     @GetMapping("/tickets")
     public ResponseEntity<List<SupportTicketResponse>> getAllTickets() {
         return ResponseEntity.ok(supportTicketService.getAllTickets());
+    }
+
+    // Customer: xem danh sách ticket của chính mình
+    @GetMapping("/tickets/my")
+    public ResponseEntity<List<SupportTicketResponse>> getMyTickets(Authentication authentication) {
+        return ResponseEntity.ok(supportTicketService.getMyTickets(authentication.getName()));
+    }
+
+    // Xem chi tiết 1 ticket kèm toàn bộ thread (dùng chung customer + staff)
+    @GetMapping("/tickets/{id}/detail")
+    public ResponseEntity<SupportTicketResponse> getTicketDetail(
+            Authentication authentication, @PathVariable int id) {
+        return ResponseEntity.ok(supportTicketService.getTicketDetail(authentication.getName(), id));
     }
 
     @PutMapping("/tickets/{id}/status")
@@ -49,6 +66,13 @@ public class SupportTicketController {
             @PathVariable int id,
             @RequestBody Map<String, String> body) {
         supportTicketService.updateStatus(id, body.get("status"));
+        return ResponseEntity.ok().build();
+    }
+
+    // Customer tự đóng ticket của mình
+    @PutMapping("/tickets/{id}/close")
+    public ResponseEntity<Void> closeTicket(Authentication authentication, @PathVariable int id) {
+        supportTicketService.closeTicketByCustomer(authentication.getName(), id);
         return ResponseEntity.ok().build();
     }
 
@@ -68,7 +92,6 @@ public class SupportTicketController {
                 .contentType(file.getContentType())
                 .build();
 
-        // Dùng fully qualified name để tránh conflict với @RequestBody của Spring
         s3Client.putObject(putRequest,
                 software.amazon.awssdk.core.sync.RequestBody.fromBytes(file.getBytes()));
 
@@ -76,11 +99,26 @@ public class SupportTicketController {
         return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
     }
 
+    // Staff reply — tự lấy tên staff đang login để chèn vào tin nhắn + email
     @PostMapping("/tickets/{id}/reply")
     public ResponseEntity<Void> replyTicket(
+            Authentication authentication,
             @PathVariable int id,
             @RequestBody Map<String, String> body) {
-        supportTicketService.replyTicket(id, body.get("reply"));
+        Account staff = accountRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+        supportTicketService.replyTicket(id, body.get("reply"), staff.getFullName());
+        return ResponseEntity.ok().build();
+    }
+
+    // Customer trả lời tiếp trong thread
+    @PostMapping("/tickets/{id}/customer-reply")
+    public ResponseEntity<Void> customerReply(
+            Authentication authentication,
+            @PathVariable int id,
+            @RequestBody Map<String, String> body) {
+        supportTicketService.customerReply(
+                authentication.getName(), id, body.get("content"), body.get("imageUrl"));
         return ResponseEntity.ok().build();
     }
 }

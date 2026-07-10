@@ -2,6 +2,7 @@ package com.velaro.velaro_backend.dto.response;
 
 import lombok.Data;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class SupportTicketResponse {
@@ -16,4 +17,6 @@ public class SupportTicketResponse {
     private LocalDateTime createdAt;
     private String staffReply;
     private LocalDateTime repliedAt;
+    private List<SupportTicketMessageDto> messages;
+    private String lastStaffName;
 }

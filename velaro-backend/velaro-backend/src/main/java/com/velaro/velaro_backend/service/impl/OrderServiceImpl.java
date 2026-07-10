@@ -221,7 +221,8 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
         List<Order> orders = orderRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId());
-        if (orders.isEmpty()) return List.of();
+        if (orders.isEmpty())
+            return List.of();
 
         List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
 
@@ -235,7 +236,7 @@ public class OrderServiceImpl implements OrderService {
             int oid = order.getOrderId();
             List<OrderItem> items = itemsMap.getOrDefault(oid, List.of());
             List<Payment> payments = paymentsMap.getOrDefault(oid, List.of());
-            
+
             String paymentMethodName = null;
             if (!payments.isEmpty()) {
                 paymentMethodName = payments.get(0).getPaymentMethod().getMethodName();
@@ -248,7 +249,8 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public List<OrderResponse> getAllOrders() {
         List<Order> orders = orderRepository.findAllByOrderByCreatedAtDesc();
-        if (orders.isEmpty()) return List.of();
+        if (orders.isEmpty())
+            return List.of();
 
         List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
 
@@ -262,7 +264,7 @@ public class OrderServiceImpl implements OrderService {
             int oid = order.getOrderId();
             List<OrderItem> items = itemsMap.getOrDefault(oid, List.of());
             List<Payment> payments = paymentsMap.getOrDefault(oid, List.of());
-            
+
             String paymentMethodName = null;
             if (!payments.isEmpty()) {
                 paymentMethodName = payments.get(0).getPaymentMethod().getMethodName();
@@ -321,8 +323,10 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
 
-        if (!order.getAccount().getAccountId().equals(account.getAccountId()) &&
-                !account.getRole().equalsIgnoreCase("MANAGER")) {
+        boolean isStaffOrManager = account.getRole().equalsIgnoreCase("MANAGER")
+                || account.getRole().equalsIgnoreCase("STAFF");
+
+        if (!order.getAccount().getAccountId().equals(account.getAccountId()) && !isStaffOrManager) {
             throw new RuntimeException("No permission to view this order");
         }
 

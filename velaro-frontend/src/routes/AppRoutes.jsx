@@ -19,6 +19,7 @@ import BankTransferPage from '../pages/customer/BankTransferPage'
 import PaymentReturnPage from '../pages/customer/PaymentReturnPage'
 import OrderPage from '../pages/customer/OrderPage'
 import OrderDetail from '../pages/customer/OrderDetail'
+import MySupportTickets from '../pages/customer/MySupportTickets'
 
 // DASHBOARDS
 import SecurityLogs from '../pages/admin/SecurityLogs'
@@ -128,6 +129,10 @@ export default function AppRoutes() {
       <Route
         path="/customer/orders/:id"
         element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><OrderDetail /></MainLayout></ProtectedRoute>}
+      />
+      <Route
+        path="/customer/support"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><MySupportTickets /></MainLayout></ProtectedRoute>}
       />
 
       {/* ================= ADMIN ================= */}

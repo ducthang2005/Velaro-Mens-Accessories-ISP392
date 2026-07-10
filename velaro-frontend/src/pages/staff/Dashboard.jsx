@@ -1,5 +1,5 @@
 // File: src/pages/staff/Dashboard.jsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const statusInfo = (status) => {
     if (!status) return { label: "Không xác định", color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
@@ -10,10 +10,19 @@ const statusInfo = (status) => {
         case "paid": return { label: "Đã thanh toán", color: "bg-blue-500/10 text-blue-400 border-blue-500/20" };
         case "confirmed": return { label: "Đã xác nhận", color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" };
         case "shipping": return { label: "Đang giao hàng", color: "bg-purple-500/10 text-purple-400 border-purple-500/20" };
-        case "delivered": 
+        case "delivered":
         case "completed": return { label: "Hoàn thành", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" };
         case "cancelled": return { label: "Đã hủy", color: "bg-red-500/10 text-red-400 border-red-500/20" };
         default: return { label: status, color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
+    }
+};
+
+const ticketStatusInfo = (status) => {
+    switch (status) {
+        case "OPEN": return { label: "Đang mở", color: "bg-red-500/10 text-red-400 border-red-500/20" };
+        case "IN_PROGRESS": return { label: "Đang xử lý", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" };
+        case "CLOSED": return { label: "Đã đóng", color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
+        default: return { label: status || "—", color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
     }
 };
 
@@ -33,6 +42,14 @@ export default function StaffDashboard() {
     const [loadingDetail, setLoadingDetail] = useState(false);
     const [updatingStatus, setUpdatingStatus] = useState(false);
 
+    // Support ticket thread state
+    const [selectedTicketId, setSelectedTicketId] = useState(null);
+    const [ticketDetail, setTicketDetail] = useState(null);
+    const [loadingTicketDetail, setLoadingTicketDetail] = useState(false);
+    const [replyText, setReplyText] = useState("");
+    const [sendingReply, setSendingReply] = useState(false);
+    const threadEndRef = useRef(null);
+
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
@@ -43,22 +60,30 @@ export default function StaffDashboard() {
             .catch(console.error);
     }, []);
 
-    useEffect(() => {
+    const loadTickets = () => {
         fetch("/api/support/tickets", { headers })
             .then((r) => r.json())
             .then(setTickets)
             .catch(console.error);
-    }, []);
+    };
+
+    useEffect(() => { loadTickets(); }, []);
 
     const openDetail = async (orderId) => {
         setSelectedOrder(orderId);
         setLoadingDetail(true);
+        setOrderDetail(null);
         try {
             const r = await fetch(`/api/orders/${orderId}`, { headers });
+            if (!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.message || `Lỗi ${r.status} khi tải chi tiết đơn`);
+            }
             const data = await r.json();
             setOrderDetail(data);
         } catch (e) {
             console.error(e);
+            alert(e.message || "Không tải được chi tiết đơn hàng");
         } finally {
             setLoadingDetail(false);
         }
@@ -83,6 +108,29 @@ export default function StaffDashboard() {
         }
     };
 
+    const openTicketDetail = async (ticketId) => {
+        setSelectedTicketId(ticketId);
+        setLoadingTicketDetail(true);
+        setTicketDetail(null);
+        try {
+            const r = await fetch(`/api/support/tickets/${ticketId}/detail`, { headers });
+            if (!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.message || `Lỗi ${r.status} khi tải chi tiết yêu cầu`);
+            }
+            setTicketDetail(await r.json());
+        } catch (e) {
+            console.error(e);
+            alert(e.message || "Không tải được chi tiết yêu cầu hỗ trợ");
+        } finally {
+            setLoadingTicketDetail(false);
+        }
+    };
+
+    useEffect(() => {
+        threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [ticketDetail?.messages]);
+
     const updateTicketStatus = async (ticketId, status) => {
         await fetch(`/api/support/tickets/${ticketId}/status`, {
             method: "PUT",
@@ -90,6 +138,32 @@ export default function StaffDashboard() {
             body: JSON.stringify({ status }),
         });
         setTickets((prev) => prev.map((t) => t.ticketId === ticketId ? { ...t, status } : t));
+        if (ticketDetail?.ticketId === ticketId) {
+            setTicketDetail((prev) => ({ ...prev, status }));
+        }
+    };
+
+    const sendReply = async () => {
+        if (!replyText.trim() || !ticketDetail) return;
+        setSendingReply(true);
+        try {
+            const r = await fetch(`/api/support/tickets/${ticketDetail.ticketId}/reply`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify({ reply: replyText }),
+            });
+            if (!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.message || "Gửi phản hồi thất bại");
+            }
+            setReplyText("");
+            await openTicketDetail(ticketDetail.ticketId);
+            loadTickets();
+        } catch (e) {
+            alert(e.message);
+        } finally {
+            setSendingReply(false);
+        }
     };
 
     const filteredOrders = statusFilter === "all"
@@ -97,47 +171,7 @@ export default function StaffDashboard() {
         : orders.filter((o) => o.orderStatus?.toLowerCase() === statusFilter);
 
     const openTickets = tickets.filter((t) => t.status === "OPEN").length;
-    function ReplyBox({ ticketId, onReplied, headers }) {
-        const [reply, setReply] = useState("");
-        const [sending, setSending] = useState(false);
 
-        const handleReply = async () => {
-            if (!reply.trim()) return;
-            setSending(true);
-            try {
-                await fetch(`/api/support/tickets/${ticketId}/reply`, {
-                    method: "POST",
-                    headers,
-                    body: JSON.stringify({ reply }),
-                });
-                onReplied(ticketId, reply);
-                setReply("");
-            } catch (e) {
-                console.error(e);
-            } finally {
-                setSending(false);
-            }
-        };
-
-        return (
-            <div className="mt-3 flex gap-2">
-                <textarea
-                    rows={2}
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    placeholder="Nhập nội dung phản hồi cho khách..."
-                    className="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-xs resize-none focus:outline-none focus:border-gray-500 text-gray-200 placeholder:text-gray-500"
-                />
-                <button
-                    onClick={handleReply}
-                    disabled={sending || !reply.trim()}
-                    className="px-3 py-2 bg-amber-500 text-neutral-900 rounded-lg text-xs font-medium disabled:opacity-40 self-end"
-                >
-                    {sending ? "Đang gửi..." : "Gửi email"}
-                </button>
-            </div>
-        );
-    }
     return (
         <div className="min-h-screen bg-[#050505] p-6 text-gray-200">
             <div className="max-w-7xl mx-auto">
@@ -253,11 +287,37 @@ export default function StaffDashboard() {
                                             <p className="text-gray-400">{orderDetail.customerAddress}</p>
                                         </div>
                                         <div className="text-xs space-y-2">
-                                            <p className="font-medium text-gray-300">Sản phẩm</p>
+                                            <p className="font-medium text-gray-300">Sản phẩm (đóng gói)</p>
                                             {orderDetail.items?.map((item, i) => (
-                                                <div key={i} className="flex justify-between">
-                                                    <span className="text-gray-400 line-clamp-1 flex-1 mr-2">{item.productName} x{item.quantity}</span>
-                                                    <span className="text-gray-200 font-medium whitespace-nowrap">{formatPrice(item.price)}</span>
+                                                <div key={i} className="flex gap-2 bg-[#1a1a1a] border border-gray-800 rounded-lg p-2">
+                                                    {item.imageUrl && (
+                                                        <img
+                                                            src={item.imageUrl}
+                                                            alt={item.productName}
+                                                            className="w-10 h-10 rounded object-cover border border-gray-800 flex-shrink-0"
+                                                        />
+                                                    )}
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex justify-between gap-2">
+                                                            <span className="text-gray-200 font-medium line-clamp-2">{item.productName}</span>
+                                                            <span className="text-gray-200 font-medium whitespace-nowrap">{formatPrice(item.unitPrice)}</span>
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1 mt-1">
+                                                            {item.color && (
+                                                                <span className="px-1.5 py-0.5 rounded bg-[#111] border border-gray-700 text-gray-400 text-[10px]">
+                                                                    Màu: {item.color}
+                                                                </span>
+                                                            )}
+                                                            {item.size && (
+                                                                <span className="px-1.5 py-0.5 rounded bg-[#111] border border-gray-700 text-gray-400 text-[10px]">
+                                                                    Size: {item.size}
+                                                                </span>
+                                                            )}
+                                                            <span className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-medium">
+                                                                SL: {item.quantity}
+                                                            </span>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             ))}
                                         </div>
@@ -299,75 +359,151 @@ export default function StaffDashboard() {
                     </div>
                 )}
 
-                {/* Tab: Support */}
+                {/* Tab: Support — layout 2 cột: list + chat thread */}
                 {tab === "support" && (
-                    <div className="bg-[#111] rounded-xl border border-gray-800 overflow-hidden">
-                        {tickets.length === 0 ? (
-                            <p className="text-center text-gray-500 py-12 text-sm">Không có yêu cầu hỗ trợ nào</p>
-                        ) : (
-                            <div className="divide-y divide-gray-800">
-                                {tickets.map((t) => (
-                                    <div key={t.ticketId} className="p-4 hover:bg-[#1a1a1a]">
-                                        <div className="flex gap-3 items-start">
-                                            <div className="flex-1 min-w-0">
-                                                {/* Phần trạng thái và thông tin */}
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${t.status === "OPEN" ? "bg-red-500/10 text-red-400" :
-                                                            t.status === "IN_PROGRESS" ? "bg-yellow-500/10 text-yellow-400" :
-                                                                "bg-green-500/10 text-green-400"
-                                                        }`}>{t.status}</span>
-                                                    {t.orderCode && <span className="text-xs text-gray-500">#{t.orderCode}</span>}
-                                                </div>
-                                                <p className="text-sm font-medium text-gray-200">{t.title}</p>
-                                                <p className="text-xs text-gray-400 mt-0.5">{t.content}</p>
-                                                {t.imageUrl && (
-                                                    <a href={t.imageUrl} target="_blank" rel="noreferrer"
-                                                        className="text-xs text-amber-500 hover:underline mt-1 block">
-                                                        Xem ảnh đính kèm
-                                                    </a>
-                                                )}
-                                                <p className="text-xs text-gray-500 mt-1">
-                                                    {t.customerName} · {t.customerEmail} · {formatDate(t.createdAt)}
-                                                </p>
-
-                                                {/* Hiển thị phản hồi cũ nếu có */}
-                                                {t.staffReply && (
-                                                    <div className="mt-2 bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2">
-                                                        <p className="text-xs font-medium text-gray-300 mb-0.5">Đã phản hồi:</p>
-                                                        <p className="text-xs text-gray-400">{t.staffReply}</p>
-                                                        <p className="text-xs text-gray-500 mt-0.5">{formatDate(t.repliedAt)}</p>
-                                                    </div>
-                                                )}
+                    <div className="flex gap-4">
+                        {/* List ticket */}
+                        <div className="w-80 flex-shrink-0 bg-[#111] rounded-xl border border-gray-800 overflow-hidden self-start">
+                            {tickets.length === 0 ? (
+                                <p className="text-center text-gray-500 py-12 text-sm px-4">Không có yêu cầu hỗ trợ nào</p>
+                            ) : (
+                                <div className="divide-y divide-gray-800 max-h-[75vh] overflow-y-auto">
+                                    {tickets.map((t) => (
+                                        <button
+                                            key={t.ticketId}
+                                            onClick={() => openTicketDetail(t.ticketId)}
+                                            className={`w-full text-left p-3 hover:bg-[#1a1a1a] transition ${selectedTicketId === t.ticketId ? "bg-[#1a1a1a]" : ""}`}
+                                        >
+                                            <div className="flex items-center justify-between gap-2 mb-1">
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${ticketStatusInfo(t.status).color}`}>
+                                                    {ticketStatusInfo(t.status).label}
+                                                </span>
+                                                <span className="text-[10px] text-gray-500">{formatDate(t.createdAt)}</span>
                                             </div>
+                                            <p className="text-sm font-medium text-gray-200 line-clamp-1">{t.title}</p>
+                                            <p className="text-[11px] text-gray-500 mt-0.5">{t.customerName}</p>
+                                            <p className="text-[11px] mt-1">
+                                                {t.lastStaffName ? (
+                                                    <span className="text-amber-400">Đang hỗ trợ: {t.lastStaffName}</span>
+                                                ) : (
+                                                    <span className="text-gray-600">Chưa có nhân viên phụ trách</span>
+                                                )}
+                                            </p>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
 
-                                            {/* Nút đổi trạng thái */}
-                                            <div className="flex flex-col gap-1 flex-shrink-0">
-                                                {["OPEN", "IN_PROGRESS", "CLOSED"].map((s) => (
-                                                    <button
-                                                        key={s}
-                                                        onClick={() => updateTicketStatus(t.ticketId, s)}
-                                                        disabled={t.status === s}
-                                                        className={`px-2 py-1 rounded text-xs font-medium transition disabled:opacity-40 ${t.status === s ? "bg-white text-black" : "border border-gray-700 text-gray-400 hover:bg-[#1a1a1a]"
-                                                            }`}
-                                                    >
-                                                        {s === "OPEN" ? "Mở" : s === "IN_PROGRESS" ? "Đang xử lý" : "Đóng"}
-                                                    </button>
-                                                ))}
-                                            </div>
+                        {/* Chi tiết + thread */}
+                        <div className="flex-1 bg-[#111] rounded-xl border border-gray-800 flex flex-col min-h-[75vh]">
+                            {!selectedTicketId ? (
+                                <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
+                                    Chọn một yêu cầu để xem chi tiết
+                                </div>
+                            ) : loadingTicketDetail ? (
+                                <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
+                                    Đang tải...
+                                </div>
+                            ) : ticketDetail ? (
+                                <>
+                                    <div className="p-4 border-b border-gray-800">
+                                        <div className="flex items-center justify-between mb-1">
+                                            <h3 className="font-semibold text-gray-200">{ticketDetail.title}</h3>
+                                            <span className={`px-2 py-1 rounded-lg text-xs font-medium border ${ticketStatusInfo(ticketDetail.status).color}`}>
+                                                {ticketStatusInfo(ticketDetail.status).label}
+                                            </span>
                                         </div>
+                                        <p className="text-xs text-gray-500">
+                                            {ticketDetail.customerName} · {ticketDetail.customerEmail}
+                                            {ticketDetail.orderCode && <> · #{ticketDetail.orderCode}</>}
+                                        </p>
+                                        <p className="text-xs mt-1">
+                                            {ticketDetail.lastStaffName ? (
+                                                <span className="text-amber-400">Nhân viên đang/đã hỗ trợ: {ticketDetail.lastStaffName}</span>
+                                            ) : (
+                                                <span className="text-gray-500">Chưa có nhân viên phụ trách</span>
+                                            )}
+                                        </p>
+                                        <div className="flex gap-2 mt-3">
+                                            {["OPEN", "IN_PROGRESS", "CLOSED"].map((s) => (
+                                                <button
+                                                    key={s}
+                                                    onClick={() => updateTicketStatus(ticketDetail.ticketId, s)}
+                                                    disabled={ticketDetail.status === s}
+                                                    className={`px-2 py-1 rounded text-xs font-medium transition disabled:opacity-40 ${ticketDetail.status === s ? "bg-white text-black" : "border border-gray-700 text-gray-400 hover:bg-[#1a1a1a]"}`}
+                                                >
+                                                    {s === "OPEN" ? "Mở" : s === "IN_PROGRESS" ? "Đang xử lý" : "Đóng"}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
 
-                                        {/* Reply box — chỉ hiện khi chưa có phản hồi */}
-                                        {!t.staffReply && (
-                                            <ReplyBox ticketId={t.ticketId} onReplied={(id, reply) => {
-                                                setTickets((prev) => prev.map((tk) =>
-                                                    tk.ticketId === id ? { ...tk, staffReply: reply, status: "CLOSED", repliedAt: new Date() } : tk
-                                                ));
-                                            }} headers={headers} />
+                                    {ticketDetail.content && (
+                                        <div className="px-4 py-3 border-b border-gray-800 bg-[#0d0d0d]">
+                                            <p className="text-xs font-medium text-gray-400 mb-1">Mô tả chi tiết</p>
+                                            <p className="text-sm text-gray-200 whitespace-pre-wrap">{ticketDetail.content}</p>
+                                            {ticketDetail.imageUrl && (
+                                                <a href={ticketDetail.imageUrl} target="_blank" rel="noreferrer" className="text-xs text-amber-500 hover:underline mt-2 block">
+                                                    Xem ảnh đính kèm
+                                                </a>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* Thread */}
+                                    <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                                        {ticketDetail.messages?.map((m) => (
+                                            <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
+                                                <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${
+                                                    m.senderType === "STAFF"
+                                                        ? "bg-amber-500 text-neutral-900"
+                                                        : "bg-[#1a1a1a] border border-gray-800 text-gray-200"
+                                                }`}>
+                                                    <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-neutral-800" : "text-gray-400"}`}>
+                                                        {m.senderType === "STAFF" ? m.senderName : ticketDetail.customerName}
+                                                    </p>
+                                                    <p className="whitespace-pre-wrap">{m.content}</p>
+                                                    {m.imageUrl && (
+                                                        <a href={m.imageUrl} target="_blank" rel="noreferrer" className="text-xs underline block mt-1">
+                                                            Xem ảnh đính kèm
+                                                        </a>
+                                                    )}
+                                                    <p className={`text-[10px] mt-1 ${m.senderType === "STAFF" ? "text-neutral-700" : "text-gray-500"}`}>
+                                                        {formatDate(m.createdAt)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                        <div ref={threadEndRef} />
+                                    </div>
+
+                                    {/* Ô trả lời */}
+                                    <div className="p-4 border-t border-gray-800">
+                                        {ticketDetail.status === "CLOSED" ? (
+                                            <p className="text-xs text-gray-500 text-center">Yêu cầu này đã đóng, không thể trả lời thêm.</p>
+                                        ) : (
+                                            <div className="flex gap-2">
+                                                <textarea
+                                                    rows={2}
+                                                    value={replyText}
+                                                    onChange={(e) => setReplyText(e.target.value)}
+                                                    placeholder="Nhập nội dung phản hồi cho khách..."
+                                                    className="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-gray-500 text-gray-200 placeholder:text-gray-500"
+                                                />
+                                                <button
+                                                    onClick={sendReply}
+                                                    disabled={sendingReply || !replyText.trim()}
+                                                    className="px-4 py-2 bg-amber-500 text-neutral-900 rounded-lg text-xs font-medium disabled:opacity-40 self-end"
+                                                >
+                                                    {sendingReply ? "Đang gửi..." : "Gửi email"}
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
-                                ))}
-                            </div>
-                        )}
+                                </>
+                            ) : null}
+                        </div>
                     </div>
                 )}
             </div>

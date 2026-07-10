@@ -4,6 +4,7 @@ import ProductList from "../../components/home/FeaturedProduct";
 import AiChatBox from "../../components/ai/AiChatBox";
 import BrandStory from '../../components/home/BrandStory';
 import ContactSection from '../../components/home/ContactSection';
+import SupportFloatingButton from "../../components/support/SupportFloatingButton";
 
 export default function HomePage() {
 
@@ -36,6 +37,7 @@ export default function HomePage() {
 
       </main>
       <AiChatBox />
+      <SupportFloatingButton />
     </div>
   );
 }

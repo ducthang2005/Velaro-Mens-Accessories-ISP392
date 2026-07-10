@@ -7,4 +7,5 @@ import java.util.List;
 public interface SupportTicketRepository extends JpaRepository<SupportTicket, Integer> {
     List<SupportTicket> findAllByOrderByCreatedAtDesc();
     List<SupportTicket> findByAccount_AccountIdOrderByCreatedAtDesc(int accountId);
+    List<SupportTicket> findByAccountAccountIdOrderByCreatedAtDesc(int accountId);
 }

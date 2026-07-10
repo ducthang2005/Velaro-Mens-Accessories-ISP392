@@ -25,13 +25,14 @@ public class EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            
+
             helper.setTo(toEmail);
             helper.setSubject("[Velaro] Mã xác thực OTP");
-            
+
             String htmlContent = "<div style=\"font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 500px; margin: 0 auto; padding: 30px; border: 1px solid #eaeaea; border-radius: 12px; text-align: center; background-color: #ffffff;\">"
                     + "<h2 style=\"color: #1a1a1a; margin-bottom: 20px; font-weight: 600;\">Xác thực tài khoản Velaro</h2>"
-                    + "<p style=\"color: #4a4a4a; font-size: 16px; margin-bottom: 25px;\">Mã OTP của bạn cho quá trình <strong>" + purpose + "</strong> là:</p>"
+                    + "<p style=\"color: #4a4a4a; font-size: 16px; margin-bottom: 25px;\">Mã OTP của bạn cho quá trình <strong>"
+                    + purpose + "</strong> là:</p>"
                     + "<div style=\"background-color: #f8f9fa; border: 2px dashed #c2a45a; border-radius: 8px; padding: 20px; margin: 0 auto 25px auto; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1a1a1a; width: fit-content;\">"
                     + otp
                     + "</div>"
@@ -39,7 +40,7 @@ public class EmailService {
                     + "<hr style=\"border: none; border-top: 1px solid #eaeaea; margin: 30px 0;\" />"
                     + "<p style=\"color: #adb5bd; font-size: 12px; margin: 0;\">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.<br>&copy; 2026 Velaro Men's Accessories</p>"
                     + "</div>";
-            
+
             helper.setText(htmlContent, true);
             mailSender.send(message);
         } catch (MessagingException e) {
@@ -48,7 +49,7 @@ public class EmailService {
     }
 
     public void sendSupportReply(String toEmail, String customerName,
-            String ticketTitle, String replyContent) {
+            String staffName, String ticketTitle, String replyContent) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(toEmail);
         message.setSubject("[Velaro] Phản hồi yêu cầu hỗ trợ: " + ticketTitle);
@@ -56,7 +57,7 @@ public class EmailService {
                 "Xin chào " + customerName + ",\n\n" +
                         "Nhân viên Velaro đã phản hồi yêu cầu hỗ trợ của bạn:\n\n" +
                         "---\n" +
-                        replyContent + "\n" +
+                        "Nội dung phản hồi: " + replyContent + "\n" +
                         "---\n\n" +
                         "Nếu bạn cần hỗ trợ thêm, vui lòng liên hệ lại qua website.\n\n" +
                         "Trân trọng,\nĐội ngũ Velaro");
@@ -67,17 +68,21 @@ public class EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            
+
             helper.setTo(toEmail);
             helper.setSubject("[Velaro] Đơn hàng của bạn đã được xác nhận - #" + orderDetail.getOrderCode());
-            
+
             NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
             DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
             DateTimeFormatter deliveryFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            
-            String createdAt = orderDetail.getCreatedAt() != null ? orderDetail.getCreatedAt().format(dateFormatter) : "";
-            String deliveryDate = orderDetail.getCreatedAt() != null ? orderDetail.getCreatedAt().plusDays(3).format(deliveryFormatter) + " - " + orderDetail.getCreatedAt().plusDays(5).format(deliveryFormatter) : "";
-            
+
+            String createdAt = orderDetail.getCreatedAt() != null ? orderDetail.getCreatedAt().format(dateFormatter)
+                    : "";
+            String deliveryDate = orderDetail.getCreatedAt() != null
+                    ? orderDetail.getCreatedAt().plusDays(3).format(deliveryFormatter) + " - "
+                            + orderDetail.getCreatedAt().plusDays(5).format(deliveryFormatter)
+                    : "";
+
             StringBuilder itemsHtml = new StringBuilder();
             java.math.BigDecimal subtotal = java.math.BigDecimal.ZERO;
             if (orderDetail.getItems() != null) {
@@ -85,24 +90,31 @@ public class EmailService {
                     subtotal = subtotal.add(item.getSubtotal());
                     itemsHtml.append("<tr>")
                             .append("<td style=\"padding: 15px 0; border-bottom: 1px dashed #eee;\">")
-                            .append("<strong style=\"font-size: 14px; color: #1a1a1a;\">").append(item.getProductName()).append("</strong><br>")
-                            .append("<span style=\"font-size: 12px; color: #999;\">Màu: ").append(item.getColor()).append(" - Size: ").append(item.getSize()).append("</span>")
+                            .append("<strong style=\"font-size: 14px; color: #1a1a1a;\">").append(item.getProductName())
+                            .append("</strong><br>")
+                            .append("<span style=\"font-size: 12px; color: #999;\">Màu: ").append(item.getColor())
+                            .append(" - Size: ").append(item.getSize()).append("</span>")
                             .append("</td>")
                             .append("<td align=\"right\" style=\"padding: 15px 0; border-bottom: 1px dashed #eee;\">")
-                            .append("<span style=\"font-size: 12px; color: #666;\">Số lượng: ").append(item.getQuantity()).append("</span><br>")
-                            .append("<strong style=\"font-size: 14px; color: #c2a45a;\">").append(currencyFormat.format(item.getSubtotal())).append("</strong>")
+                            .append("<span style=\"font-size: 12px; color: #666;\">Số lượng: ")
+                            .append(item.getQuantity()).append("</span><br>")
+                            .append("<strong style=\"font-size: 14px; color: #c2a45a;\">")
+                            .append(currencyFormat.format(item.getSubtotal())).append("</strong>")
                             .append("</td>")
                             .append("</tr>");
                 }
             }
-            
-            java.math.BigDecimal discount = subtotal.add(orderDetail.getShippingFee()).subtract(orderDetail.getTotalAmount());
-            if (discount.compareTo(java.math.BigDecimal.ZERO) < 0) discount = java.math.BigDecimal.ZERO; // Prevent negative display due to rounding
+
+            java.math.BigDecimal discount = subtotal.add(orderDetail.getShippingFee())
+                    .subtract(orderDetail.getTotalAmount());
+            if (discount.compareTo(java.math.BigDecimal.ZERO) < 0)
+                discount = java.math.BigDecimal.ZERO; // Prevent negative display due to rounding
 
             String htmlContent = "<div style=\"font-family: 'Segoe UI', Arial, sans-serif; max-width: 650px; margin: 0 auto; background-color: #fff; padding: 20px; color: #333;\">"
                     + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px;\">"
                     + "<tr><td align=\"left\"><h1 style=\"margin: 0; color: #000; font-size: 28px; font-weight: bold; letter-spacing: 2px;\">VELARO</h1></td>"
-                    + "<td align=\"right\" style=\"font-size: 14px; color: #666;\">Mã đơn hàng<br><strong style=\"color: #000; font-size: 16px;\">#" + orderDetail.getOrderCode() + "</strong></td></tr>"
+                    + "<td align=\"right\" style=\"font-size: 14px; color: #666;\">Mã đơn hàng<br><strong style=\"color: #000; font-size: 16px;\">#"
+                    + orderDetail.getOrderCode() + "</strong></td></tr>"
                     + "</table>"
                     + "<div style=\"text-align: center; margin-bottom: 30px;\">"
                     + "<div style=\"background-color: #4CAF50; color: white; width: 60px; height: 60px; border-radius: 50%; line-height: 60px; font-size: 30px; margin: 0 auto 15px auto;\">&#10003;</div>"
@@ -115,24 +127,35 @@ public class EmailService {
                     + itemsHtml.toString()
                     + "</table>"
                     + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-bottom: 30px; font-size: 14px;\">"
-                    + "<tr><td align=\"right\" style=\"padding: 5px 0;\">Tạm tính:</td><td align=\"right\" style=\"width: 150px; font-weight: bold;\">" + currencyFormat.format(subtotal) + "</td></tr>"
-                    + "<tr><td align=\"right\" style=\"padding: 5px 0;\">Phí vận chuyển:</td><td align=\"right\" style=\"width: 150px;\">" + currencyFormat.format(orderDetail.getShippingFee()) + "</td></tr>"
-                    + "<tr><td align=\"right\" style=\"padding: 5px 0;\">Giảm giá:</td><td align=\"right\" style=\"width: 150px; color: #dc3545;\">-" + currencyFormat.format(discount) + "</td></tr>"
-                    + "<tr><td align=\"right\" style=\"padding: 10px 0; font-size: 16px;\"><strong>Tổng cộng:</strong></td><td align=\"right\" style=\"width: 150px; font-size: 18px; color: #000; font-weight: bold;\">" + currencyFormat.format(orderDetail.getTotalAmount()) + "</td></tr>"
+                    + "<tr><td align=\"right\" style=\"padding: 5px 0;\">Tạm tính:</td><td align=\"right\" style=\"width: 150px; font-weight: bold;\">"
+                    + currencyFormat.format(subtotal) + "</td></tr>"
+                    + "<tr><td align=\"right\" style=\"padding: 5px 0;\">Phí vận chuyển:</td><td align=\"right\" style=\"width: 150px;\">"
+                    + currencyFormat.format(orderDetail.getShippingFee()) + "</td></tr>"
+                    + "<tr><td align=\"right\" style=\"padding: 5px 0;\">Giảm giá:</td><td align=\"right\" style=\"width: 150px; color: #dc3545;\">-"
+                    + currencyFormat.format(discount) + "</td></tr>"
+                    + "<tr><td align=\"right\" style=\"padding: 10px 0; font-size: 16px;\"><strong>Tổng cộng:</strong></td><td align=\"right\" style=\"width: 150px; font-size: 18px; color: #000; font-weight: bold;\">"
+                    + currencyFormat.format(orderDetail.getTotalAmount()) + "</td></tr>"
                     + "</table>"
                     + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 30px;\">"
                     + "<tr><td width=\"50%\" valign=\"top\" style=\"padding-right: 15px;\">"
                     + "<h4 style=\"margin: 0 0 10px 0; font-size: 13px; text-transform: uppercase; color: #666;\">Giao hàng đến</h4>"
-                    + "<strong style=\"font-size: 14px;\">" + (orderDetail.getCustomerName() != null ? orderDetail.getCustomerName() : "") + "</strong><br>"
-                    + "<span style=\"font-size: 13px; color: #666;\">" + (orderDetail.getCustomerPhone() != null ? orderDetail.getCustomerPhone() : "") + "</span><br>"
-                    + "<span style=\"font-size: 13px; color: #666; line-height: 1.5;\">" + (orderDetail.getCustomerAddress() != null ? orderDetail.getCustomerAddress() : "") + "</span>"
+                    + "<strong style=\"font-size: 14px;\">"
+                    + (orderDetail.getCustomerName() != null ? orderDetail.getCustomerName() : "") + "</strong><br>"
+                    + "<span style=\"font-size: 13px; color: #666;\">"
+                    + (orderDetail.getCustomerPhone() != null ? orderDetail.getCustomerPhone() : "") + "</span><br>"
+                    + "<span style=\"font-size: 13px; color: #666; line-height: 1.5;\">"
+                    + (orderDetail.getCustomerAddress() != null ? orderDetail.getCustomerAddress() : "") + "</span>"
                     + "</td><td width=\"50%\" valign=\"top\" style=\"padding-left: 15px;\">"
                     + "<h4 style=\"margin: 0 0 10px 0; font-size: 13px; text-transform: uppercase; color: #666;\">Thanh toán</h4>"
-                    + "<strong style=\"font-size: 14px;\">" + (orderDetail.getPaymentMethod() != null ? orderDetail.getPaymentMethod() : "Chưa xác định") + "</strong><br>"
-                    + "<span style=\"font-size: 13px; color: #666;\">Trạng thái: <strong style=\"color: #4CAF50;\">" + orderDetail.getOrderStatus() + "</strong></span>"
+                    + "<strong style=\"font-size: 14px;\">"
+                    + (orderDetail.getPaymentMethod() != null ? orderDetail.getPaymentMethod() : "Chưa xác định")
+                    + "</strong><br>"
+                    + "<span style=\"font-size: 13px; color: #666;\">Trạng thái: <strong style=\"color: #4CAF50;\">"
+                    + orderDetail.getOrderStatus() + "</strong></span>"
                     + "</td></tr></table>"
                     + "<div style=\"text-align: center; margin-bottom: 40px;\">"
-                    + "<a href=\"" + frontendUrl + "/user/purchase\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">THEO DÕI ĐƠN HÀNG</a>"
+                    + "<a href=\"" + frontendUrl
+                    + "/user/purchase\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">THEO DÕI ĐƠN HÀNG</a>"
                     + "</div>"
                     + "<div style=\"margin-bottom: 30px;\"><h4 style=\"margin: 0 0 10px 0; font-size: 14px;\">Chính sách Đổi trả & Bảo hành</h4>"
                     + "<ul style=\"margin: 0; padding-left: 20px; font-size: 13px; color: #666; line-height: 1.6;\">"
@@ -148,7 +171,7 @@ public class EmailService {
                     + "&copy; 2026 Velaro Men's Accessories. All rights reserved.<br>"
                     + "Email này được gửi tự động, vui lòng không trả lời."
                     + "</div></div>";
-            
+
             helper.setText(htmlContent, true);
             mailSender.send(message);
         } catch (MessagingException e) {

@@ -29,7 +29,6 @@ public class SupportTicketService {
     private final AccountRepository accountRepository;
     private final OrderRepository orderRepository;
     private final NotificationService notificationService;
-    private final EmailService emailService;
 
     private boolean isStaffOrManager(Account account) {
         return account.getRole().equalsIgnoreCase("staff")
@@ -131,9 +130,9 @@ public class SupportTicketService {
         supportTicketRepository.save(ticket);
     }
 
-    // Staff reply — thêm message vào thread, không tự đóng ticket nữa
+    // Staff reply — thêm message vào thread, hỗ trợ kèm ảnh, không gửi email nữa
     @Transactional
-    public void replyTicket(int ticketId, String replyContent, String staffName) {
+    public void replyTicket(int ticketId, String replyContent, String staffName, String imageUrl) {
         SupportTicket ticket = supportTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
@@ -146,6 +145,7 @@ public class SupportTicketService {
         msg.setSenderType("STAFF");
         msg.setSenderName(staffName);
         msg.setContent(replyContent);
+        msg.setImageUrl(imageUrl);
         msg.setCreatedAt(LocalDateTime.now());
         messageRepository.save(msg);
 
@@ -160,13 +160,6 @@ public class SupportTicketService {
                 "Phản hồi hỗ trợ mới",
                 staffName + " đã phản hồi yêu cầu \"" + ticket.getTitle() + "\" của bạn.",
                 "SUPPORT_REPLY");
-
-        emailService.sendSupportReply(
-                ticket.getAccount().getEmail(),
-                ticket.getAccount().getFullName(),
-                ticket.getTitle(),
-                staffName,
-                replyContent);
     }
 
     // Customer trả lời tiếp trong thread

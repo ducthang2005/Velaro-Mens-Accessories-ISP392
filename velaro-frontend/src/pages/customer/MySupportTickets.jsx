@@ -1,5 +1,6 @@
 // File: src/pages/account/MySupportTickets.jsx
 import { useState, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const statusInfo = (status) => {
     switch (status) {
@@ -14,6 +15,9 @@ const formatDate = (dt) =>
     dt ? new Date(dt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 export default function MySupportTickets() {
+    const location = useLocation();
+    const navigate = useNavigate();
+
     const [tickets, setTickets] = useState([]);
     const [selectedId, setSelectedId] = useState(null);
     const [detail, setDetail] = useState(null);
@@ -22,7 +26,19 @@ export default function MySupportTickets() {
     const [replyText, setReplyText] = useState("");
     const [sending, setSending] = useState(false);
     const [closing, setClosing] = useState(false);
+    const [replyImage, setReplyImage] = useState(null);
+    const [replyImagePreview, setReplyImagePreview] = useState(null);
+    const [uploadingImage, setUploadingImage] = useState(false);
     const threadEndRef = useRef(null);
+    const replyFileInputRef = useRef(null);
+
+    // Create ticket modal state
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [createForm, setCreateForm] = useState({ title: "", content: "", orderId: "", imageUrl: "" });
+    const [creatingImage, setCreatingImage] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const [createError, setCreateError] = useState("");
+    const createFileInputRef = useRef(null);
 
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
@@ -41,6 +57,14 @@ export default function MySupportTickets() {
     };
 
     useEffect(() => { loadTickets(); }, []);
+
+    // Mở sẵn modal tạo ticket nếu điều hướng tới từ AI chatbox
+    useEffect(() => {
+        if (location.state?.openCreate) {
+            setShowCreateModal(true);
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state]);
 
     const openDetail = async (id) => {
         setSelectedId(id);
@@ -62,26 +86,57 @@ export default function MySupportTickets() {
         threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [detail?.messages]);
 
+    const handleReplyImageSelect = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setReplyImage(file);
+        setReplyImagePreview(URL.createObjectURL(file));
+    };
+
+    const removeReplyImage = () => {
+        setReplyImage(null);
+        setReplyImagePreview(null);
+        if (replyFileInputRef.current) replyFileInputRef.current.value = "";
+    };
+
     const sendReply = async () => {
-        if (!replyText.trim() || !detail) return;
+        if ((!replyText.trim() && !replyImage) || !detail) return;
         setSending(true);
         try {
+            let imageUrl = null;
+            if (replyImage) {
+                setUploadingImage(true);
+                const formData = new FormData();
+                formData.append("file", replyImage);
+                const uploadRes = await fetch("/api/support/upload", {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: formData,
+                });
+                if (!uploadRes.ok) throw new Error("Tải ảnh lên thất bại");
+                const uploadData = await uploadRes.json();
+                imageUrl = uploadData.imageUrl;
+                setUploadingImage(false);
+            }
+
             const r = await fetch(`/api/support/tickets/${detail.ticketId}/customer-reply`, {
                 method: "POST",
                 headers,
-                body: JSON.stringify({ content: replyText }),
+                body: JSON.stringify({ content: replyText, imageUrl }),
             });
             if (!r.ok) {
                 const err = await r.json().catch(() => ({}));
                 throw new Error(err.message || "Gửi tin nhắn thất bại");
             }
             setReplyText("");
+            removeReplyImage();
             await openDetail(detail.ticketId);
             await loadTickets();
         } catch (e) {
             alert(e.message);
         } finally {
             setSending(false);
+            setUploadingImage(false);
         }
     };
 
@@ -104,14 +159,92 @@ export default function MySupportTickets() {
         }
     };
 
+    // ── Create ticket modal ──
+    const resetCreateForm = () => {
+        setCreateForm({ title: "", content: "", orderId: "", imageUrl: "" });
+        setCreateError("");
+        if (createFileInputRef.current) createFileInputRef.current.value = "";
+    };
+
+    const closeCreateModal = () => {
+        setShowCreateModal(false);
+        resetCreateForm();
+    };
+
+    const handleCreateImageUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setCreatingImage(true);
+        setCreateError("");
+        try {
+            const formData = new FormData();
+            formData.append("file", file);
+            const res = await fetch("/api/support/upload", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+                body: formData,
+            });
+            if (!res.ok) throw new Error("Tải ảnh lên thất bại");
+            const data = await res.json();
+            setCreateForm((p) => ({ ...p, imageUrl: data.imageUrl }));
+        } catch (err) {
+            setCreateError(err.message);
+        } finally {
+            setCreatingImage(false);
+        }
+    };
+
+    const removeCreateImage = () => {
+        setCreateForm((p) => ({ ...p, imageUrl: "" }));
+        if (createFileInputRef.current) createFileInputRef.current.value = "";
+    };
+
+    const createTicket = async () => {
+        if (!createForm.title.trim() || !createForm.content.trim()) return;
+        setCreating(true);
+        setCreateError("");
+        try {
+            const r = await fetch("/api/support/tickets", {
+                method: "POST",
+                headers,
+                body: JSON.stringify({
+                    title: createForm.title,
+                    content: createForm.content,
+                    imageUrl: createForm.imageUrl || null,
+                    orderId: createForm.orderId ? parseInt(createForm.orderId) : null,
+                }),
+            });
+            if (!r.ok) {
+                const err = await r.json().catch(() => ({}));
+                throw new Error(err.message || "Gửi yêu cầu thất bại");
+            }
+            const created = await r.json();
+            closeCreateModal();
+            await loadTickets();
+            openDetail(created.ticketId);
+        } catch (err) {
+            setCreateError(err.message);
+        } finally {
+            setCreating(false);
+        }
+    };
+
     return (
         <div className="min-h-screen bg-[#050505] p-6 text-gray-200">
             <div className="max-w-5xl mx-auto">
-                <div className="mb-6">
-                    <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-300 to-gray-500">
-                        Yêu cầu hỗ trợ của tôi
-                    </h1>
-                    <p className="text-sm text-gray-400 mt-1">Theo dõi và trả lời các yêu cầu hỗ trợ bạn đã gửi</p>
+                <div className="mb-6 flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-300 to-gray-500">
+                            Yêu cầu hỗ trợ của tôi
+                        </h1>
+                        <p className="text-sm text-gray-400 mt-1">Theo dõi và trả lời các yêu cầu hỗ trợ bạn đã gửi</p>
+                    </div>
+                    <button
+                        onClick={() => setShowCreateModal(true)}
+                        className="px-4 py-2 bg-amber-500 text-neutral-900 rounded-lg text-sm font-medium hover:bg-amber-400 transition"
+                    >
+                        + Yêu cầu mới
+                    </button>
                 </div>
 
                 <div className="flex gap-4">
@@ -147,7 +280,7 @@ export default function MySupportTickets() {
                     <div className="flex-1 bg-[#111] rounded-xl border border-gray-800 flex flex-col min-h-[70vh]">
                         {!selectedId ? (
                             <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
-                                Chọn một yêu cầu để xem chi tiết
+                                Chọn một yêu cầu để xem chi tiết, hoặc tạo yêu cầu mới
                             </div>
                         ) : loadingDetail ? (
                             <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
@@ -181,18 +314,21 @@ export default function MySupportTickets() {
                                 <div className="flex-1 overflow-y-auto p-4 space-y-3">
                                     {detail.messages?.map((m) => (
                                         <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-start" : "justify-end"}`}>
-                                            <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${
-                                                m.senderType === "STAFF"
+                                            <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
                                                     ? "bg-[#1a1a1a] border border-gray-800 text-gray-200"
                                                     : "bg-amber-500 text-neutral-900"
-                                            }`}>
+                                                }`}>
                                                 <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-amber-400" : "text-neutral-800"}`}>
                                                     {m.senderType === "STAFF" ? `${m.senderName} · Velaro Support` : "Bạn"}
                                                 </p>
-                                                <p className="whitespace-pre-wrap">{m.content}</p>
+                                                {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
                                                 {m.imageUrl && (
-                                                    <a href={m.imageUrl} target="_blank" rel="noreferrer" className="text-xs underline block mt-1">
-                                                        Xem ảnh đính kèm
+                                                    <a href={m.imageUrl} target="_blank" rel="noreferrer" className="block mt-1.5">
+                                                        <img
+                                                            src={m.imageUrl}
+                                                            alt="attachment"
+                                                            className="max-w-full max-h-48 rounded-lg border border-black/10 object-cover"
+                                                        />
                                                     </a>
                                                 )}
                                                 <p className={`text-[10px] mt-1 ${m.senderType === "STAFF" ? "text-gray-500" : "text-neutral-700"}`}>
@@ -210,7 +346,37 @@ export default function MySupportTickets() {
                                         <p className="text-xs text-gray-500 text-center">Yêu cầu này đã được đóng.</p>
                                     ) : (
                                         <div className="flex flex-col gap-2">
+                                            {replyImagePreview && (
+                                                <div className="relative inline-block">
+                                                    <img src={replyImagePreview} alt="preview" className="h-16 w-16 rounded-lg object-cover border border-gray-700" />
+                                                    <button
+                                                        onClick={removeReplyImage}
+                                                        className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </div>
+                                            )}
                                             <div className="flex gap-2">
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    ref={replyFileInputRef}
+                                                    onChange={handleReplyImageSelect}
+                                                    className="hidden"
+                                                />
+                                                <button
+                                                    onClick={() => replyFileInputRef.current?.click()}
+                                                    className="flex items-center justify-center px-3 border border-gray-700 rounded-lg text-gray-400 hover:bg-[#1a1a1a] hover:text-amber-400 hover:border-gray-600 transition self-stretch"
+                                                    title="Đính kèm ảnh"
+                                                    type="button"
+                                                >
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                                                        <circle cx="8.5" cy="8.5" r="1.5" />
+                                                        <path d="M21 15l-5-5L5 21" />
+                                                    </svg>
+                                                </button>
                                                 <textarea
                                                     rows={2}
                                                     value={replyText}
@@ -220,10 +386,10 @@ export default function MySupportTickets() {
                                                 />
                                                 <button
                                                     onClick={sendReply}
-                                                    disabled={sending || !replyText.trim()}
+                                                    disabled={sending || (!replyText.trim() && !replyImage)}
                                                     className="px-4 py-2 bg-amber-500 text-neutral-900 rounded-lg text-xs font-medium disabled:opacity-40 self-end"
                                                 >
-                                                    {sending ? "Đang gửi..." : "Gửi"}
+                                                    {uploadingImage ? "Đang tải ảnh..." : sending ? "Đang gửi..." : "Gửi"}
                                                 </button>
                                             </div>
                                             <button
@@ -241,6 +407,104 @@ export default function MySupportTickets() {
                     </div>
                 </div>
             </div>
+
+            {/* Modal tạo ticket mới */}
+            {showCreateModal && (
+                <div
+                    className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+                    onClick={(e) => { if (e.target === e.currentTarget) closeCreateModal(); }}
+                >
+                    <div className="w-full max-w-lg bg-[#111] rounded-2xl border border-gray-800 p-6">
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="text-lg font-semibold text-gray-100">Gửi yêu cầu hỗ trợ mới</h2>
+                            <button onClick={closeCreateModal} className="text-gray-500 hover:text-gray-300 text-sm">
+                                ✕ Đóng
+                            </button>
+                        </div>
+
+                        {createError && (
+                            <div className="mb-3 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                                {createError}
+                            </div>
+                        )}
+
+                        <div className="space-y-3">
+                            <div>
+                                <label className="block text-xs text-gray-400 mb-1">Tiêu đề vấn đề *</label>
+                                <input
+                                    type="text"
+                                    value={createForm.title}
+                                    onChange={(e) => setCreateForm((p) => ({ ...p, title: e.target.value }))}
+                                    placeholder="VD: Đơn hàng bị giao sai sản phẩm"
+                                    className="w-full bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500 focus:outline-none focus:border-gray-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs text-gray-400 mb-1">Mô tả chi tiết *</label>
+                                <textarea
+                                    rows={4}
+                                    value={createForm.content}
+                                    onChange={(e) => setCreateForm((p) => ({ ...p, content: e.target.value }))}
+                                    placeholder="Mô tả cụ thể vấn đề bạn gặp phải..."
+                                    className="w-full bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500 resize-none focus:outline-none focus:border-gray-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs text-gray-400 mb-1">Mã đơn hàng liên quan (nếu có)</label>
+                                <input
+                                    type="text"
+                                    value={createForm.orderId}
+                                    onChange={(e) => setCreateForm((p) => ({ ...p, orderId: e.target.value }))}
+                                    placeholder="VD: 1024"
+                                    className="w-full bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500 focus:outline-none focus:border-gray-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs text-gray-400 mb-1">Ảnh đính kèm (nếu có)</label>
+                                {createForm.imageUrl ? (
+                                    <div className="relative inline-block">
+                                        <img src={createForm.imageUrl} alt="preview" className="h-20 w-20 rounded-lg object-cover border border-gray-700" />
+                                        <button
+                                            onClick={removeCreateImage}
+                                            className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center"
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        ref={createFileInputRef}
+                                        onChange={handleCreateImageUpload}
+                                        className="w-full text-sm text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-amber-500/10 file:text-amber-400 file:cursor-pointer"
+                                    />
+                                )}
+                                {creatingImage && <p className="text-xs text-gray-500 mt-1">Đang tải ảnh...</p>}
+                            </div>
+                        </div>
+
+                        <div className="flex gap-2 mt-5">
+                            <button
+                                onClick={closeCreateModal}
+                                className="flex-1 border border-gray-700 text-gray-400 rounded-lg py-2 text-sm font-medium hover:bg-[#1a1a1a] transition"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                onClick={createTicket}
+                                disabled={creating || creatingImage || !createForm.title.trim() || !createForm.content.trim()}
+                                className="flex-1 bg-amber-500 text-neutral-900 rounded-lg py-2 text-sm font-medium disabled:opacity-40"
+                            >
+                                {creating ? "Đang gửi..." : "Create ticket"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

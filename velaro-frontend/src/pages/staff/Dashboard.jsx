@@ -48,7 +48,11 @@ export default function StaffDashboard() {
     const [loadingTicketDetail, setLoadingTicketDetail] = useState(false);
     const [replyText, setReplyText] = useState("");
     const [sendingReply, setSendingReply] = useState(false);
+    const [replyImage, setReplyImage] = useState(null);
+    const [replyImagePreview, setReplyImagePreview] = useState(null);
+    const [uploadingImage, setUploadingImage] = useState(false);
     const threadEndRef = useRef(null);
+    const replyFileInputRef = useRef(null);
 
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
@@ -143,26 +147,57 @@ export default function StaffDashboard() {
         }
     };
 
+    const handleReplyImageSelect = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setReplyImage(file);
+        setReplyImagePreview(URL.createObjectURL(file));
+    };
+
+    const removeReplyImage = () => {
+        setReplyImage(null);
+        setReplyImagePreview(null);
+        if (replyFileInputRef.current) replyFileInputRef.current.value = "";
+    };
+
     const sendReply = async () => {
-        if (!replyText.trim() || !ticketDetail) return;
+        if ((!replyText.trim() && !replyImage) || !ticketDetail) return;
         setSendingReply(true);
         try {
+            let imageUrl = null;
+            if (replyImage) {
+                setUploadingImage(true);
+                const formData = new FormData();
+                formData.append("file", replyImage);
+                const uploadRes = await fetch("/api/support/upload", {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: formData,
+                });
+                if (!uploadRes.ok) throw new Error("Tải ảnh lên thất bại");
+                const uploadData = await uploadRes.json();
+                imageUrl = uploadData.imageUrl;
+                setUploadingImage(false);
+            }
+
             const r = await fetch(`/api/support/tickets/${ticketDetail.ticketId}/reply`, {
                 method: "POST",
                 headers,
-                body: JSON.stringify({ reply: replyText }),
+                body: JSON.stringify({ reply: replyText, imageUrl }),
             });
             if (!r.ok) {
                 const err = await r.json().catch(() => ({}));
                 throw new Error(err.message || "Gửi phản hồi thất bại");
             }
             setReplyText("");
+            removeReplyImage();
             await openTicketDetail(ticketDetail.ticketId);
             loadTickets();
         } catch (e) {
             alert(e.message);
         } finally {
             setSendingReply(false);
+            setUploadingImage(false);
         }
     };
 
@@ -455,18 +490,21 @@ export default function StaffDashboard() {
                                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
                                         {ticketDetail.messages?.map((m) => (
                                             <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
-                                                <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${
-                                                    m.senderType === "STAFF"
+                                                <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
                                                         ? "bg-amber-500 text-neutral-900"
                                                         : "bg-[#1a1a1a] border border-gray-800 text-gray-200"
-                                                }`}>
+                                                    }`}>
                                                     <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-neutral-800" : "text-gray-400"}`}>
                                                         {m.senderType === "STAFF" ? m.senderName : ticketDetail.customerName}
                                                     </p>
-                                                    <p className="whitespace-pre-wrap">{m.content}</p>
+                                                    {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
                                                     {m.imageUrl && (
-                                                        <a href={m.imageUrl} target="_blank" rel="noreferrer" className="text-xs underline block mt-1">
-                                                            Xem ảnh đính kèm
+                                                        <a href={m.imageUrl} target="_blank" rel="noreferrer" className="block mt-1.5">
+                                                            <img
+                                                                src={m.imageUrl}
+                                                                alt="attachment"
+                                                                className="max-w-full max-h-48 rounded-lg border border-black/10 object-cover"
+                                                            />
                                                         </a>
                                                     )}
                                                     <p className={`text-[10px] mt-1 ${m.senderType === "STAFF" ? "text-neutral-700" : "text-gray-500"}`}>
@@ -483,21 +521,53 @@ export default function StaffDashboard() {
                                         {ticketDetail.status === "CLOSED" ? (
                                             <p className="text-xs text-gray-500 text-center">Yêu cầu này đã đóng, không thể trả lời thêm.</p>
                                         ) : (
-                                            <div className="flex gap-2">
-                                                <textarea
-                                                    rows={2}
-                                                    value={replyText}
-                                                    onChange={(e) => setReplyText(e.target.value)}
-                                                    placeholder="Nhập nội dung phản hồi cho khách..."
-                                                    className="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-gray-500 text-gray-200 placeholder:text-gray-500"
-                                                />
-                                                <button
-                                                    onClick={sendReply}
-                                                    disabled={sendingReply || !replyText.trim()}
-                                                    className="px-4 py-2 bg-amber-500 text-neutral-900 rounded-lg text-xs font-medium disabled:opacity-40 self-end"
-                                                >
-                                                    {sendingReply ? "Đang gửi..." : "Gửi email"}
-                                                </button>
+                                            <div className="space-y-2">
+                                                {replyImagePreview && (
+                                                    <div className="relative inline-block">
+                                                        <img src={replyImagePreview} alt="preview" className="h-16 w-16 rounded-lg object-cover border border-gray-700" />
+                                                        <button
+                                                            onClick={removeReplyImage}
+                                                            className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center"
+                                                        >
+                                                            ✕
+                                                        </button>
+                                                    </div>
+                                                )}
+                                                <div className="flex gap-2">
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*"
+                                                        ref={replyFileInputRef}
+                                                        onChange={handleReplyImageSelect}
+                                                        className="hidden"
+                                                    />
+                                                    <button
+                                                        onClick={() => replyFileInputRef.current?.click()}
+                                                        className="flex items-center justify-center px-3 border border-gray-700 rounded-lg text-gray-400 hover:bg-[#1a1a1a] hover:text-amber-400 hover:border-gray-600 transition self-stretch"
+                                                        title="Đính kèm ảnh"
+                                                        type="button"
+                                                    >
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                                                            <circle cx="8.5" cy="8.5" r="1.5" />
+                                                            <path d="M21 15l-5-5L5 21" />
+                                                        </svg>
+                                                    </button>
+                                                    <textarea
+                                                        rows={2}
+                                                        value={replyText}
+                                                        onChange={(e) => setReplyText(e.target.value)}
+                                                        placeholder="Nhập nội dung phản hồi cho khách..."
+                                                        className="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-gray-500 text-gray-200 placeholder:text-gray-500"
+                                                    />
+                                                    <button
+                                                        onClick={sendReply}
+                                                        disabled={sendingReply || (!replyText.trim() && !replyImage)}
+                                                        className="px-4 py-2 bg-amber-500 text-neutral-900 rounded-lg text-xs font-medium disabled:opacity-40 self-end"
+                                                    >
+                                                        {uploadingImage ? "Đang tải ảnh..." : sendingReply ? "Đang gửi..." : "Gửi phản hồi"}
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
                                     </div>

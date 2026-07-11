@@ -99,7 +99,7 @@ public class SupportTicketController {
         return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
     }
 
-    // Staff reply — tự lấy tên staff đang login để chèn vào tin nhắn + email
+    // Staff reply — tự lấy tên staff đang login để chèn vào tin nhắn, hỗ trợ kèm ảnh
     @PostMapping("/tickets/{id}/reply")
     public ResponseEntity<Void> replyTicket(
             Authentication authentication,
@@ -107,7 +107,7 @@ public class SupportTicketController {
             @RequestBody Map<String, String> body) {
         Account staff = accountRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("Account not found"));
-        supportTicketService.replyTicket(id, body.get("reply"), staff.getFullName());
+        supportTicketService.replyTicket(id, body.get("reply"), staff.getFullName(), body.get("imageUrl"));
         return ResponseEntity.ok().build();
     }
 

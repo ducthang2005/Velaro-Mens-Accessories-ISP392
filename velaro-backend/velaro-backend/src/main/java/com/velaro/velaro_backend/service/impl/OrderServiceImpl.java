@@ -446,14 +446,22 @@ public class OrderServiceImpl implements OrderService {
             shipment.setShipmentStatus("delivered");
             shipment.setDeliveredAt(LocalDateTime.now());
             shipmentRepository.save(shipment);
-        }
 
-        if ("delivered".equals(status)) {
             notificationService.createNotification(
                     order.getAccount().getAccountId(),
                     "Giao hàng thành công",
                     "Đơn hàng " + order.getOrderCode() + " đã được giao thành công.",
                     NotificationType.ORDER_SUCCESS);
+
+            try {
+                emailService.sendDeliverySuccessEmail(
+                        order.getAccount().getEmail(),
+                        order.getAccount().getFullName(),
+                        order.getOrderCode(),
+                        "http://localhost:5173");
+            } catch (Exception e) {
+                System.err.println("Failed to send delivery success email: " + e.getMessage());
+            }
         }
     }
 

@@ -1,5 +1,7 @@
 import React from 'react';
 import heroImage from "../../assets/images/HeroSection.png";
+import { PATHS } from "../../constants/paths";
+import { Link } from "react-router-dom";
 
 export default function HeroSection() {
     return (
@@ -32,10 +34,12 @@ export default function HeroSection() {
                         Chế tác dành riêng cho những quý ông hiện đại. Những phụ kiện vượt thời gian tái định nghĩa sự thanh lịch.
                     </p>
 
-                    <button className="group relative px-10 py-4 bg-transparent border border-white hover:bg-white hover:text-black transition-all duration-300 uppercase tracking-[0.2em] text-sm font-medium">
+                    <Link
+                        to={PATHS.PRODUCTS}
+                        className="group relative px-10 py-4 bg-transparent border border-white hover:bg-white hover:text-black transition-all duration-300 uppercase tracking-[0.2em] text-sm font-medium"
+                    >
                         Khám Phá Ngay
-                        <span className="absolute right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">→</span>
-                    </button>
+                    </Link>
                 </div>
             </div>
         </section>

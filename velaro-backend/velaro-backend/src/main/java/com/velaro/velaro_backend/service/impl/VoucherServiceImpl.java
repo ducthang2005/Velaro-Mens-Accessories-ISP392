@@ -65,7 +65,7 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     public VoucherResponse getVoucherByCode(String code) {
         Voucher voucher = voucherRepository.findByVoucherCode(code)
-                .orElseThrow(() -> new RuntimeException("MSG10: Voucher is invalid or expired."));
+                .orElseThrow(() -> new RuntimeException("Voucher is invalid or expired."));
         return mapToResponse(voucher);
     }
 
@@ -83,30 +83,30 @@ public class VoucherServiceImpl implements VoucherService {
 
         // Validations for MSG10
         if (!"active".equalsIgnoreCase(voucher.getStatus())) {
-            throw new RuntimeException("MSG10: Voucher is invalid or expired.");
+            throw new RuntimeException("Voucher is invalid or expired.");
         }
 
         LocalDateTime now = LocalDateTime.now();
         if (voucher.getStartDate() != null && now.isBefore(voucher.getStartDate())) {
-            throw new RuntimeException("MSG10: Voucher is invalid or expired.");
+            throw new RuntimeException("Voucher is invalid or expired.");
         }
         if (voucher.getEndDate() != null && now.isAfter(voucher.getEndDate())) {
-            throw new RuntimeException("MSG10: Voucher is invalid or expired.");
+            throw new RuntimeException("Voucher is invalid or expired.");
         }
 
         if (voucher.getUsageLimit() != null && voucher.getUsedCount() >= voucher.getUsageLimit()) {
-            throw new RuntimeException("MSG10: Voucher is invalid or expired.");
+            throw new RuntimeException("Voucher is invalid or expired.");
         }
 
         if (voucher.getMinOrderValue() != null && totalCartValue.compareTo(voucher.getMinOrderValue()) < 0) {
-            throw new RuntimeException("MSG10: Voucher is invalid or expired.");
+            throw new RuntimeException("Voucher is invalid or expired.");
         }
 
         // Check if user has already used this voucher
         userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), voucher.getVoucherId())
                 .ifPresent(uv -> {
                     if ("used".equalsIgnoreCase(uv.getStatus())) {
-                        throw new RuntimeException("MSG10: Voucher is invalid or expired.");
+                        throw new RuntimeException("Voucher is invalid or expired.");
                     }
                 });
 
@@ -119,7 +119,8 @@ public class VoucherServiceImpl implements VoucherService {
             if (voucher.getMaxDiscount() != null && discount.compareTo(voucher.getMaxDiscount()) > 0) {
                 discount = voucher.getMaxDiscount();
             }
-        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType()) || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
+        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType())
+                || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
             discount = voucher.getDiscountValue();
         }
 

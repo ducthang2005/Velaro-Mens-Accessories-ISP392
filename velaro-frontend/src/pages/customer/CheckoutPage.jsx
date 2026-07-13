@@ -312,7 +312,8 @@ const CheckoutPage = () => {
             }
         } catch (error) {
             console.error("Lỗi khi tạo thanh toán:", error);
-            toast.error("Có lỗi xảy ra khi gọi API thanh toán.");
+            const errMsg = error.response?.data?.error || error.response?.data?.message || "Có lỗi xảy ra khi gọi API thanh toán.";
+            toast.error(errMsg);
         } finally {
             setLoading(false);
         }

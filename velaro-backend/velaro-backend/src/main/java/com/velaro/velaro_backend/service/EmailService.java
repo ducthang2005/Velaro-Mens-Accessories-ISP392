@@ -151,11 +151,11 @@ public class EmailService {
                     + (orderDetail.getPaymentMethod() != null ? orderDetail.getPaymentMethod() : "Chưa xác định")
                     + "</strong><br>"
                     + "<span style=\"font-size: 13px; color: #666;\">Trạng thái: <strong style=\"color: #4CAF50;\">"
-                    + orderDetail.getOrderStatus() + "</strong></span>"
+                    + translateStatus(orderDetail.getOrderStatus()) + "</strong></span>"
                     + "</td></tr></table>"
                     + "<div style=\"text-align: center; margin-bottom: 40px;\">"
                     + "<a href=\"" + frontendUrl
-                    + "/user/purchase\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">THEO DÕI ĐƠN HÀNG</a>"
+                    + "/customer/orders\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">THEO DÕI ĐƠN HÀNG</a>"
                     + "</div>"
                     + "<div style=\"margin-bottom: 30px;\"><h4 style=\"margin: 0 0 10px 0; font-size: 14px;\">Chính sách Đổi trả & Bảo hành</h4>"
                     + "<ul style=\"margin: 0; padding-left: 20px; font-size: 13px; color: #666; line-height: 1.6;\">"
@@ -201,7 +201,7 @@ public class EmailService {
                     + "</div>"
                     + "<div style=\"text-align: center; margin-bottom: 30px;\">"
                     + "<a href=\"" + frontendUrl
-                    + "/user/purchase\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">XEM ĐƠN HÀNG</a>"
+                    + "/customer/orders\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">XEM ĐƠN HÀNG</a>"
                     + "</div>"
                     + "<div style=\"margin-bottom: 30px;\"><h4 style=\"margin: 0 0 10px 0; font-size: 14px;\">Chính sách Đổi trả & Bảo hành</h4>"
                     + "<ul style=\"margin: 0; padding-left: 20px; font-size: 13px; color: #666; line-height: 1.6;\">"
@@ -222,6 +222,20 @@ public class EmailService {
             mailSender.send(message);
         } catch (MessagingException e) {
             System.err.println("Failed to send delivery success email: " + e.getMessage());
+        }
+    }
+
+    private String translateStatus(String status) {
+        if (status == null) return "Chưa xác định";
+        switch (status.toLowerCase()) {
+            case "pending": return "Chờ xử lý";
+            case "paid": return "Đã thanh toán";
+            case "confirmed": return "Đã xác nhận";
+            case "shipping": return "Đang giao hàng";
+            case "completed": return "Hoàn thành";
+            case "cancelled": return "Đã hủy";
+            case "failed": return "Thất bại";
+            default: return status;
         }
     }
 }

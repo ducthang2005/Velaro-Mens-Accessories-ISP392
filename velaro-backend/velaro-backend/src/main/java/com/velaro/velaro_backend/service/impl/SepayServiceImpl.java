@@ -123,7 +123,7 @@ public class SepayServiceImpl implements SepayService {
 
             try {
                 OrderDetailResponse detail = orderService.getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, "http://localhost:5173");
+                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, "http://localhost:3000");
             } catch (Exception e) {
                 System.err.println("Failed to send Sepay confirmation email: " + e.getMessage());
             }

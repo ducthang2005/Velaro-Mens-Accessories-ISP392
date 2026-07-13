@@ -3,7 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { ROLES } from "../../constants/role";
 import NotificationBell from "../notification/NotificationBell";
 import { LogOut } from 'lucide-react';
-
+import logoImg from "../../assets/images/logo.png";
 export default function Navbar() {
     const { user, logout } = useAuth();
 
@@ -17,8 +17,9 @@ export default function Navbar() {
                 {/* Logo sang trọng hơn với tracking lớn */}
                 <a 
                     href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : user.role?.toLowerCase() === ROLES.MANAGER ? ROUTES.MANAGER_DASHBOARD : ROUTES.STAFF_DASHBOARD) : ROUTES.HOME} 
-                    className="cursor-pointer"
+                    className="cursor-pointer flex items-center gap-4"
                 >
+                    <img src={logoImg} alt="Velaro Logo" className="h-10 w-auto object-contain" />
                     <h1 className="text-2xl tracking-[0.5em] font-serif uppercase cursor-pointer text-white">
                         Velaro
                     </h1>

@@ -30,8 +30,24 @@ public class AiRecommendationController {
     private final JwtUtil jwtUtil;
 
     @PostMapping("/chat")
-    public ChatResponse chat(@RequestBody ChatRequest request) {
-        return aiRecommendationService.chat(request);
+    public ChatResponse chat(
+            @RequestBody ChatRequest request,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        Integer accountId = null;
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            try {
+                String token = authHeader.replace("Bearer ", "");
+                String email = jwtUtil.extractEmail(token);
+                accountId = accountRepository.findByEmail(email)
+                        .map(Account::getAccountId)
+                        .orElse(null);
+            } catch (Exception e) {
+                // Token không hợp lệ/hết hạn -> coi như khách chưa đăng nhập, không chặn
+            }
+        }
+
+        return aiRecommendationService.chat(request, accountId);
     }
 
     @PostMapping("/request-support")

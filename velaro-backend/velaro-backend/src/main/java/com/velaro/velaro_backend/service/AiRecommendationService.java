@@ -18,7 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +36,37 @@ public class AiRecommendationService {
     @Value("${gemini.api.url}")
     private String geminiApiUrl;
 
-    public ChatResponse chat(ChatRequest request) {
+    // Giới hạn số lượt chat AI mỗi khách/ngày (lưu in-memory, tương tự OTP store)
+    private final Map<Integer, DailyUsage> dailyUsageStore = new ConcurrentHashMap<>();
+    private static final int DAILY_CHAT_LIMIT = 20;
+
+    // Giới hạn số sản phẩm gợi ý tối đa cho mỗi lượt chat (mỗi lần gọi Gemini)
+    private static final int MAX_PRODUCTS_PER_REPLY = 5;
+
+    private static class DailyUsage {
+        LocalDate date;
+        int count;
+    }
+
+    public ChatResponse chat(ChatRequest request, Integer accountId) {
+        if (accountId != null) {
+            DailyUsage usage = dailyUsageStore.computeIfAbsent(accountId, k -> new DailyUsage());
+            LocalDate today = LocalDate.now();
+            synchronized (usage) {
+                if (!today.equals(usage.date)) {
+                    usage.date = today;
+                    usage.count = 0;
+                }
+                if (usage.count >= DAILY_CHAT_LIMIT) {
+                    return new ChatResponse(
+                            "Bạn đã sử dụng hết " + DAILY_CHAT_LIMIT + " lượt tư vấn AI hôm nay. " +
+                                    "Vui lòng quay lại vào ngày mai hoặc bấm \"Gặp nhân viên\" để được hỗ trợ trực tiếp.",
+                            Collections.emptyList());
+                }
+                usage.count++;
+            }
+        }
+
         List<Product> candidates = productVariantRepository
                 .findCandidateProductsForRecommendation(null, BigDecimal.ZERO, new BigDecimal("999999999"));
 
@@ -118,6 +150,7 @@ public class AiRecommendationService {
             JsonNode idsNode = node.path("productIds");
             if (idsNode.isArray()) {
                 for (JsonNode idNode : idsNode) {
+                    if (productIds.size() >= MAX_PRODUCTS_PER_REPLY) break;
                     productIds.add(idNode.asLong());
                 }
             }

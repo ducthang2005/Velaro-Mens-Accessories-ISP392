@@ -36,7 +36,7 @@ public class OrderController {
 
     // Manager gán mã tracking sau khi tạo vận đơn
     @PutMapping("/{id}/tracking")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     public ResponseEntity<Void> assignTracking(
             @PathVariable int id,
             @RequestBody Map<String, String> body) {
@@ -46,7 +46,7 @@ public class OrderController {
 
     // Manager cập nhật trạng thái đơn hàng (ví dụ: mô phỏng giao thành công)
     @PutMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN', 'STAFF')")
     public ResponseEntity<Void> updateOrderStatus(
             @PathVariable int id,
             @RequestBody Map<String, String> body) {

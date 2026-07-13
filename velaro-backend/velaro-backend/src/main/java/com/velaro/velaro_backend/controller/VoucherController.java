@@ -5,6 +5,7 @@ import com.velaro.velaro_backend.dto.response.VoucherResponse;
 import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,16 +19,19 @@ public class VoucherController {
 
     // Manager endpoints
     @PostMapping
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<VoucherResponse> createVoucher(@RequestBody VoucherRequest request) {
         return ResponseEntity.ok(voucherService.createVoucher(request));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<VoucherResponse> updateVoucher(@PathVariable int id, @RequestBody VoucherRequest request) {
         return ResponseEntity.ok(voucherService.updateVoucher(id, request));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<Void> deleteVoucher(@PathVariable int id) {
         voucherService.deleteVoucher(id);
         return ResponseEntity.noContent().build();

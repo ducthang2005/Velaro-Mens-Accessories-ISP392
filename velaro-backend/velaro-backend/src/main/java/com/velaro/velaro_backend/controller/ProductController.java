@@ -6,6 +6,7 @@ import com.velaro.velaro_backend.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.List;
@@ -32,16 +33,19 @@ public class ProductController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ProductResponse> create(@RequestBody ProductRequest request) {
         return ResponseEntity.ok(productService.createProduct(request));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ProductResponse> update(@PathVariable int id, @RequestBody ProductRequest request) {
         return ResponseEntity.ok(productService.updateProduct(id, request));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<Void> delete(@PathVariable int id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
@@ -54,6 +58,7 @@ public class ProductController {
     }
 
     @PostMapping("/variants")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ProductVariantResponse> createVariant(@RequestBody ProductVariantRequest request) {
         if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá sản phẩm phải là số dương");
@@ -62,6 +67,7 @@ public class ProductController {
     }
 
     @PutMapping("/variants/{variantId}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ProductVariantResponse> updateVariant(@PathVariable int variantId,
             @RequestBody ProductVariantRequest request) {
         if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
@@ -71,6 +77,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/variants/{variantId}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<Void> deleteVariant(@PathVariable int variantId) {
         productService.deleteVariant(variantId);
         return ResponseEntity.noContent().build();

@@ -3,6 +3,7 @@ package com.velaro.velaro_backend.controller;
 import com.velaro.velaro_backend.service.ProductImageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,6 +18,7 @@ public class ProductImageController {
     private final ProductImageService productImageService;
 
     @PostMapping("/{productId}/images")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<Map<String, String>> uploadImage(
             @PathVariable int productId,
             @RequestParam("file") MultipartFile file,
@@ -37,6 +39,7 @@ public class ProductImageController {
     }
 
     @DeleteMapping("/images/{imageId}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<Void> deleteImage(@PathVariable int imageId) {
         productImageService.deleteImage(imageId);
         return ResponseEntity.noContent().build();

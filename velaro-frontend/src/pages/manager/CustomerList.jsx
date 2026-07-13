@@ -119,8 +119,8 @@ export default function CustomerList() {
                   <td className={`px-3 py-1 align-middle text-center font-medium leading-none ${rowHeightClass}`}>{c.totalOrders || 0}</td>
                   <td className={`px-3 py-1 align-middle text-right text-green-400 font-semibold leading-none ${rowHeightClass}`}>{formatVND(c.totalSpent)}</td>
                   <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
-                    <span className={`px-3 py-1 rounded-md border text-xs font-medium ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
-                      {c.status}
+                    <span className={`px-3 py-1 rounded-md border text-xs font-medium ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : c.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                      {c.status === 'active' ? 'Hoạt động' : c.status === 'pending' ? 'Chờ xử lý' : c.status === 'suspended' ? 'Tạm khóa' : c.status}
                     </span>
                   </td>
                   <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>

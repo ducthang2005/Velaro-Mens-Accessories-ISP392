@@ -5,6 +5,7 @@ import com.velaro.velaro_backend.dto.response.InventoryResponse;
 import com.velaro.velaro_backend.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,6 +28,7 @@ public class InventoryController {
     }
 
     @PutMapping("/{variantId}/adjust")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     public ResponseEntity<?> adjustStock(@PathVariable int variantId, @RequestBody AdjustStockRequest request) {
         try {
             InventoryResponse response = inventoryService.adjustStock(variantId, request);

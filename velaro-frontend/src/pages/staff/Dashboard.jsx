@@ -112,6 +112,38 @@ export default function StaffDashboard() {
         }
     };
 
+    const handlePushToGHN = async (orderId) => {
+        setUpdatingStatus(true);
+        try {
+            const { toast } = await import('react-toastify');
+            toast.info(`Đang đẩy đơn hàng lên GHN...`);
+
+            const res = await fetch(`/api/shipment/push-to-ghn/${orderId}`, {
+                method: "POST",
+                headers
+            });
+            // Handle both JSON and non-JSON responses
+            const text = await res.text();
+            let data;
+            try { data = JSON.parse(text); } catch { data = { message: text }; }
+
+            if (!res.ok) {
+                throw new Error(data.message || 'Lỗi khi giao cho GHN');
+            }
+            toast.success(`Tạo đơn GHN thành công! Mã VĐ: ${data.trackingCode}`);
+            openDetail(orderId);
+            fetch("/api/orders/manager/all", { headers })
+                .then((r) => r.json())
+                .then(setOrders)
+                .catch(console.error);
+        } catch (e) {
+            const { toast } = await import('react-toastify');
+            toast.error(e.message || 'Lỗi khi giao cho GHN');
+        } finally {
+            setUpdatingStatus(false);
+        }
+    };
+
     const openTicketDetail = async (ticketId) => {
         setSelectedTicketId(ticketId);
         setLoadingTicketDetail(true);
@@ -256,7 +288,7 @@ export default function StaffDashboard() {
                     <div className="flex gap-4">
                         <div className="flex-1 bg-[#111] rounded-xl border border-gray-800 overflow-hidden">
                             <div className="flex gap-2 p-3 border-b border-gray-800 overflow-x-auto">
-                                {["all", "pending", "processing", "paid", "confirmed", "shipping", "delivered", "cancelled"].map((s) => (
+                                {["all", "pending", "paid", "confirmed", "shipping", "delivered", "cancelled"].map((s) => (
                                     <button
                                         key={s}
                                         onClick={() => setStatusFilter(s)}
@@ -372,21 +404,100 @@ export default function StaffDashboard() {
                                                 <p className="font-mono font-medium text-gray-200">{orderDetail.trackingCode}</p>
                                             </div>
                                         )}
-                                        <div className="space-y-2">
-                                            <p className="text-xs font-medium text-gray-300">Cập nhật trạng thái</p>
-                                            <div className="grid grid-cols-2 gap-2">
-                                                {["confirmed", "shipping", "delivered", "cancelled"].map((s) => (
-                                                    <button
-                                                        key={s}
-                                                        disabled={updatingStatus || orderDetail.orderStatus?.toLowerCase() === s}
-                                                        onClick={() => updateStatus(orderDetail.orderId, s)}
-                                                        className={`px-2 py-1.5 rounded-lg text-xs font-medium transition disabled:opacity-40 ${orderDetail.orderStatus?.toLowerCase() === s ? "bg-white text-black" : "border border-gray-700 text-gray-400 hover:bg-[#1a1a1a]"}`}
-                                                    >
-                                                        {statusInfo(s).label}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
+                                        {/* ========== ACTION PANEL ========== */}
+                                        {(() => {
+                                            const st = orderDetail.orderStatus?.toLowerCase();
+                                            const hasTracking = !!orderDetail.trackingCode;
+                                            const isTerminal = ['delivered', 'completed', 'cancelled', 'returned'].includes(st);
+                                            const isShipping = st === 'shipping';
+
+                                            if (isTerminal) return null;
+
+                                            return (
+                                                <div className="space-y-2">
+                                                    <p className="text-xs font-medium text-gray-300">Cập nhật trạng thái</p>
+
+                                                    {/* Bước 1: pending / paid → Xác nhận đơn (set processing) */}
+                                                    {(st === 'pending' || st === 'paid') && (
+                                                        <>
+                                                            <button
+                                                                disabled={updatingStatus}
+                                                                onClick={() => updateStatus(orderDetail.orderId, 'confirmed')}
+                                                                className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 hover:bg-cyan-500/20 transition"
+                                                            >
+                                                                ✓ Xác nhận đơn & chuẩn bị hàng
+                                                            </button>
+                                                            <button
+                                                                disabled={updatingStatus}
+                                                                onClick={() => updateStatus(orderDetail.orderId, 'cancelled')}
+                                                                className="w-full px-2 py-2 rounded-lg text-xs font-medium border border-red-700/40 text-red-400 hover:bg-red-500/10 transition"
+                                                            >
+                                                                × Hủy đơn
+                                                            </button>
+                                                        </>
+                                                    )}
+
+                                                    {/* Bước 2: processing / confirmed → Giao cho GHN */}
+                                                    {(st === 'processing' || st === 'confirmed') && !hasTracking && (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handlePushToGHN(orderDetail.orderId)}
+                                                                disabled={updatingStatus}
+                                                                className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition shadow-lg"
+                                                            >
+                                                                🚚 Giao cho GHN
+                                                            </button>
+                                                            <button
+                                                                disabled={updatingStatus}
+                                                                onClick={() => updateStatus(orderDetail.orderId, 'cancelled')}
+                                                                className="w-full px-2 py-2 rounded-lg text-xs font-medium border border-red-700/40 text-red-400 hover:bg-red-500/10 transition"
+                                                            >
+                                                                × Hủy đơn
+                                                            </button>
+                                                        </>
+                                                    )}
+
+                                                    {/* Bước 3: Đã có tracking hoặc Đang giao hàng */}
+                                                    {(isShipping || hasTracking) && (
+                                                        <div className="flex flex-col gap-2">
+                                                            <p className="text-xs text-purple-400 bg-purple-500/10 border border-purple-500/20 rounded-lg p-2 text-center">
+                                                                Đang giao hàng
+                                                            </p>
+                                                            <button
+                                                                disabled={updatingStatus}
+                                                                onClick={async () => {
+                                                                    try {
+                                                                        setUpdatingStatus(true);
+                                                                        const { toast } = await import('react-toastify');
+                                                                        const m = await import('../../services/shipmentService');
+                                                                        await m.shipmentService.mockWebhook(orderDetail.trackingCode, 'delivered');
+                                                                        toast.success('Cập nhật trạng thái: Đã giao hàng!');
+
+                                                                        // Tải lại danh sách đơn
+                                                                        fetch("/api/orders/manager/all", { headers })
+                                                                            .then((r) => r.json())
+                                                                            .then(setOrders)
+                                                                            .catch(console.error);
+
+                                                                        // Tải lại chi tiết đơn
+                                                                        openDetail(orderDetail.orderId);
+                                                                    } catch (e) {
+                                                                        console.error(e);
+                                                                        const { toast } = await import('react-toastify');
+                                                                        toast.error('Lỗi khi cập nhật trạng thái giao hàng');
+                                                                    } finally {
+                                                                        setUpdatingStatus(false);
+                                                                    }
+                                                                }}
+                                                                className="w-full px-2 py-2 rounded-lg text-xs font-medium border border-emerald-700/40 text-emerald-400 hover:bg-emerald-500/10 transition"
+                                                            >
+                                                                Xác nhận Giao thành công
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })()}
                                     </>
                                 ) : null}
                             </div>
@@ -491,8 +602,8 @@ export default function StaffDashboard() {
                                         {ticketDetail.messages?.map((m) => (
                                             <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
                                                 <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
-                                                        ? "bg-amber-500 text-neutral-900"
-                                                        : "bg-[#1a1a1a] border border-gray-800 text-gray-200"
+                                                    ? "bg-amber-500 text-neutral-900"
+                                                    : "bg-[#1a1a1a] border border-gray-800 text-gray-200"
                                                     }`}>
                                                     <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-neutral-800" : "text-gray-400"}`}>
                                                         {m.senderType === "STAFF" ? m.senderName : ticketDetail.customerName}

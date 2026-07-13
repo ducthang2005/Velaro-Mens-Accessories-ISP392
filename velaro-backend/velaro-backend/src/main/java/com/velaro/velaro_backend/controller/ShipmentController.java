@@ -3,6 +3,10 @@ package com.velaro.velaro_backend.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.velaro.velaro_backend.dto.request.GhnCreateOrderRequest;
 import com.velaro.velaro_backend.dto.request.GhnFeeRequest;
+import com.velaro.velaro_backend.entity.Order;
+import com.velaro.velaro_backend.entity.OrderItem;
+import com.velaro.velaro_backend.repository.OrderItemRepository;
+import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.service.GhnService;
 import com.velaro.velaro_backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +21,8 @@ public class ShipmentController {
 
     private final GhnService ghnService;
     private final OrderService orderService;
+    private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
 
     // Tính phí vận chuyển (public - dùng ở checkout)
     @PostMapping("/calculate-fee")
@@ -24,9 +30,120 @@ public class ShipmentController {
         return ResponseEntity.ok(ghnService.calculateFee(request));
     }
 
-    // Tạo đơn (chỉ MANAGER)
+    // Tạo đơn GHN từ orderId (backend tự build payload)
+    @PostMapping("/push-to-ghn/{orderId}")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
+    public ResponseEntity<?> pushToGhn(@PathVariable int orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+
+        if (order.getTrackingCode() != null && !order.getTrackingCode().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("message", "\u0110\u01a1n h\u00e0ng \u0111\u00e3 c\u00f3 m\u00e3 v\u1eadn \u0111\u01a1n: " + order.getTrackingCode()));
+        }
+
+        java.util.List<OrderItem> items = orderItemRepository.findByOrderOrderId(orderId);
+
+        // Calculate total from items
+        long totalAmount = items.stream()
+                .mapToLong(item -> item.getVariant().getPrice().longValue() * item.getQuantity())
+                .sum();
+        if (order.getShippingFee() != null) {
+            totalAmount += order.getShippingFee().longValue();
+        }
+
+        // Build payload
+        GhnCreateOrderRequest payload = new GhnCreateOrderRequest();
+        payload.setPaymentTypeId(1);
+        payload.setNote("Đơn hàng từ Velaro");
+        payload.setRequiredNote("CHOTHUHANG");
+        payload.setToName(order.getShippingName() != null ? order.getShippingName() : order.getAccount().getFullName());
+        payload.setToPhone(order.getShippingPhone() != null ? order.getShippingPhone() : order.getAccount().getPhone());
+        payload.setToAddress(order.getShippingAddress() != null ? order.getShippingAddress() : order.getAccount().getAddress());
+        // === RESOLVE DISTRICT & WARD via GHN Master Data ===
+        int toDistrictId = order.getShippingDistrictId() != null ? order.getShippingDistrictId() : 1452;
+        String dbWardCode = order.getShippingWardCode();
+
+        // Always validate wardCode against GHN master data to ensure it's accepted
+        String validatedWardCode = ghnService.validateOrFindWardCode(toDistrictId, dbWardCode);
+
+        // If the order's district has no valid wards in GHN, fallback to Quận 10 HCM
+        if (validatedWardCode == null) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn(
+                "[pushToGhn] No valid ward for districtId={}. Falling back to Quận 10 (1452)", toDistrictId
+            );
+            toDistrictId = 1452;
+            validatedWardCode = ghnService.getFirstWardCode(1452);
+        }
+        if (validatedWardCode == null) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("message", "Không tìm được phường hợp lệ trên GHN. Vui lòng liên hệ admin."));
+        }
+
+        payload.setToDistrictId(toDistrictId);
+        payload.setToWardCode(validatedWardCode);
+
+        org.slf4j.LoggerFactory.getLogger(getClass()).info(
+            "[pushToGhn] orderId={} wardCode={} (db={}) districtId={}",
+            orderId, validatedWardCode, dbWardCode, toDistrictId
+        );
+        payload.setCodAmount(0L);
+        payload.setContent("Giao đơn hàng " + order.getOrderCode());
+        payload.setWeight(500);
+        payload.setLength(20);
+        payload.setWidth(20);
+        payload.setHeight(10);
+        payload.setInsuranceValue(totalAmount);
+        payload.setServiceTypeId(2);
+        // Thông tin kho shop Velaro (FROM address) — bắt buộc để GHN biết điểm lấy hàng
+        payload.setFromName("Velaro Shop");
+        payload.setFromPhone("0909000111");
+        payload.setFromAddress("101 Nguyen Chi Thanh, Phuong 3");
+        payload.setFromWardName("Phuong 3");
+        payload.setFromDistrictName("Quan 10");
+        payload.setFromProvinceName("Ho Chi Minh");
+        payload.setItems(items.stream().map(item -> {
+            GhnCreateOrderRequest.GhnOrderItem gi = new GhnCreateOrderRequest.GhnOrderItem();
+            gi.setName(item.getVariant().getProduct().getProductName());
+            gi.setQuantity(item.getQuantity());
+            gi.setPrice(item.getVariant().getPrice().longValue());
+            return gi;
+        }).collect(java.util.stream.Collectors.toList()));
+
+        // Call GHN
+        JsonNode ghnResponse;
+        try {
+            ghnResponse = ghnService.createOrder(payload);
+        } catch (Exception e) {
+            return ResponseEntity.status(502)
+                    .body(java.util.Map.of("message", e.getMessage()));
+        }
+
+        // Extract tracking code (success path)
+        if (ghnResponse != null && ghnResponse.has("data") && !ghnResponse.get("data").isNull()
+                && ghnResponse.get("data").has("order_code")) {
+            String trackingCode = ghnResponse.get("data").get("order_code").asText();
+            orderService.assignTracking(orderId, trackingCode, "GHN");
+            return ResponseEntity.ok(java.util.Map.of(
+                    "trackingCode", trackingCode,
+                    "message", "Tạo đơn GHN thành công! Mã VĐ: " + trackingCode
+            ));
+        }
+        // GHN returned error body (4xx captured as JsonNode)
+        String ghnErrorMsg = ghnResponse != null && ghnResponse.has("message")
+                ? ghnResponse.get("message").asText()
+                : (ghnResponse != null ? ghnResponse.toString() : "null");
+        String ghnCodeMsg = ghnResponse != null && ghnResponse.has("code_message_value")
+                ? ghnResponse.get("code_message_value").asText()
+                : "";
+        String combined = ghnCodeMsg.isBlank() ? ghnErrorMsg : ghnErrorMsg + " — " + ghnCodeMsg;
+        return ResponseEntity.badRequest()
+                .body(java.util.Map.of("message", "Lỗi GHN: " + combined));
+    }
+
+    // Tạo đơn GHN từ payload thủ công (MANAGER, STAFF)
     @PostMapping("/create-order")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     public ResponseEntity<JsonNode> createOrder(@RequestBody GhnCreateOrderRequest request) {
         return ResponseEntity.ok(ghnService.createOrder(request));
     }
@@ -37,9 +154,9 @@ public class ShipmentController {
         return ResponseEntity.ok(ghnService.trackOrder(orderCode));
     }
 
-    // Hủy đơn (chỉ MANAGER)
+    // Hủy đơn (MANAGER, STAFF)
     @PostMapping("/cancel/{orderCode}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'STAFF')")
     public ResponseEntity<JsonNode> cancelOrder(@PathVariable String orderCode) {
         return ResponseEntity.ok(ghnService.cancelOrder(orderCode));
     }

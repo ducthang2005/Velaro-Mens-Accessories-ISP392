@@ -65,6 +65,8 @@ export default function OrderList() {
                 return "bg-purple-500/10 text-purple-400 border-purple-500/20";
             case "cancelled":
                 return "bg-red-500/10 text-red-400 border-red-500/20";
+            case "confirmed":
+                return "bg-cyan-500/10 text-cyan-400 border-cyan-500/20";
             default:
                 return "bg-gray-500/10 text-gray-400 border-gray-500/20";
         }
@@ -89,6 +91,8 @@ export default function OrderList() {
                 return "Đã hoàn hàng";
             case "cancelled":
                 return "Đã hủy";
+            case "confirmed":
+                return "Đã xác nhận";
             default:
                 return status;
         }

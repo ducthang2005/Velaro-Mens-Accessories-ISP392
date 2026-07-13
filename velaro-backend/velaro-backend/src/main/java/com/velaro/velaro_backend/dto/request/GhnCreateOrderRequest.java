@@ -55,6 +55,25 @@ public class GhnCreateOrderRequest {
     @JsonProperty("service_type_id")
     private Integer serviceTypeId = 2;
 
+    // Thông tin kho/shop gửi hàng (FROM address)
+    @JsonProperty("from_name")
+    private String fromName;
+
+    @JsonProperty("from_phone")
+    private String fromPhone;
+
+    @JsonProperty("from_address")
+    private String fromAddress;
+
+    @JsonProperty("from_ward_name")
+    private String fromWardName;
+
+    @JsonProperty("from_district_name")
+    private String fromDistrictName;
+
+    @JsonProperty("from_province_name")
+    private String fromProvinceName;
+
     @JsonProperty("items")
     private List<GhnOrderItem> items;
 

@@ -138,9 +138,14 @@ const VoucherManagePage = () => {
             inactive: 'bg-gray-800 text-gray-400 border border-gray-700',
             Expired: 'bg-red-500/10 text-red-400 border border-red-500/20',
         };
+        const textMap = {
+            active: 'Hoạt động',
+            inactive: 'Ngưng dùng',
+            Expired: 'Hết hạn',
+        };
         return (
-            <span className={`px-2 py-1 rounded text-xs font-medium border ${map[status] || 'bg-gray-800 text-gray-400 border-gray-700'}`}>
-                {status}
+            <span className={`px-2 py-1 rounded text-xs font-medium border whitespace-nowrap ${map[status] || 'bg-gray-800 text-gray-400 border-gray-700'}`}>
+                {textMap[status] || status}
             </span>
         );
     };
@@ -196,13 +201,13 @@ const VoucherManagePage = () => {
                             <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
                                 <tr>
                                     <th className="w-14 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">ID</th>
-                                    <th className="w-[34%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
+                                    <th className="w-[32%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
                                     <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Loại</th>
                                     <th className="w-[13%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Giá trị</th>
                                     <th className="w-[11%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tối thiểu</th>
                                     <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Hạn dùng</th>
                                     <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Đã dùng</th>
-                                    <th className="w-[8%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Trạng thái</th>
+                                    <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Trạng thái</th>
                                     <th className="w-20 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap"></th>
                                 </tr>
                             </thead>
@@ -362,7 +367,8 @@ const VoucherManagePage = () => {
                                 <label className={labelClass}>Trạng thái</label>
                                 <select className={inputClass} value={form.status}
                                     onChange={e => setForm(p => ({ ...p, status: e.target.value }))}>
-                                    {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                                    <option value="active">Hoạt động</option>
+                                    <option value="inactive">Ngưng dùng</option>
                                 </select>
                             </div>
                         </div>

@@ -284,7 +284,7 @@ export default function ProductList() {
           <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
               <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
-              <th className="w-[28%] px-4 py-3 text-left font-medium">Tên sản phẩm</th>
+              <th className="w-[35%] px-4 py-3 text-left font-medium">Tên sản phẩm</th>
               <th className="w-[18%] px-4 py-3 text-left font-medium">Danh mục</th>
               <th className="w-[18%] px-4 py-3 text-left font-medium">Thương hiệu</th>
               <th className="w-[14%] px-4 py-3 text-left font-medium">Trạng thái</th>

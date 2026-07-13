@@ -9,20 +9,21 @@ export default function CustomerList() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [formData, setFormData] = useState({ fullName: '', email: '', phone: '', status: 'active' });
   const itemsPerPage = 7;
 
-  useEffect(() => {
-    const fetchCustomers = async () => {
-      try {
-        const customers = await userService.getAll();
-        setCustomers(customers);
-      } catch (error) {
-        setError("Không thể tải danh sách khách hàng");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchCustomers = async () => {
+    try {
+      const data = await userService.getAll();
+      setCustomers(data);
+    } catch (error) {
+      setError("Không thể tải danh sách khách hàng");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchCustomers();
   }, []);
 
@@ -33,12 +34,44 @@ export default function CustomerList() {
 
   const handleEditClick = (customer) => {
     setSelectedCustomer(customer);
+    setFormData({
+      fullName: customer.fullName || '',
+      email: customer.email || '',
+      phone: customer.phone || '',
+      status: customer.status || 'active'
+    });
     setIsEditModalOpen(true);
   };
 
-  const handleDeleteClick = (customer) => {
+  const handleDeleteClick = async (customer) => {
     if (window.confirm(`Bạn có chắc muốn xóa khách hàng ${customer.fullName || customer.email}?`)) {
-      alert("Chức năng xóa đang được phát triển!");
+      try {
+        await userService.delete(customer.accountId);
+        fetchCustomers();
+      } catch (error) {
+        alert("Lỗi khi xóa khách hàng!");
+      }
+    }
+  };
+
+  const handleAddSubmit = async () => {
+    try {
+      await userService.create(formData);
+      setIsAddModalOpen(false);
+      setFormData({ fullName: '', email: '', phone: '', status: 'active' });
+      fetchCustomers();
+    } catch (error) {
+      alert("Lỗi khi thêm khách hàng! Vui lòng kiểm tra email đã tồn tại chưa.");
+    }
+  };
+
+  const handleEditSubmit = async () => {
+    try {
+      await userService.update(selectedCustomer.accountId, formData);
+      setIsEditModalOpen(false);
+      fetchCustomers();
+    } catch (error) {
+      alert("Lỗi khi cập nhật khách hàng!");
     }
   };
 
@@ -174,15 +207,15 @@ export default function CustomerList() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-1">Họ và tên</label>
-                <input type="text" className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập họ và tên" />
+                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập họ và tên" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
-                <input type="email" className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập email" />
+                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập email" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-1">Số điện thoại</label>
-                <input type="text" className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập số điện thoại" />
+                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập số điện thoại" />
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
@@ -193,7 +226,7 @@ export default function CustomerList() {
                 Hủy
               </button>
               <button
-                onClick={() => { alert('Chức năng thêm khách hàng đang được phát triển!'); setIsAddModalOpen(false); }}
+                onClick={handleAddSubmit}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
               >
                 Thêm mới
@@ -215,15 +248,15 @@ export default function CustomerList() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-1">Họ và tên</label>
-                <input type="text" defaultValue={selectedCustomer.fullName || ""} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
-                <input type="email" defaultValue={selectedCustomer.email || ""} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-1">Số điện thoại</label>
-                <input type="text" defaultValue={selectedCustomer.phone || ""} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
               </div>
               <div className="flex justify-between border-t border-gray-800 pt-3 mt-2">
                 <span className="text-gray-400">Số đơn đã mua</span>
@@ -235,7 +268,7 @@ export default function CustomerList() {
               </div>
               <div className="flex justify-between items-center pt-2">
                 <span className="text-gray-400">Trạng thái tài khoản</span>
-                <select className="bg-[#111] border border-gray-800 text-white rounded-lg px-3 py-1.5 outline-none text-sm focus:border-blue-500 transition-colors" defaultValue={selectedCustomer.status}>
+                <select className="bg-[#111] border border-gray-800 text-white rounded-lg px-3 py-1.5 outline-none text-sm focus:border-blue-500 transition-colors" value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})}>
                   <option value="active">Hoạt động (Active)</option>
                   <option value="pending">Chờ xử lý (Pending)</option>
                   <option value="suspended">Tạm khóa (Suspended)</option>
@@ -250,7 +283,7 @@ export default function CustomerList() {
                 Đóng
               </button>
               <button
-                onClick={() => { alert('Chức năng cập nhật đang được phát triển!'); setIsEditModalOpen(false); }}
+                onClick={handleEditSubmit}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
               >
                 Lưu thay đổi

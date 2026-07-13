@@ -101,8 +101,8 @@ export default function CategoryList() {
           <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
             <tr>
               <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
-              <th className="w-[22%] px-4 py-3 text-left font-medium">Tên danh mục</th>
-              <th className="w-[54%] px-4 py-3 text-left font-medium">Mô tả</th>
+              <th className="w-[20%] px-4 py-3 text-left font-medium">Tên danh mục</th>
+              <th className="w-[75%] px-4 py-3 text-left font-medium">Mô tả</th>
               <th className="w-[10%] px-4 py-3 text-center font-medium">Thao tác</th>
             </tr>
           </thead>
@@ -118,8 +118,10 @@ export default function CategoryList() {
                 <tr key={c.categoryId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{c.categoryId}</td>
                   <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{c.categoryName}</td>
-                  <td className={`px-3 py-1 align-middle text-gray-400 leading-4 text-[10px] break-words whitespace-normal line-clamp-2 overflow-hidden ${rowHeightClass}`}>
-                    {c.description}
+                  <td className={`px-3 py-1 align-middle text-gray-400 leading-4 text-[15px] whitespace-normal overflow-hidden ${rowHeightClass}`}>
+                    <div className="truncate">
+                      {c.description}
+                    </div>
                   </td>
                   <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
                     <div className="flex items-center justify-center gap-2">

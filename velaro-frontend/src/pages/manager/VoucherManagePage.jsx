@@ -201,7 +201,7 @@ const VoucherManagePage = () => {
                             <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
                                 <tr>
                                     <th className="w-14 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">ID</th>
-                                    <th className="w-[32%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
+                                    <th className="w-[12%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
                                     <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Loại</th>
                                     <th className="w-[13%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Giá trị</th>
                                     <th className="w-[11%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tối thiểu</th>

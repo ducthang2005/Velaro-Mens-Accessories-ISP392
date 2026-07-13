@@ -7,6 +7,7 @@ import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.service.SupportTicketService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -35,11 +36,17 @@ public class SupportTicketController {
     private String publicUrl;
 
     @PostMapping("/tickets")
-    public ResponseEntity<SupportTicketResponse> createTicket(
+    public ResponseEntity<?> createTicket(
             Authentication authentication,
             @RequestBody SupportTicketRequest request) {
-        return ResponseEntity.ok(
-                supportTicketService.createTicket(authentication.getName(), request));
+        try {
+            return ResponseEntity.ok(
+                    supportTicketService.createTicket(authentication.getName(), request));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     // Staff/Manager: xem tất cả ticket (list, không kèm thread đầy đủ)

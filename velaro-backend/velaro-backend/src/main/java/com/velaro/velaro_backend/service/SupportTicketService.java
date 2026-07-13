@@ -30,6 +30,9 @@ public class SupportTicketService {
     private final OrderRepository orderRepository;
     private final NotificationService notificationService;
 
+    private static final int MAX_TICKETS_PER_WINDOW = 3;
+    private static final long TICKET_WINDOW_HOURS = 48;
+
     private boolean isStaffOrManager(Account account) {
         return account.getRole().equalsIgnoreCase("staff")
                 || account.getRole().equalsIgnoreCase("manager")
@@ -40,6 +43,15 @@ public class SupportTicketService {
     public SupportTicketResponse createTicket(String email, SupportTicketRequest request) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        // Gioi han so ticket duoc tao trong 48h de chan spam
+        LocalDateTime windowStart = LocalDateTime.now().minusHours(TICKET_WINDOW_HOURS);
+        long recentCount = supportTicketRepository
+                .countByAccountAccountIdAndCreatedAtAfter(account.getAccountId(), windowStart);
+        if (recentCount >= MAX_TICKETS_PER_WINDOW) {
+            throw new IllegalStateException(
+                    "Bạn đã gửi quá " + MAX_TICKETS_PER_WINDOW + " yêu cầu hỗ trợ trong 48 giờ qua, vui lòng thử lại sau");
+        }
 
         SupportTicket ticket = new SupportTicket();
         ticket.setAccount(account);

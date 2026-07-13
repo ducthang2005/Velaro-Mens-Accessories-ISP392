@@ -4,6 +4,7 @@ import lombok.Data;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -14,15 +15,31 @@ public class OtpService {
 
     private static final long OTP_EXPIRY_MINUTES = 30;
     private static final long RESET_TOKEN_EXPIRY_MINUTES = 10;
+    private static final long OTP_COOLDOWN_SECONDS = 300; // 5 phut giua 2 lan gui
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final Map<String, OtpEntry> otpStorage = new ConcurrentHashMap<>();
     private final Map<String, ResetTokenEntry> resetTokenStorage = new ConcurrentHashMap<>();
+    private final Map<String, LocalDateTime> lastSentStorage = new ConcurrentHashMap<>();
 
     // Tao OTP 6 so, luu tam trong memory voi thoi gian het han
+    // Co kiem tra cooldown de chan spam gui lien tuc
     public String generateOtp(String email, String type) {
+        String key = buildKey(email, type);
+
+        LocalDateTime lastSent = lastSentStorage.get(key);
+        if (lastSent != null) {
+            long secondsPassed = Duration.between(lastSent, LocalDateTime.now()).getSeconds();
+            if (secondsPassed < OTP_COOLDOWN_SECONDS) {
+                long remaining = OTP_COOLDOWN_SECONDS - secondsPassed;
+                throw new IllegalStateException(
+                        "Vui long doi " + remaining + " giay truoc khi yeu cau gui lai OTP");
+            }
+        }
+
         String otp = String.format("%06d", RANDOM.nextInt(1000000));
-        otpStorage.put(buildKey(email, type), new OtpEntry(otp, LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES)));
+        otpStorage.put(key, new OtpEntry(otp, LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES)));
+        lastSentStorage.put(key, LocalDateTime.now());
         return otp;
     }
 
@@ -38,6 +55,8 @@ public class OtpService {
             return false;
         }
         otpStorage.remove(key);
+        // Xoa luon cooldown sau khi verify thanh cong de khong bi anh huong lan sau
+        lastSentStorage.remove(key);
         return true;
     }
 

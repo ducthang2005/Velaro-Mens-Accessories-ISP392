@@ -28,8 +28,8 @@ function ProductCard({ product }) {
                 </div>
             </div>
             <div className="border-t border-neutral-100 px-2 py-1.5">
-                
-                <a    href={`/products/${product.productId}`}
+
+                <a href={`/products/${product.productId}`}
                     target="_blank"
                     rel="noreferrer"
                     className="block w-full text-center text-xs font-medium text-amber-600 hover:text-amber-700 py-0.5"
@@ -135,11 +135,21 @@ export default function AiChatBox() {
         }
     };
 
-    const goToSupportForm = () => {
+    const goToSupportForm = async () => {
+        const token = localStorage.getItem("token");
+        if (token) {
+            try {
+                await fetch("/api/ai/request-support", {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+            } catch (err) {
+                console.error("Không gửi được yêu cầu hỗ trợ:", err);
+            }
+        }
         setIsOpen(false);
         navigate("/customer/support", { state: { openCreate: true } });
     };
-
     return (
         <div className="fixed bottom-5 right-5 z-50">
             {isOpen && (

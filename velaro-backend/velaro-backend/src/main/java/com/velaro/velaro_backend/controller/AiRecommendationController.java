@@ -52,18 +52,22 @@ public class AiRecommendationController {
 
     @PostMapping("/request-support")
     public ResponseEntity<Map<String, String>> requestSupport(
-            @RequestHeader("Authorization") String authHeader) {
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
 
-        // Lấy accountId của khách từ JWT
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(401).body(Map.of("message", "Vui lòng đăng nhập để được hỗ trợ trực tiếp"));
+        }
+
         String token = authHeader.replace("Bearer ", "");
         String email = jwtUtil.extractEmail(token);
 
         Account customer = accountRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElse(null);
+        if (customer == null) {
+            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tài khoản"));
+        }
 
-        // Tìm tất cả staff/admin để gửi notification
         List<Account> staffList = accountRepository.findByRoleIn(List.of("staff", "admin", "manager"));
-
         for (Account staff : staffList) {
             notificationService.createNotification(
                     staff.getAccountId(),

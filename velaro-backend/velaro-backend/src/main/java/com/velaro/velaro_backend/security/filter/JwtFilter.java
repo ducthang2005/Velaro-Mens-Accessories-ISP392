@@ -1,5 +1,6 @@
 package com.velaro.velaro_backend.security.filter;
 
+import com.velaro.velaro_backend.service.SessionActivityService;
 import com.velaro.velaro_backend.util.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,6 +21,7 @@ import java.util.List;
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final SessionActivityService sessionActivityService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -41,6 +43,11 @@ public class JwtFilter extends OncePerRequestFilter {
                 String role = jwtUtil.extractRole(token);
 
                 if (email != null && role != null) {
+                    if (!sessionActivityService.isSessionValid(email)) {
+                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Phiên đăng nhập đã hết hạn do không hoạt động");
+                        return;
+                    }
+
                     UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                             email, null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));

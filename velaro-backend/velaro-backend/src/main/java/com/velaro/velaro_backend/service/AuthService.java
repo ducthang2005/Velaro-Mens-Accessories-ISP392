@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +28,9 @@ public class AuthService {
     private final EmailService emailService;
     private final org.springframework.web.client.RestTemplate restTemplate;
 
+    // Luu tam thong tin dang ky trong memory, chi tao Account trong DB sau khi verify OTP thanh cong
+    private final Map<String, RegisterRequest> pendingRegistrations = new ConcurrentHashMap<>();
+
     public LoginResponse login(LoginRequest request) {
         Account account = accountRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
@@ -34,10 +38,6 @@ public class AuthService {
         if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
             securityLogService.logAction(request.getEmail(), "LOGIN_FAILED", "Sai mật khẩu");
             throw new RuntimeException("Sai mật khẩu");
-        }
-
-        if ("pending".equals(account.getStatus())) {
-            throw new RuntimeException("Tài khoản chưa xác thực email. Vui lòng kiểm tra email để lấy mã OTP.");
         }
 
         if (!"active".equals(account.getStatus())) {
@@ -51,68 +51,69 @@ public class AuthService {
     }
 
     public void register(RegisterRequest request) {
-        Account account = accountRepository.findByEmail(request.getEmail()).orElse(null);
-
-        if (account != null && "active".equals(account.getStatus())) {
+        if (accountRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new RuntimeException("Email đã được sử dụng");
         }
 
-        if (account == null) {
-            if (accountRepository.existsByPhone(request.getPhone())) {
-                throw new RuntimeException("Số điện thoại đã được sử dụng");
-            }
-            account = new Account();
-        } else {
-            // tai khoan cu dang pending -> cho phep dang ky lai, chi check sdt trung voi
-            // NGUOI KHAC
-            if (accountRepository.existsByPhoneAndAccountIdNot(request.getPhone(), account.getAccountId())) {
-                throw new RuntimeException("Số điện thoại đã được sử dụng");
-            }
+        if (accountRepository.existsByPhone(request.getPhone())) {
+            throw new RuntimeException("Số điện thoại đã được sử dụng");
         }
 
-        account.setFullName(request.getFullName());
-        account.setEmail(request.getEmail());
-        account.setPhone(request.getPhone());
-        account.setDateOfBirth(request.getDateOfBirth());
-        account.setGender(request.getGender());
-        account.setAddress(request.getAddress());
-        account.setPasswordHash(passwordEncoder.encode(request.getPasswordHash()));
-        account.setStatus("pending");
-        account.setRole("customer");
+        // chua luu DB, chi giu tam trong memory cho den khi verify OTP
+        pendingRegistrations.put(request.getEmail(), request);
 
-        accountRepository.save(account);
+        String otp = otpService.generateOtp(request.getEmail(), "REGISTER");
+        emailService.sendOtpEmail(request.getEmail(), otp, "xác thực tài khoản");
 
-        String otp = otpService.generateOtp(account.getEmail(), "REGISTER");
-        emailService.sendOtpEmail(account.getEmail(), otp, "xác thực tài khoản");
-
-        securityLogService.logAction(request.getEmail(), "REGISTER_SUCCESS", "Đăng ký thành công, chờ xác thực OTP");
+        securityLogService.logAction(request.getEmail(), "REGISTER_OTP_SENT", "Đã gửi OTP đăng ký, chờ xác thực");
     }
 
     public Map<String, String> verifyRegisterOtp(VerifyOtpRequest request) {
-        Account account = accountRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
+        RegisterRequest pending = pendingRegistrations.get(request.getEmail());
+        if (pending == null) {
+            throw new RuntimeException("Không tìm thấy thông tin đăng ký hoặc đã hết hạn, vui lòng đăng ký lại");
+        }
 
-        if (!otpService.verifyOtp(account.getEmail(), request.getOtp(), "REGISTER")) {
+        if (!otpService.verifyOtp(request.getEmail(), request.getOtp(), "REGISTER")) {
             throw new RuntimeException("OTP không hợp lệ hoặc đã hết hạn");
         }
 
+        // check lai truoc khi tao, tranh race condition neu email vua duoc dang ky boi request khac
+        if (accountRepository.findByEmail(pending.getEmail()).isPresent()) {
+            pendingRegistrations.remove(request.getEmail());
+            throw new RuntimeException("Email đã được sử dụng");
+        }
+        if (accountRepository.existsByPhone(pending.getPhone())) {
+            pendingRegistrations.remove(request.getEmail());
+            throw new RuntimeException("Số điện thoại đã được sử dụng");
+        }
+
+        Account account = new Account();
+        account.setFullName(pending.getFullName());
+        account.setEmail(pending.getEmail());
+        account.setPhone(pending.getPhone());
+        account.setDateOfBirth(pending.getDateOfBirth());
+        account.setGender(pending.getGender());
+        account.setAddress(pending.getAddress());
+        account.setPasswordHash(passwordEncoder.encode(pending.getPasswordHash()));
         account.setStatus("active");
+        account.setRole("customer");
+
         accountRepository.save(account);
-        securityLogService.logAction(request.getEmail(), "REGISTER_VERIFIED", "Xác thực email đăng ký thành công");
+        pendingRegistrations.remove(request.getEmail());
+
+        securityLogService.logAction(request.getEmail(), "REGISTER_VERIFIED", "Xác thực email đăng ký thành công, đã tạo tài khoản");
 
         return Map.of("message", "Xác thực thành công, bạn có thể đăng nhập");
     }
 
     public Map<String, String> resendRegisterOtp(String email) {
-        Account account = accountRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
-
-        if ("active".equals(account.getStatus())) {
-            throw new RuntimeException("Tài khoản đã được xác thực");
+        if (!pendingRegistrations.containsKey(email)) {
+            throw new RuntimeException("Không tìm thấy thông tin đăng ký, vui lòng đăng ký lại");
         }
 
-        String otp = otpService.generateOtp(account.getEmail(), "REGISTER");
-        emailService.sendOtpEmail(account.getEmail(), otp, "xác thực tài khoản");
+        String otp = otpService.generateOtp(email, "REGISTER");
+        emailService.sendOtpEmail(email, otp, "xác thực tài khoản");
 
         return Map.of("message", "Đã gửi lại mã OTP");
     }
@@ -165,13 +166,13 @@ public class AuthService {
             if (tokenInfo == null || !tokenInfo.containsKey("email")) {
                 throw new RuntimeException("Google token không hợp lệ");
             }
-            
+
             String email = (String) tokenInfo.get("email");
             String name = (String) tokenInfo.get("name");
             String picture = (String) tokenInfo.get("picture");
-            
+
             Account account = accountRepository.findByEmail(email).orElse(null);
-            
+
             if (account == null) {
                 account = new Account();
                 account.setEmail(email);
@@ -183,18 +184,12 @@ public class AuthService {
                 accountRepository.save(account);
                 securityLogService.logAction(email, "GOOGLE_REGISTER", "Đăng ký bằng Google thành công");
             } else {
-                if ("pending".equals(account.getStatus())) {
-                    account.setStatus("active");
-                    if (account.getAvatarUrl() == null && picture != null) {
-                        account.setAvatarUrl(picture);
-                    }
-                    accountRepository.save(account);
-                } else if (!"active".equals(account.getStatus())) {
+                if (!"active".equals(account.getStatus())) {
                     throw new RuntimeException("Tài khoản đã bị khóa");
                 }
                 securityLogService.logAction(email, "GOOGLE_LOGIN_SUCCESS", "Đăng nhập bằng Google thành công");
             }
-            
+
             String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
             return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
         } catch (Exception e) {

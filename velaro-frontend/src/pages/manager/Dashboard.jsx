@@ -104,7 +104,7 @@ export default function Dashboard() {
                             const isValid = ['paid', 'completed', 'delivered'].includes(order.orderStatus);
                             return isValid ? sum + Number(order.totalAmount || 0) : sum;
                         }, 0);
-                        pendingData = orders.filter(o => o.orderStatus === 'pending').length;
+                        pendingData = orders.filter(o => ["pending", "paid"].includes(o.orderStatus)).length;
 
                         const currentYear = new Date().getFullYear();
                         const monthlyData = Array.from({ length: 12 }, (_, i) => ({
@@ -258,7 +258,7 @@ export default function Dashboard() {
                                     <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                                         <ShoppingCart size={100} className="text-white" />
                                     </div>
-                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Tổng đơn hàng</h3>
+                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Đơn hàng hợp lệ</h3>
                                     <div className="mt-4 flex items-baseline gap-2 relative z-10">
                                         <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : stats.totalOrders}</span>
                                     </div>

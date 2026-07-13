@@ -36,6 +36,9 @@ const OrderPage = () => {
         };
 
         fetchOrders();
+
+        const interval = setInterval(fetchOrders, 5000);
+        return () => clearInterval(interval);
     }, []);
 
     const renderTimer = (order) => {

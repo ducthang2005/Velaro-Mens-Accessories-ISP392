@@ -57,11 +57,17 @@ export default function StaffDashboard() {
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
-    useEffect(() => {
+    const loadOrders = () => {
         fetch("/api/orders/manager/all", { headers })
             .then((r) => r.json())
             .then(setOrders)
             .catch(console.error);
+    };
+
+    useEffect(() => {
+        loadOrders();
+        const intervalId = setInterval(loadOrders, 5000);
+        return () => clearInterval(intervalId);
     }, []);
 
     const loadTickets = () => {
@@ -71,7 +77,11 @@ export default function StaffDashboard() {
             .catch(console.error);
     };
 
-    useEffect(() => { loadTickets(); }, []);
+    useEffect(() => {
+        loadTickets();
+        const intervalId = setInterval(loadTickets, 5000);
+        return () => clearInterval(intervalId);
+    }, []);
 
     const openDetail = async (orderId) => {
         setSelectedOrder(orderId);
@@ -251,7 +261,7 @@ export default function StaffDashboard() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     {[
                         { label: "Tổng đơn", value: orders.length, color: "text-white" },
-                        { label: "Chờ xác nhận", value: orders.filter(o => o.orderStatus?.toLowerCase() === "pending").length, color: "text-yellow-500" },
+                        { label: "Chờ xác nhận", value: orders.filter(o => ["pending", "paid"].includes(o.orderStatus?.toLowerCase())).length, color: "text-yellow-500" },
                         { label: "Đang giao", value: orders.filter(o => o.orderStatus?.toLowerCase() === "shipping").length, color: "text-purple-400" },
                         { label: "Ticket chưa xử lý", value: openTickets, color: "text-red-400" },
                     ].map((s) => (

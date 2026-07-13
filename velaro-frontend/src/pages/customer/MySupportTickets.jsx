@@ -214,10 +214,27 @@ export default function MySupportTickets() {
                     orderId: createForm.orderId ? parseInt(createForm.orderId) : null,
                 }),
             });
+
             if (!r.ok) {
-                const err = await r.json().catch(() => ({}));
-                throw new Error(err.message || "Gửi yêu cầu thất bại");
+                const errData = await r.json().catch(() => ({}));
+
+                // Kiểm tra xem errData có chứa thuộc tính error hay không
+                if (errData && errData.error) {
+                    // Lấy toàn bộ chuỗi error đó
+                    let fullError = errData.error;
+
+                    // Cắt bỏ phần mã lỗi "429 TOO_MANY_REQUESTS " (nếu có)
+                    const cleanMessage = fullError.replace(/^[0-9]+ [A-Z_]+ /, '').replace(/"/g, '');
+
+                    setCreateError(cleanMessage);
+                } else {
+                    setCreateError("Gửi yêu cầu thất bại");
+                }
+
+                setCreating(false); // Tắt loading
+                return; // Dừng hàm tại đây, không ném throw nữa
             }
+
             const created = await r.json();
             closeCreateModal();
             await loadTickets();
@@ -315,8 +332,8 @@ export default function MySupportTickets() {
                                     {detail.messages?.map((m) => (
                                         <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-start" : "justify-end"}`}>
                                             <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
-                                                    ? "bg-[#1a1a1a] border border-gray-800 text-gray-200"
-                                                    : "bg-amber-500 text-neutral-900"
+                                                ? "bg-[#1a1a1a] border border-gray-800 text-gray-200"
+                                                : "bg-amber-500 text-neutral-900"
                                                 }`}>
                                                 <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-amber-400" : "text-neutral-800"}`}>
                                                     {m.senderType === "STAFF" ? `${m.senderName} · Velaro Support` : "Bạn"}

@@ -12,14 +12,18 @@ import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.repository.SupportTicketMessageRepository;
 import com.velaro.velaro_backend.repository.SupportTicketRepository;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 @Service
 @RequiredArgsConstructor
 public class SupportTicketService {
@@ -49,7 +53,7 @@ public class SupportTicketService {
         long recentCount = supportTicketRepository
                 .countByAccountAccountIdAndCreatedAtAfter(account.getAccountId(), windowStart);
         if (recentCount >= MAX_TICKETS_PER_WINDOW) {
-            throw new IllegalStateException(
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "Bạn đã gửi quá " + MAX_TICKETS_PER_WINDOW + " yêu cầu hỗ trợ trong 48 giờ qua, vui lòng thử lại sau");
         }
 

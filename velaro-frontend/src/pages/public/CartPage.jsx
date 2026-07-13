@@ -31,8 +31,8 @@ export default function CartPage() {
         try {
             const updatedCart = await cartService.updateItem(cartItemId, newQty);
             setCart(updatedCart);
-        } catch {
-            toast.error("Cập nhật số lượng thất bại.");
+        } catch (err) {
+            toast.error(err.response?.data?.message || "Cập nhật số lượng thất bại.");
         }
     };
 

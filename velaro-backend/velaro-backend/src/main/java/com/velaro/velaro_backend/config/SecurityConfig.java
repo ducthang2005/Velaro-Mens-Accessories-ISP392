@@ -17,6 +17,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
@@ -24,62 +25,162 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtFilter jwtFilter;
+        private final JwtFilter jwtFilter;
 
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exc -> exc.authenticationEntryPoint((request, response, authException) -> {
-                    response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
-                }))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/v3/api-docs/**")
-                        .permitAll()
-                        .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/test-db").permitAll()
-                        .requestMatchers("/error").permitAll()
-                        .requestMatchers("/api/accounts/**", "/api/cart/**", "/api/orders/**", "/api/checkout/**",
-                                "/api/admin/**", "/api/notifications/**")
-                        .authenticated()
-                        .requestMatchers("/api/**").permitAll()
-                        .anyRequest().authenticated())
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        @Bean
+        public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+                http
+                                .csrf(csrf -> csrf.disable())
+                                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                                .exceptionHandling(exc -> exc
+                                                .authenticationEntryPoint((request, response, authException) -> {
+                                                        response.setStatus(
+                                                                        jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
+                                                        response.setContentType("application/json");
+                                                        response.getWriter().write("{\"error\":\"Unauthorized\"}");
+                                                })
+                                                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                                                        response.setStatus(
+                                                                        jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);
+                                                        response.setContentType("application/json");
+                                                        response.getWriter().write("{\"error\":\"Forbidden\"}");
+                                                }))
+                                .authorizeHttpRequests(auth -> auth
 
-        return http.build();
-    }
+                                                // Public
+                                                .requestMatchers(
+                                                                "/swagger-ui/**",
+                                                                "/v3/api-docs/**")
+                                                .permitAll()
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
+                                                .requestMatchers("/api/auth/**").permitAll()
 
-        configuration.addAllowedOrigin("http://localhost:3000");
-        configuration.addAllowedHeader("*");
-        configuration.addAllowedMethod("*");
-        configuration.setAllowCredentials(true);
+                                                .requestMatchers(
+                                                                "/api/payments/momo/ipn",
+                                                                "/api/payments/sepay/webhook",
+                                                                "/api/ai/request-support")
+                                                .permitAll()
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
+                                                .requestMatchers(HttpMethod.GET,
+                                                                "/api/shipment/provinces",
+                                                                "/api/shipment/districts/*",
+                                                                "/api/shipment/wards/*",
+                                                                "/api/shipment/tracking/*")
+                                                .permitAll()
 
-        return source;
-    }
+                                                .requestMatchers(HttpMethod.POST,
+                                                                "/api/shipment/calculate-fee",
+                                                                "/api/shipment/webhook")
+                                                .permitAll()
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+                                                .requestMatchers(HttpMethod.GET,
+                                                                "/api/products/**",
+                                                                "/api/categories/**",
+                                                                "/api/brands/**",
+                                                                "/api/reviews/product/*")
+                                                .permitAll()
 
-    @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-        return config.getAuthenticationManager();
-    }
+                                                // Admin
+                                                .requestMatchers(
+                                                                "/api/admin/**",
+                                                                "/api/admin/security-logs")
+                                                .hasRole("ADMIN")
 
-    @Bean
-    public org.springframework.web.client.RestTemplate restTemplate() {
-        return new org.springframework.web.client.RestTemplate();
-    }
+                                                // Admin, Manager & Staff
+                                                .requestMatchers(
+                                                                "/api/orders/manager/**")
+                                                .hasAnyRole("ADMIN", "MANAGER", "STAFF")
+
+                                                // Admin & Manager create
+                                                .requestMatchers(HttpMethod.POST,
+                                                                "/api/products/**",
+                                                                "/api/categories/**",
+                                                                "/api/brands/**",
+                                                                "/api/vouchers/**")
+                                                .hasAnyRole("ADMIN", "MANAGER")
+
+                                                // Admin & Manager update
+                                                .requestMatchers(HttpMethod.PUT,
+                                                                "/api/products/**",
+                                                                "/api/categories/**",
+                                                                "/api/brands/**",
+                                                                "/api/vouchers/**")
+                                                .hasAnyRole("ADMIN", "MANAGER")
+
+                                                // Admin & Manager delete
+                                                .requestMatchers(HttpMethod.DELETE,
+                                                                "/api/products/**",
+                                                                "/api/categories/**",
+                                                                "/api/brands/**",
+                                                                "/api/vouchers/**")
+                                                .hasAnyRole("ADMIN", "MANAGER")
+
+                                                // Admin, Manager & Staff support operations
+                                                .requestMatchers(HttpMethod.GET,
+                                                                "/api/support/tickets")
+                                                .hasAnyRole("ADMIN", "MANAGER", "STAFF")
+
+                                                .requestMatchers(HttpMethod.PUT,
+                                                                "/api/support/tickets/*/status")
+                                                .hasAnyRole("ADMIN", "MANAGER", "STAFF")
+
+                                                .requestMatchers(HttpMethod.POST,
+                                                                "/api/support/tickets/*/reply")
+                                                .hasAnyRole("ADMIN", "MANAGER", "STAFF")
+
+                                                .requestMatchers("/api/inventory/**")
+                                                .hasAnyRole("ADMIN", "MANAGER", "STAFF")
+
+                                                // Authenticated users
+                                                .requestMatchers(
+                                                                "/api/accounts/**",
+                                                                "/api/cart/**",
+                                                                "/api/orders/**",
+                                                                "/api/notifications/**",
+                                                                "/api/reviews/**",
+                                                                "/api/payments/**",
+                                                                "/api/shipment/**",
+                                                                "/api/support/**",
+                                                                "/api/ai/chat",
+                                                                "/api/users",
+                                                                "/api/vouchers/**")
+                                                .authenticated()
+
+                                                .anyRequest().authenticated())
+                                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+
+                return http.build();
+        }
+
+        @Bean
+        public CorsConfigurationSource corsConfigurationSource() {
+                CorsConfiguration configuration = new CorsConfiguration();
+
+                configuration.addAllowedOrigin("http://localhost:3000");
+                configuration.addAllowedHeader("*");
+                configuration.addAllowedMethod("*");
+                configuration.setAllowCredentials(true);
+
+                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+                source.registerCorsConfiguration("/**", configuration);
+
+                return source;
+        }
+
+        @Bean
+        public PasswordEncoder passwordEncoder() {
+                return new BCryptPasswordEncoder();
+        }
+
+        @Bean
+        public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+                return config.getAuthenticationManager();
+        }
+
+        @Bean
+        public org.springframework.web.client.RestTemplate restTemplate() {
+                return new org.springframework.web.client.RestTemplate();
+        }
 }

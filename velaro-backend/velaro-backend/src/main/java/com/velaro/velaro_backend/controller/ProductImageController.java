@@ -18,7 +18,7 @@ public class ProductImageController {
     private final ProductImageService productImageService;
 
     @PostMapping("/{productId}/images")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<Map<String, String>> uploadImage(
             @PathVariable int productId,
             @RequestParam("file") MultipartFile file,
@@ -39,7 +39,7 @@ public class ProductImageController {
     }
 
     @DeleteMapping("/images/{imageId}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<Void> deleteImage(@PathVariable int imageId) {
         productImageService.deleteImage(imageId);
         return ResponseEntity.noContent().build();

@@ -1,5 +1,7 @@
 package com.velaro.velaro_backend.security.filter;
 
+import com.velaro.velaro_backend.entity.Account;
+import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.service.SessionActivityService;
 import com.velaro.velaro_backend.util.JwtUtil;
 import jakarta.servlet.FilterChain;
@@ -22,6 +24,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final SessionActivityService sessionActivityService;
+    private final AccountRepository accountRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -43,6 +46,17 @@ public class JwtFilter extends OncePerRequestFilter {
                 String role = jwtUtil.extractRole(token);
 
                 if (email != null && role != null) {
+                    Account account = accountRepository.findByEmail(email)
+                            .filter(candidate -> "active".equalsIgnoreCase(candidate.getStatus()))
+                            .filter(candidate -> candidate.getRole() != null
+                                    && candidate.getRole().equalsIgnoreCase(role))
+                            .orElse(null);
+
+                    if (account == null) {
+                        filterChain.doFilter(request, response);
+                        return;
+                    }
+
                     if (!sessionActivityService.isSessionValid(email)) {
                         response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Phiên đăng nhập đã hết hạn do không hoạt động");
                         return;
@@ -50,7 +64,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
                     UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                             email, null,
-                            List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));
+                            List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().toUpperCase())));
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             }

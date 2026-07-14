@@ -35,7 +35,7 @@ public class BrandController {
     // 2. API Thêm mới Brand (CREATE)
     // ==========================================
     @PostMapping
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<BrandResponse> createBrand(@RequestBody BrandRequest request) {
         return ResponseEntity.ok(brandService.createBrand(request));
     }
@@ -44,7 +44,7 @@ public class BrandController {
     // 3. API Cập nhật Brand (UPDATE)
     // ==========================================
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<BrandResponse> updateBrand(@PathVariable Integer id, @RequestBody BrandRequest request) {
         return ResponseEntity.ok(brandService.updateBrand(id, request));
     }
@@ -53,7 +53,7 @@ public class BrandController {
     // 4. API Xóa Brand (DELETE)
     // ==========================================
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<?> deleteBrand(@PathVariable Integer id) {
         try {
             brandService.deleteBrand(id);
@@ -69,7 +69,7 @@ public class BrandController {
     // 5. API Upload Brand Logo
     // ==========================================
     @PostMapping("/upload-logo")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<?> uploadBrandLogo(@RequestParam("file") MultipartFile file) {
         try {
             String uploadedUrl = r2StorageService.uploadBrandImage(file); 

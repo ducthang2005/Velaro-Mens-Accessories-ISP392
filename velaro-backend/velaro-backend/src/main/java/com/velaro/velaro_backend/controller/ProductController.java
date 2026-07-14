@@ -33,19 +33,19 @@ public class ProductController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<ProductResponse> create(@RequestBody ProductRequest request) {
         return ResponseEntity.ok(productService.createProduct(request));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<ProductResponse> update(@PathVariable int id, @RequestBody ProductRequest request) {
         return ResponseEntity.ok(productService.updateProduct(id, request));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<Void> delete(@PathVariable int id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
@@ -58,7 +58,7 @@ public class ProductController {
     }
 
     @PostMapping("/variants")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<ProductVariantResponse> createVariant(@RequestBody ProductVariantRequest request) {
         if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá sản phẩm phải là số dương");
@@ -67,7 +67,7 @@ public class ProductController {
     }
 
     @PutMapping("/variants/{variantId}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<ProductVariantResponse> updateVariant(@PathVariable int variantId,
             @RequestBody ProductVariantRequest request) {
         if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
@@ -77,7 +77,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/variants/{variantId}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<Void> deleteVariant(@PathVariable int variantId) {
         productService.deleteVariant(variantId);
         return ResponseEntity.noContent().build();

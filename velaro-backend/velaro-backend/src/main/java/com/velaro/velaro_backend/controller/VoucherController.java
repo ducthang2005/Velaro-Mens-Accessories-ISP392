@@ -47,6 +47,14 @@ public class VoucherController {
         return ResponseEntity.ok(voucherService.getVoucherById(id));
     }
 
+    @GetMapping("/available")
+    public ResponseEntity<List<VoucherResponse>> getAvailableVouchersForUser(java.security.Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.ok(java.util.Collections.emptyList());
+        }
+        return ResponseEntity.ok(voucherService.getAvailableVouchersForUser(principal.getName()));
+    }
+
     // Customer endpoint (optional, e.g. for checking voucher status without applying)
     @GetMapping("/check/{code}")
     public ResponseEntity<VoucherResponse> checkVoucher(@PathVariable String code) {

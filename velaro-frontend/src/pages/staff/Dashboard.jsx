@@ -253,8 +253,8 @@ export default function StaffDashboard() {
         <div className="min-h-screen bg-[#050505] p-6 text-gray-200">
             <div className="max-w-7xl mx-auto">
                 <div className="mb-6">
-                    <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-300 to-gray-500">Staff Dashboard</h1>
-                    <p className="text-sm text-gray-400 mt-1">Quản lý đơn hàng và yêu cầu hỗ trợ</p>
+                    <h1 className="text-3xl font-bold text-white tracking-wide">Staff Dashboard</h1>
+                    <p className="text-sm text-gray-300 mt-2">Quản lý đơn hàng và yêu cầu hỗ trợ</p>
                 </div>
 
                 {/* Stats */}
@@ -612,10 +612,10 @@ export default function StaffDashboard() {
                                         {ticketDetail.messages?.map((m) => (
                                             <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
                                                 <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
-                                                    ? "bg-amber-500 text-neutral-900"
+                                                    ? "bg-[#1a1710] border border-[#d4af37]/30 text-gray-200"
                                                     : "bg-[#1a1a1a] border border-gray-800 text-gray-200"
                                                     }`}>
-                                                    <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-neutral-800" : "text-gray-400"}`}>
+                                                    <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-[#d4af37]" : "text-gray-400"}`}>
                                                         {m.senderType === "STAFF" ? m.senderName : ticketDetail.customerName}
                                                     </p>
                                                     {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
@@ -628,7 +628,7 @@ export default function StaffDashboard() {
                                                             />
                                                         </a>
                                                     )}
-                                                    <p className={`text-[10px] mt-1 ${m.senderType === "STAFF" ? "text-neutral-700" : "text-gray-500"}`}>
+                                                    <p className="text-[10px] mt-1 text-gray-500">
                                                         {formatDate(m.createdAt)}
                                                     </p>
                                                 </div>

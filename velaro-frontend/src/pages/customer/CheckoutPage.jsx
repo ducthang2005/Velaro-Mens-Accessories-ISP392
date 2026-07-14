@@ -53,8 +53,8 @@ const CheckoutPage = () => {
 
         const fetchVouchers = async () => {
             try {
-                const data = await voucherService.getAllVouchers();
-                setAvailableVouchers(data.filter(v => v.status === 'active' || v.status === 'ACTIVE'));
+                const data = await voucherService.getAvailableVouchers();
+                setAvailableVouchers(data);
             } catch (err) {
                 console.error("Lỗi tải voucher:", err);
             }

@@ -19,6 +19,10 @@ const voucherService = {
     // Check voucher info (không apply, chỉ preview)
     checkVoucher: (code) =>
         api.get(`/vouchers/check/${code}`).then(r => r.data),
+
+    // Lấy voucher khả dụng cho user hiện tại
+    getAvailableVouchers: () =>
+        api.get(`/vouchers/available`).then(r => r.data),
 };
 
 export default voucherService;

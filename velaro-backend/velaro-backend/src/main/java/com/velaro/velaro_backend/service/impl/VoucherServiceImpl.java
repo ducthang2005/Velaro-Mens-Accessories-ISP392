@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 @Service
@@ -63,6 +64,28 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
+    public List<VoucherResponse> getAvailableVouchersForUser(String email) {
+        Account account = accountRepository.findByEmail(email).orElse(null);
+        if (account == null) {
+            return Collections.emptyList();
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        List<Voucher> allVouchers = voucherRepository.findAll();
+
+        return allVouchers.stream()
+                .filter(v -> "active".equalsIgnoreCase(v.getStatus()))
+                .filter(v -> v.getStartDate() == null || !now.isBefore(v.getStartDate()))
+                .filter(v -> v.getEndDate() == null || !now.isAfter(v.getEndDate()))
+                .filter(v -> v.getUsageLimit() == null || v.getUsedCount() < v.getUsageLimit())
+                .filter(v -> userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), v.getVoucherId())
+                        .map(uv -> !"used".equalsIgnoreCase(uv.getStatus()))
+                        .orElse(true)) // Include if not present or not used
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public VoucherResponse getVoucherByCode(String code) {
         Voucher voucher = voucherRepository.findByVoucherCode(code)
                 .orElseThrow(() -> new RuntimeException("Voucher is invalid or expired."));
@@ -76,37 +99,38 @@ public class VoucherServiceImpl implements VoucherService {
         }
 
         Voucher voucher = voucherRepository.findByVoucherCode(voucherCode)
-                .orElseThrow(() -> new RuntimeException("MSG10: Voucher is invalid or expired."));
+                .orElseThrow(() -> new RuntimeException("Voucher is invalid or expired."));
 
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
-        // Validations for MSG10
+        // Validations
         if (!"active".equalsIgnoreCase(voucher.getStatus())) {
-            throw new RuntimeException("Voucher is invalid or expired.");
+            throw new RuntimeException("Mã giảm giá này hiện không hoạt động.");
         }
 
         LocalDateTime now = LocalDateTime.now();
         if (voucher.getStartDate() != null && now.isBefore(voucher.getStartDate())) {
-            throw new RuntimeException("Voucher is invalid or expired.");
+            throw new RuntimeException("Mã giảm giá này chưa đến thời gian sử dụng.");
         }
         if (voucher.getEndDate() != null && now.isAfter(voucher.getEndDate())) {
-            throw new RuntimeException("Voucher is invalid or expired.");
+            throw new RuntimeException("Mã giảm giá này đã hết hạn sử dụng.");
         }
 
         if (voucher.getUsageLimit() != null && voucher.getUsedCount() >= voucher.getUsageLimit()) {
-            throw new RuntimeException("Voucher is invalid or expired.");
+            throw new RuntimeException("Mã giảm giá này đã hết lượt sử dụng.");
         }
 
         if (voucher.getMinOrderValue() != null && totalCartValue.compareTo(voucher.getMinOrderValue()) < 0) {
-            throw new RuntimeException("Voucher is invalid or expired.");
+            throw new RuntimeException(
+                    "Đơn hàng chưa đạt giá trị tối thiểu (" + voucher.getMinOrderValue() + "đ) để áp dụng mã này.");
         }
 
         // Check if user has already used this voucher
         userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), voucher.getVoucherId())
                 .ifPresent(uv -> {
                     if ("used".equalsIgnoreCase(uv.getStatus())) {
-                        throw new RuntimeException("Voucher is invalid or expired.");
+                        throw new RuntimeException("Bạn đã sử dụng mã giảm giá này rồi.");
                     }
                 });
 

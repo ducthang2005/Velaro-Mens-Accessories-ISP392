@@ -13,6 +13,7 @@ public interface VoucherService {
     VoucherResponse getVoucherById(int voucherId);
     List<VoucherResponse> getAllVouchers();
     VoucherResponse getVoucherByCode(String code);
+    List<VoucherResponse> getAvailableVouchersForUser(String email);
     
     // Method to calculate discount and validate voucher for checkout
     BigDecimal calculateDiscountAndValidate(String voucherCode, String email, BigDecimal totalCartValue);

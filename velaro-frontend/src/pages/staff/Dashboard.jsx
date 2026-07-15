@@ -54,11 +54,12 @@ export default function StaffDashboard() {
     const threadEndRef = useRef(null);
     const replyFileInputRef = useRef(null);
 
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
     const loadOrders = () => {
-        fetch("/api/orders/manager/all", { headers })
+        fetch(`${API_BASE_URL}/orders/manager/all`, { headers })
             .then((r) => r.json())
             .then(setOrders)
             .catch(console.error);
@@ -71,7 +72,7 @@ export default function StaffDashboard() {
     }, []);
 
     const loadTickets = () => {
-        fetch("/api/support/tickets", { headers })
+        fetch(`${API_BASE_URL}/support/tickets`, { headers })
             .then((r) => r.json())
             .then(setTickets)
             .catch(console.error);
@@ -88,7 +89,7 @@ export default function StaffDashboard() {
         setLoadingDetail(true);
         setOrderDetail(null);
         try {
-            const r = await fetch(`/api/orders/${orderId}`, { headers });
+            const r = await fetch(`${API_BASE_URL}/orders/${orderId}`, { headers });
             if (!r.ok) {
                 const err = await r.json().catch(() => ({}));
                 throw new Error(err.message || `Lỗi ${r.status} khi tải chi tiết đơn`);
@@ -106,7 +107,7 @@ export default function StaffDashboard() {
     const updateStatus = async (orderId, status) => {
         setUpdatingStatus(true);
         try {
-            await fetch(`/api/orders/${orderId}/status`, {
+            await fetch(`${API_BASE_URL}/orders/${orderId}/status`, {
                 method: "PUT",
                 headers,
                 body: JSON.stringify({ status }),
@@ -128,7 +129,7 @@ export default function StaffDashboard() {
             const { toast } = await import('react-toastify');
             toast.info(`Đang đẩy đơn hàng lên GHN...`);
 
-            const res = await fetch(`/api/shipment/push-to-ghn/${orderId}`, {
+            const res = await fetch(`${API_BASE_URL}/shipment/push-to-ghn/${orderId}`, {
                 method: "POST",
                 headers
             });
@@ -142,8 +143,9 @@ export default function StaffDashboard() {
             }
             toast.success(`Tạo đơn GHN thành công! Mã VĐ: ${data.trackingCode}`);
             openDetail(orderId);
-            fetch("/api/orders/manager/all", { headers })
-                .then((r) => r.json())
+            // Update state safely
+            fetch(`${API_BASE_URL}/orders/manager/all`, { headers })
+                .then(r => r.json())
                 .then(setOrders)
                 .catch(console.error);
         } catch (e) {
@@ -159,7 +161,7 @@ export default function StaffDashboard() {
         setLoadingTicketDetail(true);
         setTicketDetail(null);
         try {
-            const r = await fetch(`/api/support/tickets/${ticketId}/detail`, { headers });
+            const r = await fetch(`${API_BASE_URL}/support/tickets/${ticketId}/detail`, { headers });
             if (!r.ok) {
                 const err = await r.json().catch(() => ({}));
                 throw new Error(err.message || `Lỗi ${r.status} khi tải chi tiết yêu cầu`);
@@ -178,7 +180,7 @@ export default function StaffDashboard() {
     }, [ticketDetail?.messages]);
 
     const updateTicketStatus = async (ticketId, status) => {
-        await fetch(`/api/support/tickets/${ticketId}/status`, {
+        await fetch(`${API_BASE_URL}/support/tickets/${ticketId}/status`, {
             method: "PUT",
             headers,
             body: JSON.stringify({ status }),
@@ -211,7 +213,7 @@ export default function StaffDashboard() {
                 setUploadingImage(true);
                 const formData = new FormData();
                 formData.append("file", replyImage);
-                const uploadRes = await fetch("/api/support/upload", {
+                const uploadRes = await fetch(`${API_BASE_URL}/support/upload`, {
                     method: "POST",
                     headers: { Authorization: `Bearer ${token}` },
                     body: formData,
@@ -222,7 +224,7 @@ export default function StaffDashboard() {
                 setUploadingImage(false);
             }
 
-            const r = await fetch(`/api/support/tickets/${ticketDetail.ticketId}/reply`, {
+            const r = await fetch(`${API_BASE_URL}/support/tickets/${ticketDetail.ticketId}/reply`, {
                 method: "POST",
                 headers,
                 body: JSON.stringify({ reply: replyText, imageUrl }),
@@ -483,9 +485,9 @@ export default function StaffDashboard() {
                                                                         await m.shipmentService.mockWebhook(orderDetail.trackingCode, 'delivered');
                                                                         toast.success('Cập nhật trạng thái: Đã giao hàng!');
 
-                                                                        // Tải lại danh sách đơn
-                                                                        fetch("/api/orders/manager/all", { headers })
-                                                                            .then((r) => r.json())
+                                                                        // reload the orders
+                                                                        fetch(`${API_BASE_URL}/orders/manager/all`, { headers })
+                                                                            .then(r => r.json())
                                                                             .then(setOrders)
                                                                             .catch(console.error);
 

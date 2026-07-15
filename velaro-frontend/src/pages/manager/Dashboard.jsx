@@ -281,7 +281,6 @@ export default function Dashboard() {
                                     </div>
                                 </div>
                             </div>
-
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl">
                                     <h3 className="text-gray-200 font-semibold mb-8 flex items-center text-sm uppercase tracking-widest">
@@ -289,24 +288,30 @@ export default function Dashboard() {
                                         Doanh thu & Đơn hàng
                                     </h3>
                                     <div className="h-64 w-full">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <AreaChart data={loading ? [] : revenueData}>
-                                                <defs>
-                                                    <linearGradient id="colorRevenueLuxury" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor="#ffffff" stopOpacity={0.2} />
-                                                        <stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
-                                                    </linearGradient>
-                                                </defs>
-                                                <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
-                                                <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
-                                                <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val / 1000}k`} />
-                                                <Tooltip
-                                                    contentStyle={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '8px', color: '#fff' }}
-                                                    itemStyle={{ color: '#fff' }}
-                                                />
-                                                <Area type="monotone" dataKey="revenue" stroke="#ffffff" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenueLuxury)" />
-                                            </AreaChart>
-                                        </ResponsiveContainer>
+                                        {revenueData && revenueData.length > 0 ? (
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <AreaChart data={revenueData}>
+                                                    <defs>
+                                                        <linearGradient id="colorRevenueLuxury" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="#ffffff" stopOpacity={0.2} />
+                                                            <stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
+                                                    <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
+                                                    <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val / 1000}k`} />
+                                                    <Tooltip
+                                                        contentStyle={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '8px', color: '#fff' }}
+                                                        itemStyle={{ color: '#fff' }}
+                                                    />
+                                                    <Area type="monotone" dataKey="revenue" stroke="#ffffff" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenueLuxury)" />
+                                                </AreaChart>
+                                            </ResponsiveContainer>
+                                        ) : (
+                                            <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+                                                Chưa có dữ liệu
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                                 <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl">

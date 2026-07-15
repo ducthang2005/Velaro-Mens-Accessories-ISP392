@@ -60,8 +60,18 @@ export default function StaffDashboard() {
 
     const loadOrders = () => {
         fetch(`${API_BASE_URL}/orders/manager/all`, { headers })
-            .then((r) => r.json())
-            .then(setOrders)
+            .then((r) => {
+                if (r.status === 401 || r.status === 403) {
+                    localStorage.clear();
+                    window.location.href = "/login";
+                    return [];
+                }
+                return r.json();
+            })
+            .then(data => {
+                if (Array.isArray(data)) setOrders(data);
+                else setOrders([]);
+            })
             .catch(console.error);
     };
 
@@ -73,8 +83,16 @@ export default function StaffDashboard() {
 
     const loadTickets = () => {
         fetch(`${API_BASE_URL}/support/tickets`, { headers })
-            .then((r) => r.json())
-            .then(setTickets)
+            .then((r) => {
+                if (r.status === 401 || r.status === 403) {
+                    return [];
+                }
+                return r.json();
+            })
+            .then(data => {
+                if (Array.isArray(data)) setTickets(data);
+                else setTickets([]);
+            })
             .catch(console.error);
     };
 

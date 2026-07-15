@@ -158,7 +158,14 @@ public class SecurityConfig {
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
 
+                // Add specific allowed origins, you can add FRONTEND_URL in Render's Environment Variables
+                String frontendUrl = System.getenv("FRONTEND_URL");
+                if (frontendUrl != null && !frontendUrl.isEmpty()) {
+                        configuration.addAllowedOrigin(frontendUrl);
+                }
                 configuration.addAllowedOrigin("http://localhost:3000");
+                configuration.addAllowedOrigin("http://localhost:5173"); // Vite default
+                configuration.addAllowedOriginPattern("*"); // Hoặc dùng pattern cho phép tất cả nhưng vẫn có credential
                 configuration.addAllowedHeader("*");
                 configuration.addAllowedMethod("*");
                 configuration.setAllowCredentials(true);

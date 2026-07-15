@@ -2,7 +2,7 @@ import axios from "axios";
 
 const api = axios.create({
     // Thêm /api vào đây để các service con gọi /auth/login sẽ thành /api/auth/login
-    baseURL: "http://localhost:8080/api",
+    baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api",
     headers: {
         "Content-Type": "application/json",
     },

@@ -53,7 +53,7 @@ export default function CartPage() {
     const items = cart?.items || [];
 
     return (
-        <div className="bg-white text-gray-900 min-h-screen">
+        <div className="bg-primary text-textPrimary min-h-screen">
             <div className="max-w-5xl mx-auto px-6 py-12">
                 <h1 className="text-3xl font-bold uppercase tracking-widest mb-10">Giỏ hàng</h1>
 
@@ -70,11 +70,11 @@ export default function CartPage() {
                                     <img
                                         src={item.imageUrl || "/assets/images/product1.jpg"}
                                         alt={item.productName}
-                                        className="w-20 h-20 object-cover rounded bg-gray-100"
+                                        className="w-20 h-20 object-cover rounded bg-secondary"
                                     />
                                     <div className="flex-1">
                                         <p className="font-medium text-sm">{item.productName}</p>
-                                        <p className="text-xs text-gray-500 mt-1">
+                                        <p className="text-xs text-textSecondary mt-1">
                                             {item.size && <>Size: {item.size} </>}
                                             {item.color && <>· Màu: {item.color}</>}
                                         </p>
@@ -84,14 +84,14 @@ export default function CartPage() {
                                     <div className="flex items-center border rounded">
                                         <button
                                             onClick={() => handleQuantityChange(item.cartItemId, item.quantity - 1)}
-                                            className="w-8 h-8 flex items-center justify-center hover:bg-gray-100"
+                                            className="w-8 h-8 flex items-center justify-center hover:bg-secondary"
                                         >
                                             −
                                         </button>
                                         <span className="w-10 text-center text-sm">{item.quantity}</span>
                                         <button
                                             onClick={() => handleQuantityChange(item.cartItemId, item.quantity + 1)}
-                                            className="w-8 h-8 flex items-center justify-center hover:bg-gray-100"
+                                            className="w-8 h-8 flex items-center justify-center hover:bg-secondary"
                                         >
                                             +
                                         </button>
@@ -121,7 +121,7 @@ export default function CartPage() {
                                 </div>
                                 <Link
                                     to={ROUTES.CHECKOUT}
-                                    className="block w-full text-center bg-gray-900 text-white font-bold uppercase tracking-widest py-4 hover:opacity-90 transition"
+                                    className="block w-full text-center rounded-lg bg-accentGold text-white font-bold uppercase tracking-widest py-4 hover:bg-accentHover transition-colors shadow-md"
                                 >
                                     Tiến hành đặt hàng
                                 </Link>

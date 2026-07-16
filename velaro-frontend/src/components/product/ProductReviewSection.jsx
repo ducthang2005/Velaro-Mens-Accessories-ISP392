@@ -256,8 +256,8 @@ export default function ProductReviewSection({ productId, user }) {
                 )}
 
                 {!user && (
-                    <div className="mb-10 p-4 border border-dashed border-neutral-800 bg-neutral-900/10 rounded-2xl text-center text-xs text-neutral-500">
-                        Bạn cần <Link to="/login" className="text-[#cca43b] underline font-medium">Đăng nhập</Link> để thực hiện viết đánh giá cho sản phẩm.
+                    <div className="mb-10 p-4 border border-dashed border-borderColor bg-tertiary/50 rounded-2xl text-center text-xs text-textSecondary">
+                        Bạn cần <Link to="/login" className="text-accentGold underline font-medium">Đăng nhập</Link> để thực hiện viết đánh giá cho sản phẩm.
                     </div>
                 )}
 
@@ -265,35 +265,35 @@ export default function ProductReviewSection({ productId, user }) {
                 {reviewLoading ? (
                     <div className="space-y-6 animate-pulse">
                         {[1, 2].map((n) => (
-                            <div key={n} className="border-b border-neutral-900 pb-6">
-                                <div className="h-4 bg-neutral-800 rounded w-24 mb-3"></div>
+                            <div key={n} className="border-b border-borderColor pb-6">
+                                <div className="h-4 bg-tertiary rounded w-24 mb-3"></div>
                                 <div className="flex gap-3 mb-3">
-                                    <div className="w-10 h-10 rounded-full bg-neutral-800"></div>
+                                    <div className="w-10 h-10 rounded-full bg-tertiary"></div>
                                     <div className="space-y-2 flex-1">
-                                        <div className="h-4 bg-neutral-800 rounded w-1/4"></div>
-                                        <div className="h-3 bg-neutral-800 rounded w-1/6"></div>
+                                        <div className="h-4 bg-tertiary rounded w-1/4"></div>
+                                        <div className="h-3 bg-tertiary rounded w-1/6"></div>
                                     </div>
                                 </div>
-                                <div className="h-4 bg-neutral-800 rounded w-3/4"></div>
+                                <div className="h-4 bg-tertiary rounded w-3/4"></div>
                             </div>
                         ))}
                     </div>
                 ) : (
                     <div className="space-y-8">
                         {reviews.map((review) => (
-                            <div key={review.reviewId} className="group border-b border-neutral-800/60 pb-6 last:border-0 last:pb-0 transition-all duration-300">
+                            <div key={review.reviewId} className="group border-b border-borderColor pb-6 last:border-0 last:pb-0 transition-all duration-300">
                                 {editingReview.id === review.reviewId ? (
                                     /* --- FORM CHỈNH SỬA --- */
-                                    <div className="space-y-4 bg-neutral-900/40 p-5 rounded-2xl border border-neutral-800 animate-fadeIn">
+                                    <div className="space-y-4 bg-tertiary/40 p-5 rounded-2xl border border-borderColor animate-fadeIn">
                                         <div>
-                                            <p className="text-xs text-neutral-400 tracking-wider mb-2 font-medium">Chọn số sao của bạn</p>
+                                            <p className="text-xs text-textSecondary tracking-wider mb-2 font-medium">Chọn số sao của bạn</p>
                                             <div className="flex gap-1.5">
                                                 {STARS.map((star) => (
                                                     <button
                                                         key={star}
                                                         type="button"
                                                         onClick={() => setEditingReview(prev => ({ ...prev, rating: star }))}
-                                                        className={`text-2xl transition-all transform hover:scale-115 dynamic-star ${editingReview.rating >= star ? "text-[#cca43b] drop-shadow-[0_0_6px_rgba(204,164,59,0.3)]" : "text-neutral-700 hover:text-[#cca43b]"
+                                                        className={`text-2xl transition-all transform hover:scale-115 dynamic-star ${editingReview.rating >= star ? "text-accentGold drop-shadow-[0_0_6px_rgba(204,164,59,0.3)]" : "text-textMuted hover:text-accentGold"
                                                             }`}
                                                     >
                                                         ★
@@ -303,11 +303,11 @@ export default function ProductReviewSection({ productId, user }) {
                                         </div>
 
                                         <div>
-                                            <p className="text-xs text-neutral-400 uppercase tracking-wider mb-2 font-medium">Nội dung bình luận</p>
+                                            <p className="text-xs text-textSecondary uppercase tracking-wider mb-2 font-medium">Nội dung bình luận</p>
                                             <textarea
                                                 value={editingReview.comment}
                                                 onChange={(e) => setEditingReview(prev => ({ ...prev, comment: e.target.value }))}
-                                                className="w-full bg-[#0b0b0b] border border-neutral-800 p-4 rounded-xl text-neutral-200 min-h-[110px] outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b]/30 transition text-sm leading-relaxed"
+                                                className="w-full bg-primary border border-borderColor p-4 rounded-xl text-textPrimary min-h-[110px] outline-none focus:border-accentGold focus:ring-1 focus:ring-accentGold/30 transition text-sm leading-relaxed"
                                             />
                                         </div>
 
@@ -315,13 +315,13 @@ export default function ProductReviewSection({ productId, user }) {
                                             <button
                                                 onClick={() => handleUpdate(review.reviewId)}
                                                 disabled={reviewSubmitting}
-                                                className="bg-[#cca43b] hover:bg-[#b08b30] disabled:bg-neutral-700 disabled:text-neutral-400 text-black px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg cursor-pointer"
+                                                className="bg-accentGold hover:bg-accentHover disabled:bg-tertiary disabled:text-textMuted text-black px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg cursor-pointer"
                                             >
                                                 {reviewSubmitting ? "Đang lưu..." : "Cập nhật"}
                                             </button>
                                             <button
                                                 onClick={() => setEditingReview({ id: null, rating: 0, comment: "" })}
-                                                className="border border-neutral-700 hover:border-neutral-500 px-5 py-2 rounded-xl text-xs text-neutral-300 uppercase tracking-wider transition cursor-pointer"
+                                                className="border border-borderColor hover:border-textSecondary px-5 py-2 rounded-xl text-xs text-textSecondary uppercase tracking-wider transition cursor-pointer"
                                             >
                                                 Hủy bỏ
                                             </button>
@@ -337,24 +337,24 @@ export default function ProductReviewSection({ productId, user }) {
                                                     <img
                                                         src={(user && user.email === review.accountEmail) ? user.avatarUrl : review.accountAvatar}
                                                         alt={review.accountName || "Avatar"}
-                                                        className="w-10 h-10 rounded-full object-cover border border-neutral-800 ring-2 ring-neutral-900 mt-0.5"
+                                                        className="w-10 h-10 rounded-full object-cover border border-borderColor ring-2 ring-secondary mt-0.5"
                                                     />
                                                 ) : (
-                                                    <div className="w-10 h-10 rounded-full bg-neutral-800 border border-neutral-700 flex items-center justify-center text-xs font-bold text-neutral-300 uppercase mt-0.5 shrink-0">
+                                                    <div className="w-10 h-10 rounded-full bg-tertiary border border-borderColor flex items-center justify-center text-xs font-bold text-textSecondary uppercase mt-0.5 shrink-0">
                                                         {review.accountName ? review.accountName.charAt(0) : "U"}
                                                     </div>
                                                 )}
 
                                                 <div>
                                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                        <span className="font-semibold text-sm text-neutral-200">
+                                                        <span className="font-semibold text-sm text-textPrimary">
                                                             {review.accountName || "Người dùng ẩn danh"}
                                                         </span>
-                                                        <div className="text-[#cca43b] text-[20px] tracking-wider flex gap-0.5">
+                                                        <div className="text-accentGold text-[20px] tracking-wider flex gap-0.5">
                                                             {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}
                                                         </div>
                                                     </div>
-                                                    <p className="text-[10px] text-neutral-500 mt-1">
+                                                    <p className="text-[10px] text-textSecondary mt-1">
                                                         {new Date(review.createdAt).toLocaleDateString("vi-VN", { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                                     </p>
                                                 </div>
@@ -362,15 +362,15 @@ export default function ProductReviewSection({ productId, user }) {
 
                                             {user && (user.id === review.accountId || user.email === review.accountEmail) && (
                                                 <div className="flex gap-2 text-[11px] uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity duration-200 shrink-0 mt-1">
-                                                    <button onClick={() => startEdit(review)} className="text-blue-400 hover:text-blue-300 transition cursor-pointer">Sửa</button>
-                                                    <span className="text-neutral-800">|</span>
-                                                    <button onClick={() => handleDelete(review.reviewId)} className="text-red-400 hover:text-red-300 transition cursor-pointer">Xóa</button>
+                                                    <button onClick={() => startEdit(review)} className="text-blue-400 hover:text-blue-500 transition cursor-pointer">Sửa</button>
+                                                    <span className="text-textMuted">|</span>
+                                                    <button onClick={() => handleDelete(review.reviewId)} className="text-red-400 hover:text-red-500 transition cursor-pointer">Xóa</button>
                                                 </div>
                                             )}
                                         </div>
 
-                                        <p className="text-neutral-300 text-sm leading-relaxed mt-3 pl-1 bg-[#171717]/30 p-3 rounded-xl border border-neutral-950">
-                                            {review.comment || <span className="text-neutral-600 italic">Không có nội dung bình luận.</span>}
+                                        <p className="text-textPrimary text-sm leading-relaxed mt-3 pl-1 bg-tertiary/50 p-3 rounded-xl border border-borderColor">
+                                            {review.comment || <span className="text-textMuted italic">Không có nội dung bình luận.</span>}
                                         </p>
                                     </div>
                                 )}
@@ -378,9 +378,9 @@ export default function ProductReviewSection({ productId, user }) {
                         ))}
 
                         {reviews.length === 0 && (
-                            <div className="text-center py-10 bg-neutral-900/20 rounded-2xl border border-dashed border-neutral-800">
-                                <span className="text-3xl block mb-2 text-neutral-600">💬</span>
-                                <p className="text-neutral-500 text-sm italic">Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên!</p>
+                            <div className="text-center py-10 bg-tertiary/50 rounded-2xl border border-dashed border-borderColor">
+                                <span className="text-3xl block mb-2 text-textSecondary">💬</span>
+                                <p className="text-textSecondary text-sm italic">Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên!</p>
                             </div>
                         )}
                     </div>

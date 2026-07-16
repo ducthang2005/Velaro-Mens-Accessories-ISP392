@@ -1,0 +1,202 @@
+package com.velaro.velaro_backend.service;
+
+import com.velaro.velaro_backend.dto.request.ReturnRequestDto;
+import com.velaro.velaro_backend.dto.response.ReturnResponse;
+import com.velaro.velaro_backend.entity.*;
+import com.velaro.velaro_backend.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ReturnService {
+
+    private final ReturnRequestRepository returnRequestRepository;
+    private final ReturnItemRepository returnItemRepository;
+    private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final AccountRepository accountRepository;
+    private final PaymentRepository paymentRepository;
+
+    private static final List<String> ACTIVE_STATUSES = List.of("pending", "approved", "returning", "received");
+
+    @Transactional
+    public ReturnResponse createReturnRequest(String email, ReturnRequestDto dto) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        Order order = orderRepository.findById(dto.getOrderId())
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+
+        if (order.getAccount().getAccountId() != account.getAccountId()) {
+            throw new RuntimeException("Bạn không có quyền trả hàng cho đơn này");
+        }
+
+        if (!"delivered".equalsIgnoreCase(order.getOrderStatus())) {
+            throw new RuntimeException("Chỉ có thể trả hàng khi đơn đã giao thành công");
+        }
+
+        if (returnRequestRepository.existsByOrderOrderIdAndReturnStatusIn(dto.getOrderId(), ACTIVE_STATUSES)) {
+            throw new RuntimeException("Đơn hàng này đã có yêu cầu trả hàng đang xử lý");
+        }
+
+        ReturnRequest returnRequest = new ReturnRequest();
+        returnRequest.setOrder(order);
+        returnRequest.setAccount(account);
+        returnRequest.setReason(dto.getReason());
+        returnRequest.setDescription(dto.getDescription());
+        returnRequest.setReturnStatus("pending");
+        returnRequest = returnRequestRepository.save(returnRequest);
+
+        ReturnRequest finalReturnRequest = returnRequest;
+        List<ReturnItem> items = dto.getItems().stream().map(itemDto -> {
+            OrderItem orderItem = orderItemRepository.findById(itemDto.getOrderItemId())
+                    .orElseThrow(() -> new RuntimeException("OrderItem not found"));
+
+            if (itemDto.getQuantity() > orderItem.getQuantity()) {
+                throw new RuntimeException("Số lượng trả vượt quá số lượng đã mua");
+            }
+
+            ReturnItem item = new ReturnItem();
+            item.setReturnRequest(finalReturnRequest);
+            item.setOrderItem(orderItem);
+            item.setQuantity(itemDto.getQuantity());
+            item.setImageUrls(itemDto.getImageUrls());
+            return item;
+        }).collect(Collectors.toList());
+
+        returnItemRepository.saveAll(items);
+
+        return toResponse(returnRequest, items);
+    }
+
+    public List<ReturnResponse> getMyReturns(String email) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+        return returnRequestRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId())
+                .stream().map(r -> toResponse(r, returnItemRepository.findByReturnRequest_ReturnId(r.getReturnId())))
+                .collect(Collectors.toList());
+    }
+
+    public List<ReturnResponse> getAllReturns(String status) {
+        List<ReturnRequest> list = (status == null || status.isBlank())
+                ? returnRequestRepository.findAllByOrderByCreatedAtDesc()
+                : returnRequestRepository.findByReturnStatusOrderByCreatedAtDesc(status);
+        return list.stream()
+                .map(r -> toResponse(r, returnItemRepository.findByReturnRequest_ReturnId(r.getReturnId())))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void approveReturn(String staffEmail, int returnId) {
+        ReturnRequest rr = getReturnOrThrow(returnId);
+        requirePending(rr);
+        Account staff = accountRepository.findByEmail(staffEmail)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        rr.setReturnStatus("approved");
+        rr.setReviewedByAccount(staff);
+        rr.setReviewedAt(LocalDateTime.now());
+        returnRequestRepository.save(rr);
+    }
+
+    @Transactional
+    public void rejectReturn(String staffEmail, int returnId, String rejectReason) {
+        ReturnRequest rr = getReturnOrThrow(returnId);
+        requirePending(rr);
+        Account staff = accountRepository.findByEmail(staffEmail)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        rr.setReturnStatus("rejected");
+        rr.setReviewedByAccount(staff);
+        rr.setReviewedAt(LocalDateTime.now());
+        rr.setRejectReason(rejectReason);
+        returnRequestRepository.save(rr);
+    }
+
+    @Transactional
+    public void markReturning(int returnId) {
+        ReturnRequest rr = getReturnOrThrow(returnId);
+        if (!"approved".equals(rr.getReturnStatus())) {
+            throw new RuntimeException("Yêu cầu chưa được duyệt");
+        }
+        rr.setReturnStatus("returning");
+        returnRequestRepository.save(rr);
+    }
+
+    @Transactional
+    public void markReceived(int returnId) {
+        ReturnRequest rr = getReturnOrThrow(returnId);
+        if (!"returning".equals(rr.getReturnStatus())) {
+            throw new RuntimeException("Trạng thái không hợp lệ để xác nhận đã nhận hàng");
+        }
+        rr.setReturnStatus("received");
+        returnRequestRepository.save(rr);
+    }
+
+    // Staff xác nhận đã hoàn tiền thủ công (chuyển khoản qua SePay/ngân hàng)
+    @Transactional
+    public void confirmManualRefund(String staffEmail, int returnId, String refundTransactionCode) {
+        ReturnRequest rr = getReturnOrThrow(returnId);
+        if (!"received".equals(rr.getReturnStatus())) {
+            throw new RuntimeException("Chỉ hoàn tiền sau khi đã nhận hàng trả về");
+        }
+
+        Account staff = accountRepository.findByEmail(staffEmail)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        Payment payment = paymentRepository.findFirstByOrderOrderIdAndPaymentStatus(
+                rr.getOrder().getOrderId(), "completed")
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch thanh toán thành công cho đơn này"));
+
+        BigDecimal refundAmount = rr.getRefundAmount() != null
+                ? rr.getRefundAmount()
+                : payment.getAmount();
+
+        rr.setReturnStatus("refunded");
+        rr.setRefundAmount(refundAmount);
+        rr.setRefundTransactionCode(refundTransactionCode);
+        rr.setReviewedByAccount(staff);
+        returnRequestRepository.save(rr);
+    }
+
+    private ReturnRequest getReturnOrThrow(int returnId) {
+        return returnRequestRepository.findById(returnId)
+                .orElseThrow(() -> new RuntimeException("Return request not found"));
+    }
+
+    private void requirePending(ReturnRequest rr) {
+        if (!"pending".equals(rr.getReturnStatus())) {
+            throw new RuntimeException("Yêu cầu này đã được xử lý");
+        }
+    }
+
+    private ReturnResponse toResponse(ReturnRequest r, List<ReturnItem> items) {
+        ReturnResponse dto = new ReturnResponse();
+        dto.setReturnId(r.getReturnId());
+        dto.setOrderId(r.getOrder().getOrderId());
+        dto.setOrderCode(r.getOrder().getOrderCode());
+        dto.setReason(r.getReason());
+        dto.setDescription(r.getDescription());
+        dto.setReturnStatus(r.getReturnStatus());
+        dto.setRefundAmount(r.getRefundAmount());
+        dto.setRefundTransactionCode(r.getRefundTransactionCode());
+        dto.setRejectReason(r.getRejectReason());
+        dto.setCreatedAt(r.getCreatedAt());
+        dto.setReviewedAt(r.getReviewedAt());
+        dto.setItems(items.stream().map(i -> {
+            ReturnResponse.ReturnItemResponse ir = new ReturnResponse.ReturnItemResponse();
+            ir.setOrderItemId(i.getOrderItem().getOrderItemId());
+            ir.setQuantity(i.getQuantity());
+            ir.setImageUrls(i.getImageUrls());
+            return ir;
+        }).collect(Collectors.toList()));
+        return dto;
+    }
+}

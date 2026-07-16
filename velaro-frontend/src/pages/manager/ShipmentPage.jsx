@@ -1,7 +1,7 @@
 // src/pages/manager/ShipmentPage.jsx
 import { useState, useEffect } from 'react';
 import { TrackingModal } from '../../components/shipment';
-import axios from 'axios';
+import api from '../../services/api';
 import { toast } from 'react-toastify';
 
 const token = () => localStorage.getItem('token');
@@ -35,7 +35,7 @@ export default function ShipmentPage() {
     const fetchOrders = async () => {
         setLoading(true);
         try {
-            const { data } = await axios.get('/api/orders/manager/all', authHeaders());
+            const { data } = await api.get('/orders/manager/all');
             setOrders(data);
         } catch {
             setOrders([]);
@@ -57,10 +57,9 @@ export default function ShipmentPage() {
         setAssignLoading(true);
         setAssignMsg('');
         try {
-            await axios.put(
-                `/api/orders/${assignForm.orderId}/tracking`,
-                { trackingCode: assignForm.trackingCode, shippingService: assignForm.shippingService },
-                authHeaders()
+            await api.put(
+                `/orders/${assignForm.orderId}/tracking`,
+                { trackingCode: assignForm.trackingCode, shippingService: assignForm.shippingService }
             );
             setAssignMsg('✓ Gán tracking thành công');
             setAssignForm({ orderId: '', trackingCode: '', shippingService: 'GHN' });
@@ -78,7 +77,7 @@ export default function ShipmentPage() {
         try {
             toast.info(`Đang đẩy đơn hàng #${orderId} lên GHN...`);
             // 1. Get order details to build payload
-            const { data: orderDetails } = await axios.get(`/api/orders/${orderId}`, authHeaders());
+            const { data: orderDetails } = await api.get(`/orders/${orderId}`);
 
             // 2. Build GHN Payload
             const payload = {
@@ -106,16 +105,15 @@ export default function ShipmentPage() {
             };
 
             // 3. Call GHN API
-            const { data: ghnResponse } = await axios.post('/api/shipment/create-order', payload, authHeaders());
+            const { data: ghnResponse } = await api.post('/shipment/create-order', payload);
 
             if (ghnResponse && ghnResponse.data && ghnResponse.data.order_code) {
                 const orderCodeGHN = ghnResponse.data.order_code;
 
                 // 4. Save tracking code to DB
-                await axios.put(
-                    `/api/orders/${orderId}/tracking`,
-                    { trackingCode: orderCodeGHN, shippingService: 'GHN' },
-                    authHeaders()
+                await api.put(
+                    `/orders/${orderId}/tracking`,
+                    { trackingCode: orderCodeGHN, shippingService: 'GHN' }
                 );
 
                 toast.success(`Tạo đơn GHN thành công! Mã VĐ: ${orderCodeGHN}`);
@@ -297,7 +295,7 @@ export default function ShipmentPage() {
                                                     <button
                                                         onClick={async () => {
                                                             try {
-                                                                await axios.put(`/api/orders/${order.orderId}/status`, { status: 'processing' }, authHeaders());
+                                                                await api.put(`/orders/${order.orderId}/status`, { status: 'processing' });
                                                                 toast.success('Đã duyệt đơn! Trạng thái: Đang chuẩn bị hàng');
                                                                 fetchOrders();
                                                             } catch (e) {

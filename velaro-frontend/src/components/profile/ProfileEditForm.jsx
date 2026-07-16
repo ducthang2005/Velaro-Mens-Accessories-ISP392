@@ -7,8 +7,8 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
   const { updateUser } = useAuth();
 
   // --- Styles đồng bộ với CheckoutPage ---
-  const inputStyle = "w-full bg-transparent border-0 border-b-2 border-[#151b2b]/30 focus:ring-0 focus:border-[#151b2b] px-0 py-3 text-lg text-black font-semibold placeholder-gray-400 transition-colors outline-none";
-  const labelStyle = "text-xs text-gray-500 uppercase tracking-wider mb-1";
+  const inputStyle = "w-full bg-transparent border-0 border-b-2 border-textPrimary/30 focus:ring-0 focus:border-textPrimary px-0 py-3 text-lg text-textPrimary font-semibold placeholder-textMuted transition-colors outline-none";
+  const labelStyle = "text-xs text-textSecondary uppercase tracking-wider mb-1";
   const errorStyle = "mt-2 text-xs text-red-500 font-medium";
 
   const [formData, setFormData] = useState({
@@ -126,12 +126,12 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
 
   return (
     <div className="h-full flex flex-col">
-      <h3 className="text-xl font-bold border-b pb-4 mb-6 text-gray-800">Chỉnh sửa thông tin</h3>
+      <h3 className="text-xl font-bold border-b border-borderColor pb-4 mb-6 text-textPrimary">Chỉnh sửa thông tin</h3>
 
       <form onSubmit={handleSaveInfo} className="flex-1 flex flex-col space-y-5">
         <div>
           <label className={labelStyle}>Địa chỉ Email</label>
-          <input value={profile?.email || ''} disabled className={`${inputStyle} bg-gray-100 cursor-not-allowed text-gray-500`} />
+          <input value={profile?.email || ''} disabled className={`${inputStyle} bg-tertiary cursor-not-allowed text-textSecondary`} />
         </div>
 
         {/* Các trường khác giữ nguyên cấu trúc nhưng đổi class */}
@@ -166,11 +166,11 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
         </div>
 
         {/* Nút lưu & hủy đã ở đúng vị trí cuối cùng bên phải */}
-        <div className="flex justify-end gap-3 mt-auto pt-6 border-t border-gray-100">
-          <button type="button" onClick={onCancel} className="px-6 py-2 border border-gray-300 rounded hover:bg-gray-50 transition text-gray-700">
+        <div className="flex justify-end gap-3 mt-auto pt-6 border-t border-borderColor">
+          <button type="button" onClick={onCancel} className="px-6 py-2 border border-borderColor rounded hover:bg-tertiary transition text-textPrimary">
             Hủy
           </button>
-          <button type="submit" disabled={loading} className="px-6 py-2 bg-black text-white rounded hover:bg-gray-800 transition">
+          <button type="submit" disabled={loading} className="px-6 py-2 bg-textPrimary text-primary rounded hover:bg-textSecondary hover:text-white transition">
             {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
           </button>
         </div>

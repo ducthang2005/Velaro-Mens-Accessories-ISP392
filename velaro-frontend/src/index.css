@@ -1,18 +1,65 @@
     @import "tailwindcss";
 
+    @theme {
+      --color-primary: var(--bg-primary);
+      --color-secondary: var(--bg-secondary);
+      --color-tertiary: var(--bg-tertiary);
+      --color-textPrimary: var(--text-primary);
+      --color-textSecondary: var(--text-secondary);
+      --color-textMuted: var(--text-muted);
+      --color-borderColor: var(--border-color);
+      --color-borderHover: var(--border-hover);
+      --color-accentGold: var(--accent-gold);
+      --color-accentHover: var(--accent-hover);
+    }
+
+    @layer base {
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-tertiary: #ebebeb;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --text-muted: #888888;
+            --border-color: #e5e5e5;
+            --border-hover: #cccccc;
+            --accent-gold: #cca43b;
+            --accent-hover: #b08b30;
+        }
+
+        .dark {
+            --bg-primary: #111111;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #161616;
+            --text-primary: #ffffff;
+            --text-secondary: #9ca3af; /* tailwind gray-400 */
+            --text-muted: #6b7280; /* tailwind gray-500 */
+            --border-color: #262626; /* neutral-800 equivalent */
+            --border-hover: #404040;
+            --accent-gold: #cca43b;
+            --accent-hover: #b08b30;
+        }
+    }
+
+    body {
+        background-color: var(--bg-primary);
+        color: var(--text-primary);
+        transition: background-color 300ms, color 300ms;
+    }
+
     .custom-scrollbar::-webkit-scrollbar {
         width: 4px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-track {
-        background: #1a1a1a;
+        background: var(--bg-secondary);
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #cca43b;
+        background: var(--accent-gold);
         border-radius: 2px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: #b08b30;
+        background: var(--accent-hover);
     }

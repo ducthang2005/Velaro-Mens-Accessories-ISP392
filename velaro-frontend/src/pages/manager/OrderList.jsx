@@ -68,7 +68,7 @@ export default function OrderList() {
             case "confirmed":
                 return "bg-cyan-500/10 text-cyan-400 border-cyan-500/20";
             default:
-                return "bg-gray-500/10 text-gray-400 border-gray-500/20";
+                return "bg-gray-500/10 text-textSecondary border-gray-500/20";
         }
     };
 
@@ -138,7 +138,7 @@ export default function OrderList() {
 
     if (loading) {
         return (
-            <div className="p-6 text-center text-gray-400">
+            <div className="p-6 text-center text-textSecondary">
                 Đang tải danh sách đơn hàng...
             </div>
         );
@@ -152,15 +152,15 @@ export default function OrderList() {
         <div className="p-6">
             {/* Phần Header */}
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-white">
+                <h1 className="text-2xl font-bold text-textPrimary">
                     Quản lý Đơn hàng
                 </h1>
-                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-                    Tổng số: <span className="text-white font-medium">{orders.length}</span> đơn hàng
+                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+                    Tổng số: <span className="text-textPrimary font-medium">{orders.length}</span> đơn hàng
                 </div>
                 <button
                     onClick={handleExportCSV}
-                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg flex items-center gap-2"
+                    className="bg-green-600 hover:bg-green-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors shadow-lg flex items-center gap-2"
                 >
                     <svg
                         className="w-4 h-4"
@@ -180,9 +180,9 @@ export default function OrderList() {
             </div>
 
             {/* Khung Bảng Dữ Liệu */}
-            <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
-                <table className="w-full table-fixed text-sm text-gray-300 border-collapse">
-                    <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+            <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+                <table className="w-full table-fixed text-sm text-textSecondary border-collapse">
+                    <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                         <tr>
                             <th className="px-4 py-3 text-left font-medium">Mã Đơn</th>
                             <th className="px-4 py-3 text-left font-medium">Ngày Đặt</th>
@@ -190,10 +190,10 @@ export default function OrderList() {
                             <th className="px-4 py-3 text-right font-medium">Tổng Tiền</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-800/50">
+                    <tbody className="divide-y divide-borderColor/50">
                         {currentOrders.length === 0 ? (
                             <tr>
-                                <td colSpan={4} className="text-center py-4 text-gray-400">
+                                <td colSpan={4} className="text-center py-4 text-textSecondary">
                                     Chưa có đơn hàng nào trong hệ thống.
                                 </td>
                             </tr>
@@ -201,12 +201,12 @@ export default function OrderList() {
                             currentOrders.map((order) => (
                                 <tr
                                     key={order.orderId}
-                                    className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}
+                                    className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}
                                 >
-                                    <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>
+                                    <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>
                                         {order.orderCode}
                                     </td>
-                                    <td className={`px-3 py-1 align-middle text-gray-400 leading-none ${rowHeightClass}`}>
+                                    <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>
                                         {(() => {
                                             if (!order.createdAt) return "Không xác định";
                                             let dateObj;
@@ -230,7 +230,7 @@ export default function OrderList() {
                                             {getStatusLabel(order.orderStatus)}
                                         </span>
                                     </td>
-                                    <td className={`px-3 py-1 align-middle text-right font-medium text-white leading-none ${rowHeightClass}`}>
+                                    <td className={`px-3 py-1 align-middle text-right font-medium text-textPrimary leading-none ${rowHeightClass}`}>
                                         {formatVND(order.totalAmount)}
                                     </td>
                                 </tr>
@@ -246,14 +246,14 @@ export default function OrderList() {
                     <button
                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                         disabled={currentPage === 1}
-                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Trang trước
                     </button>
                     <button
                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                         disabled={currentPage === totalPages}
-                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Trang sau
                     </button>

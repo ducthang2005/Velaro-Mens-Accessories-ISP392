@@ -128,14 +128,14 @@ const VoucherManagePage = () => {
         }
     };
 
-    const inputClass = "w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors";
-    const labelClass = "block text-sm font-medium text-gray-400 mb-1";
+    const inputClass = "w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors";
+    const labelClass = "block text-sm font-medium text-textSecondary mb-1";
     const rowHeightClass = "h-[44px] min-h-[44px]";
 
     const statusBadge = (status) => {
         const map = {
             active: 'bg-green-500/10 text-green-400 border border-green-500/20',
-            inactive: 'bg-gray-800 text-gray-400 border border-gray-700',
+            inactive: 'bg-tertiary text-textSecondary border border-borderColor',
             Expired: 'bg-red-500/10 text-red-400 border border-red-500/20',
         };
         const textMap = {
@@ -144,7 +144,7 @@ const VoucherManagePage = () => {
             Expired: 'Hết hạn',
         };
         return (
-            <span className={`px-2 py-1 rounded text-xs font-medium border whitespace-nowrap ${map[status] || 'bg-gray-800 text-gray-400 border-gray-700'}`}>
+            <span className={`px-2 py-1 rounded text-xs font-medium border whitespace-nowrap ${map[status] || 'bg-tertiary text-textSecondary border-borderColor'}`}>
                 {textMap[status] || status}
             </span>
         );
@@ -158,9 +158,9 @@ const VoucherManagePage = () => {
             {/* Header */}
             <div className="flex justify-between items-center mb-6">
 
-                <h1 className="text-2xl font-bold text-white">Quản lý voucher</h1>
-                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-                    Tổng số: <span className="text-white font-medium">{vouchers.length}</span> voucher
+                <h1 className="text-2xl font-bold text-textPrimary">Quản lý voucher</h1>
+                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+                    Tổng số: <span className="text-textPrimary font-medium">{vouchers.length}</span> voucher
                 </div>
 
                 <button
@@ -190,15 +190,15 @@ const VoucherManagePage = () => {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-400"></div>
                 </div>
             ) : vouchers.length === 0 ? (
-                <div className="text-center py-20 text-gray-400">
+                <div className="text-center py-20 text-textSecondary">
                     <p className="text-4xl mb-3">🎟️</p>
                     <p className="font-medium">Chưa có voucher nào. Tạo voucher đầu tiên!</p>
                 </div>
             ) : (
                 <>
-                    <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
-                        <table className="w-full table-fixed text-sm text-gray-300">
-                            <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+                    <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+                        <table className="w-full table-fixed text-sm text-textSecondary">
+                            <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                                 <tr>
                                     <th className="w-14 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">ID</th>
                                     <th className="w-[12%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
@@ -213,9 +213,9 @@ const VoucherManagePage = () => {
                             </thead>
                             <tbody>
                                 {currentVouchers.map((v, i) => (
-                                    <tr key={v.voucherId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
-                                        <td className={`px-3 py-1 align-middle font-mono font-bold text-white leading-none ${rowHeightClass}`}>{v.voucherCode}</td>
-                                        <td className={`px-3 py-1 align-middle font-medium text-gray-300 leading-none truncate ${rowHeightClass}`} title={v.voucherName}>{v.voucherName}</td>
+                                    <tr key={v.voucherId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
+                                        <td className={`px-3 py-1 align-middle font-mono font-bold text-textPrimary leading-none ${rowHeightClass}`}>{v.voucherCode}</td>
+                                        <td className={`px-3 py-1 align-middle font-medium text-textSecondary leading-none truncate ${rowHeightClass}`} title={v.voucherName}>{v.voucherName}</td>
                                         <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
                                             <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${v.discountType === 'percentage' ? 'bg-blue-900/20 text-blue-400 border-blue-800' : 'bg-purple-900/20 text-purple-400 border-purple-800'}`}>
                                                 {v.discountType === 'percentage' ? '%' : 'Cố định'}
@@ -226,13 +226,13 @@ const VoucherManagePage = () => {
                                                 ? `${v.discountValue}%${v.maxDiscount ? ` (tối đa ${Number(v.maxDiscount).toLocaleString('vi-VN')}₫)` : ''}`
                                                 : `${Number(v.discountValue).toLocaleString('vi-VN')}₫`}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle text-gray-400 leading-none ${rowHeightClass}`}>
+                                        <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>
                                             {v.minOrderValue ? `${Number(v.minOrderValue).toLocaleString('vi-VN')}₫` : '—'}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle text-gray-400 text-xs whitespace-nowrap leading-none ${rowHeightClass}`}>
+                                        <td className={`px-3 py-1 align-middle text-textSecondary text-xs whitespace-nowrap leading-none ${rowHeightClass}`}>
                                             {v.endDate ? new Date(v.endDate).toLocaleDateString('vi-VN') : '—'}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle text-center text-gray-400 leading-none ${rowHeightClass}`}>
+                                        <td className={`px-3 py-1 align-middle text-center text-textSecondary leading-none ${rowHeightClass}`}>
                                             {v.usedCount} / {v.usageLimit ?? '∞'}
                                         </td>
                                         <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>{statusBadge(v.status)}</td>
@@ -257,14 +257,14 @@ const VoucherManagePage = () => {
                             <button
                                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                 disabled={currentPage === 1}
-                                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Trang trước
                             </button>
                             <button
                                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                                 disabled={currentPage === totalPages}
-                                className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Trang sau
                             </button>
@@ -275,13 +275,13 @@ const VoucherManagePage = () => {
 
             {/* Create/Edit Modal */}
             {showModal && (
-                <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
-                    <div className="bg-[#1a1a1a] p-6 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-800 shadow-xl">
-                        <div className="flex items-center justify-between mb-4 border-b border-gray-800 pb-3">
-                            <h2 className="text-xl font-bold text-white">
+                <div className="fixed inset-0 bg-primary/70 flex justify-center items-center z-50 p-4">
+                    <div className="bg-tertiary p-6 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-borderColor shadow-xl">
+                        <div className="flex items-center justify-between mb-4 border-b border-borderColor pb-3">
+                            <h2 className="text-xl font-bold text-textPrimary">
                                 {editId ? 'Chỉnh sửa Voucher' : 'Tạo Voucher mới'}
                             </h2>
-                            <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-white transition-colors">&times;</button>
+                            <button onClick={() => setShowModal(false)} className="text-textSecondary hover:text-textPrimary transition-colors">&times;</button>
                         </div>
 
                         <div className="px-6 py-6 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
@@ -373,11 +373,11 @@ const VoucherManagePage = () => {
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
-                            <button onClick={() => setShowModal(false)} className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors">
+                        <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-borderColor">
+                            <button onClick={() => setShowModal(false)} className="px-4 py-2 text-textSecondary hover:text-textPrimary hover:bg-tertiary rounded-lg transition-colors">
                                 Huỷ
                             </button>
-                            <button onClick={handleSubmit} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20">
+                            <button onClick={handleSubmit} className="bg-blue-600 hover:bg-blue-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20">
                                 {editId ? 'Lưu thay đổi' : 'Thêm mới'}
                             </button>
                         </div>
@@ -387,14 +387,14 @@ const VoucherManagePage = () => {
 
             {/* Delete Confirm Modal */}
             {deleteConfirmId && (
-                <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
-                    <div className="bg-[#1a1a1a] rounded-xl shadow-xl p-6 w-full max-w-sm text-center border border-gray-800">
+                <div className="fixed inset-0 bg-primary/70 flex justify-center items-center z-50 p-4">
+                    <div className="bg-tertiary rounded-xl shadow-xl p-6 w-full max-w-sm text-center border border-borderColor">
                         <p className="text-3xl mb-3">🗑️</p>
-                        <h3 className="font-bold text-white text-lg mb-2">Xác nhận xoá?</h3>
-                        <p className="text-sm text-gray-400 mb-6">Voucher sẽ bị xoá vĩnh viễn và không thể khôi phục.</p>
+                        <h3 className="font-bold text-textPrimary text-lg mb-2">Xác nhận xoá?</h3>
+                        <p className="text-sm text-textSecondary mb-6">Voucher sẽ bị xoá vĩnh viễn và không thể khôi phục.</p>
                         <div className="flex gap-3 justify-center">
-                            <button onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors">Huỷ</button>
-                            <button onClick={() => handleDelete(deleteConfirmId)} className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">Xoá</button>
+                            <button onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 text-textSecondary hover:text-textPrimary hover:bg-tertiary rounded-lg transition-colors">Huỷ</button>
+                            <button onClick={() => handleDelete(deleteConfirmId)} className="bg-red-600 hover:bg-red-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors">Xoá</button>
                         </div>
                     </div>
                 </div>

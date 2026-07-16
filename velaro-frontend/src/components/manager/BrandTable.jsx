@@ -5,8 +5,8 @@ const BrandTable = ({ brands, onEdit, onDelete }) => {
 
     return (
         <div className="overflow-x-auto rounded-xl">
-            <table className="w-full table-fixed text-sm text-gray-300">
-                <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+            <table className="w-full table-fixed text-sm text-textSecondary">
+                <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                     <tr>
                         <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
                         <th className="w-16 px-4 py-3 text-left font-medium">Logo</th>
@@ -18,17 +18,17 @@ const BrandTable = ({ brands, onEdit, onDelete }) => {
                 <tbody>
                     {brands.length === 0 ? (
                         <tr>
-                            <td colSpan="5" className="px-3 py-10 text-center text-gray-500">Chưa có thương hiệu nào</td>
+                            <td colSpan="5" className="px-3 py-10 text-center text-textMuted">Chưa có thương hiệu nào</td>
                         </tr>
                     ) : (
                         brands.map((brand) => (
-                            <tr key={brand.brandId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
+                            <tr key={brand.brandId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
                                 <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{brand.brandId}</td>
                                 <td className={`px-3 py-1 align-middle ${rowHeightClass}`}>
-                                    <img src={brand.logoUrl || "https://via.placeholder.com/50"} alt={brand.brandName} className="w-9 h-9 rounded-full object-cover border border-gray-600" />
+                                    <img src={brand.logoUrl || "https://via.placeholder.com/50"} alt={brand.brandName} className="w-9 h-9 rounded-full object-cover border border-borderColor" />
                                 </td>
-                                <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{brand.brandName}</td>
-                                <td className={`px-3 py-1 align-middle text-gray-400 leading-none truncate ${rowHeightClass}`} title={brand.description}>{brand.description}</td>
+                                <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{brand.brandName}</td>
+                                <td className={`px-3 py-1 align-middle text-textSecondary leading-none truncate ${rowHeightClass}`} title={brand.description}>{brand.description}</td>
                                 <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
                                     <div className="flex min-h-[24px] items-center justify-center gap-2">
                                         <button

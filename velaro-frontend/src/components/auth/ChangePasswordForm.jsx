@@ -2,7 +2,7 @@ import { useState } from 'react';
 import profileService from '../../services/profileService';
 import { toast } from 'react-toastify';
 
-export default function ChangePasswordForm() {
+export default function ChangePasswordForm({ onCancel, onSuccess }) {
   const [passData, setPassData] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [passLoading, setPassLoading] = useState(false);
   const [passError, setPassError] = useState('');
@@ -13,7 +13,7 @@ export default function ChangePasswordForm() {
   const [otpLoading, setOtpLoading] = useState(false);
 
   // --- Styles đồng bộ với CheckoutPage ---
-  const inputStyle = "w-full bg-transparent border-0 border-b-2 border-[#151b2b]/30 focus:ring-0 focus:border-[#151b2b] px-0 py-3 text-lg text-black font-semibold placeholder-gray-400 transition-colors outline-none";
+  const inputStyle = "w-full bg-transparent border-0 border-b-2 border-textPrimary/30 focus:ring-0 focus:border-textPrimary px-0 py-3 text-lg text-textPrimary font-semibold placeholder-textMuted transition-colors outline-none";
   const errorStyle = "mt-2 text-xs text-red-500 font-medium";
 
   const validatePassword = (password) => {
@@ -74,6 +74,7 @@ export default function ChangePasswordForm() {
       });
       setOtp("");
       setShowOtpModal(false);
+      if (onSuccess) onSuccess();
     } catch (err) {
       toast.error(err.response?.data?.message || err.response?.data?.error || "OTP không hợp lệ hoặc lỗi đổi mật khẩu");
     } finally {
@@ -94,32 +95,39 @@ export default function ChangePasswordForm() {
   };
 
   return (
-    <div className="mt-12 pt-10 border-t border-gray-100">
+    <div className="w-full">
       <form onSubmit={handleChangePassword} className="space-y-6">
-        <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-6 flex items-center gap-4">
-            <span className="w-8 h-[1px] bg-gray-400"></span>
+        <h3 className="text-xs font-bold text-textSecondary uppercase tracking-widest mb-6 flex items-center gap-4">
+            <span className="w-8 h-[1px] bg-textSecondary"></span>
             Bảo mật
         </h3>
         <input name="oldPassword" type="password" placeholder="Mật khẩu cũ" value={passData.oldPassword} onChange={handlePassChange} className={inputStyle} required />
         <input name="newPassword" type="password" placeholder="Mật khẩu mới" value={passData.newPassword} onChange={handlePassChange} className={inputStyle} required />
         <input name="confirmPassword" type="password" placeholder="Xác nhận mật khẩu" value={passData.confirmPassword} onChange={handlePassChange} className={inputStyle} required />
         {passError && <p className={errorStyle}>{passError}</p>}
-        <button type="submit" disabled={passLoading} className="w-full bg-[#151b2b] hover:bg-[#0f131f] text-white py-4 rounded-lg font-bold tracking-widest uppercase transition-colors flex items-center justify-center gap-3 mt-4">
-          {passLoading ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
-        </button>
+        <div className="flex gap-4 mt-8">
+          {onCancel && (
+            <button type="button" onClick={onCancel} className="flex-1 py-4 border border-borderColor text-textPrimary hover:bg-tertiary rounded-lg font-bold tracking-widest uppercase transition-colors">
+              Hủy
+            </button>
+          )}
+          <button type="submit" disabled={passLoading} className="flex-1 bg-textPrimary hover:bg-textSecondary text-primary hover:text-white py-4 rounded-lg font-bold tracking-widest uppercase transition-colors flex items-center justify-center gap-3">
+            {passLoading ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
+          </button>
+        </div>
       </form>
 
       {showOtpModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
-          <div className="bg-white p-8 rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-gray-100 max-w-md w-full relative">
+          <div className="bg-secondary p-8 rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-borderColor max-w-md w-full relative">
             <button
               onClick={() => setShowOtpModal(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-black transition text-lg"
+              className="absolute top-4 right-4 text-textSecondary hover:text-textPrimary transition text-lg"
             >
               ✕
             </button>
-            <h3 className="text-xl font-bold text-black mb-2 uppercase tracking-wider">Xác thực OTP</h3>
-            <p className="text-sm text-gray-500 mb-8 leading-relaxed">
+            <h3 className="text-xl font-bold text-textPrimary mb-2 uppercase tracking-wider">Xác thực OTP</h3>
+            <p className="text-sm text-textSecondary mb-8 leading-relaxed">
               Mã OTP đã được gửi về email đăng ký của bạn. Vui lòng kiểm tra hộp thư đến để lấy mã xác thực gồm 6 số.
             </p>
             <form onSubmit={handleConfirmChangePassword} className="space-y-8">
@@ -130,13 +138,13 @@ export default function ChangePasswordForm() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                 placeholder="Mã OTP 6 số"
-                className="w-full text-center tracking-[0.5em] text-2xl bg-transparent border-0 border-b-2 border-[#151b2b]/30 focus:border-[#151b2b] focus:ring-0 rounded-none px-4 py-3 outline-none transition text-black placeholder-gray-300"
+                className="w-full text-center tracking-[0.5em] text-2xl bg-transparent border-0 border-b-2 border-textPrimary/30 focus:border-textPrimary focus:ring-0 rounded-none px-4 py-3 outline-none transition text-textPrimary placeholder-textMuted"
                 required
               />
               <button
                 type="submit"
                 disabled={otpLoading || otp.length !== 6}
-                className="w-full py-4 bg-[#151b2b] hover:bg-[#0f131f] text-white font-bold text-xs uppercase tracking-widest rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-4 bg-textPrimary hover:bg-textSecondary text-primary hover:text-white font-bold text-xs uppercase tracking-widest rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {otpLoading ? 'Đang xác thực...' : 'Xác nhận đổi mật khẩu'}
               </button>
@@ -145,7 +153,7 @@ export default function ChangePasswordForm() {
               <button
                 onClick={handleResendOtp}
                 disabled={passLoading}
-                className="text-xs text-gray-500 hover:text-black transition font-semibold"
+                className="text-xs text-textSecondary hover:text-textPrimary transition font-semibold"
               >
                 {passLoading ? 'Đang gửi...' : 'Gửi lại mã OTP'}
               </button>

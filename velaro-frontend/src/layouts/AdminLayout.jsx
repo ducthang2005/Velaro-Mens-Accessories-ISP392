@@ -5,7 +5,7 @@ import AdminSidebar from '../components/admin/AdminSidebar';
 
 export default function AdminLayout({ children }) {
   return (
-    <div className="bg-[#050505] min-h-screen text-gray-200 font-sans flex flex-col">
+    <div className="bg-primary min-h-screen text-textPrimary font-sans flex flex-col">
       <Navbar />
       
       <main className="pt-[100px] flex-1 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-8">

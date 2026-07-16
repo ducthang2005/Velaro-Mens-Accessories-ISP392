@@ -21,14 +21,14 @@ export default function BrandStory() {
     };
 
     return (
-        <section className="text-white">
+        <section className="text-textPrimary">
             <div className="max-w-[1440px] mx-auto px-10">
                 <div className="max-w-[1200px] mx-auto px-6 text-center">
-                    <h4 className="text-[11px] uppercase tracking-[0.3em] text-neutral-500 mb-4">
+                    <h4 className="text-[11px] uppercase tracking-[0.3em] text-textSecondary mb-4">
                         Curated Alliances
                     </h4>
                     <h2 className="text-4xl font-display mb-8">Đối tác của Chúng tôi</h2>
-                    <p className="text-neutral-400 max-w-2xl mx-auto mb-16 italic font-light">
+                    <p className="text-textSecondary max-w-2xl mx-auto mb-16 italic font-light">
                         Chúng tôi chỉ chọn lọc những thương hiệu chia sẻ sự tận tâm tuyệt đối với nghệ thuật chế tác.
                     </p>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
@@ -36,7 +36,7 @@ export default function BrandStory() {
                             <div
                                 key={index}
                                 onClick={() => handleBrandClick(item.logo)} // 4. Thêm sự kiện click
-                                className="h-56 bg-neutral-900 border border-neutral-800 flex items-center justify-center group hover:border-neutral-700 transition-colors duration-500 overflow-hidden rounded-xl cursor-pointer" // Thêm cursor-pointer
+                                className="h-56 bg-tertiary border border-borderColor flex items-center justify-center group hover:border-textSecondary transition-colors duration-500 overflow-hidden rounded-xl cursor-pointer" // Thêm cursor-pointer
                             >
                                 <img
                                     src={item.img}

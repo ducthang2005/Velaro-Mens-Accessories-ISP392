@@ -40,7 +40,7 @@ export default function Dashboard() {
     const [revenueData, setRevenueData] = useState([]);
 
     const monthChange = useMemo(() => {
-        if (!revenueData || revenueData.length === 0) return { text: '—', cls: 'text-gray-400' };
+        if (!revenueData || revenueData.length === 0) return { text: '—', cls: 'text-textSecondary' };
         const now = new Date();
         const idx = now.getMonth(); // 0..11
         const prevIdx = idx === 0 ? 11 : idx - 1;
@@ -48,13 +48,13 @@ export default function Dashboard() {
         const prev = Number(revenueData[prevIdx]?.revenue || 0);
 
         if (prev === 0) {
-            if (curr === 0) return { text: '0%', cls: 'text-gray-400' };
+            if (curr === 0) return { text: '0%', cls: 'text-textSecondary' };
             return { text: `+${(100).toFixed(1)}%`, cls: 'text-green-400' };
         }
 
         const change = ((curr - prev) / Math.abs(prev)) * 100;
         const sign = change >= 0 ? '+' : '';
-        const cls = change > 0 ? 'text-green-400' : change < 0 ? 'text-red-400' : 'text-gray-400';
+        const cls = change > 0 ? 'text-green-400' : change < 0 ? 'text-red-400' : 'text-textSecondary';
         return { text: `${sign}${change.toFixed(1)}%`, cls };
     }, [revenueData]);
 
@@ -99,13 +99,6 @@ export default function Dashboard() {
 
                     if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
                         const orders = ordersRes.value;
-                        ordersData = orders.filter(o => o.orderStatus !== 'cancelled').length;
-                        revenueDataNum = orders.reduce((sum, order) => {
-                            const isValid = ['paid', 'completed', 'delivered'].includes(order.orderStatus);
-                            return isValid ? sum + Number(order.totalAmount || 0) : sum;
-                        }, 0);
-                        pendingData = orders.filter(o => ["pending", "paid"].includes(o.orderStatus)).length;
-
                         const currentYear = new Date().getFullYear();
                         const monthlyData = Array.from({ length: 12 }, (_, i) => ({
                             name: `T${i + 1}`,
@@ -113,27 +106,32 @@ export default function Dashboard() {
                             previous: 0,
                         }));
 
-                        orders.forEach((order) => {
-                            if (!order.createdAt) return;
-                            let d;
-                            if (Array.isArray(order.createdAt)) {
-                                const [year, month, day, hour, minute, second] = order.createdAt;
-                                d = new Date(year, month - 1, day, hour || 0, minute || 0, second || 0);
-                            } else {
-                                d = new Date(order.createdAt);
-                            }
-                            const year = d.getFullYear();
-                            const monthIndex = d.getMonth();
-                            const amount = Number(order.totalAmount || order.totalPrice || 0);
+                        for (const order of orders) {
+                            if (order.orderStatus !== 'cancelled') ordersData++;
+                            if (["pending", "paid"].includes(order.orderStatus)) pendingData++;
 
                             if (['paid', 'completed', 'delivered'].includes(order.orderStatus)) {
-                                if (year === currentYear) {
-                                    monthlyData[monthIndex].revenue += amount;
-                                } else if (year === currentYear - 1) {
-                                    monthlyData[monthIndex].previous += amount;
+                                const amount = Number(order.totalAmount || order.totalPrice || 0);
+                                revenueDataNum += amount;
+
+                                if (order.createdAt) {
+                                    let year, monthIndex;
+                                    if (Array.isArray(order.createdAt)) {
+                                        year = order.createdAt[0];
+                                        monthIndex = order.createdAt[1] - 1;
+                                    } else {
+                                        const d = new Date(order.createdAt);
+                                        year = d.getFullYear();
+                                        monthIndex = d.getMonth();
+                                    }
+                                    if (year === currentYear) {
+                                        monthlyData[monthIndex].revenue += amount;
+                                    } else if (year === currentYear - 1) {
+                                        monthlyData[monthIndex].previous += amount;
+                                    }
                                 }
                             }
-                        });
+                        }
 
                         revenueDataArr = monthlyData;
                     }
@@ -164,10 +162,9 @@ export default function Dashboard() {
         };
 
         fetchStats();
-        const intervalId = setInterval(fetchStats, 5000);
+        
         return () => {
             isMounted = false;
-            clearInterval(intervalId);
         };
     }, [activeTab]);
 
@@ -196,19 +193,19 @@ export default function Dashboard() {
     };
 
     return (
-        <div className="bg-[#050505] min-h-screen text-gray-200 p-4 sm:p-6 lg:p-8 font-sans">
+        <div className="bg-primary min-h-screen text-textPrimary p-4 sm:p-6 lg:p-8 font-sans">
             <div className="mb-8">
-                <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-300 to-gray-500">
+                <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-textPrimary via-textSecondary to-textMuted">
                     Welcome back, Manager
                 </h1>
-                <p className="text-gray-400 mt-2 text-sm tracking-wide">Hệ thống quản lý nội bộ cửa hàng.</p>
+                <p className="text-textSecondary mt-2 text-sm tracking-wide">Hệ thống quản lý nội bộ cửa hàng.</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
                 <div className="lg:col-span-1 self-start">
-                    <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl h-full min-h-[548px] sticky top-6">
-                        <h3 className="text-gray-100 font-semibold mb-6 flex items-center uppercase tracking-widest text-xs">
-                            <LayoutDashboard size={16} className="mr-3 text-gray-400" />
+                    <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl h-full min-h-[548px] sticky top-6">
+                        <h3 className="text-textPrimary font-semibold mb-6 flex items-center uppercase tracking-widest text-xs">
+                            <LayoutDashboard size={16} className="mr-3 text-textSecondary" />
                             Menu Quản lý
                         </h3>
                         <div className="flex flex-col gap-2">
@@ -220,14 +217,14 @@ export default function Dashboard() {
                                         key={link.id}
                                         onClick={() => setActiveTab(link.id)}
                                         className={`group flex items-center py-2 px-3 rounded-xl transition-all duration-300 w-full text-left ${isActive
-                                            ? "bg-white text-black shadow-lg"
-                                            : "bg-transparent text-gray-400 hover:bg-[#1a1a1a] hover:text-white"
+                                            ? "bg-textPrimary text-primary shadow-lg"
+                                            : "bg-transparent text-textSecondary hover:bg-tertiary hover:text-textPrimary"
                                             }`}
                                     >
-                                        <div className={`p-1.5 rounded-lg transition-colors ${isActive ? "text-black" : "text-gray-500 group-hover:text-white"}`}>
+                                        <div className={`p-1.5 rounded-lg transition-colors ${isActive ? "text-primary" : "text-textMuted group-hover:text-textPrimary"}`}>
                                             <Icon size={18} />
                                         </div>
-                                        <span className={`font-medium ml-2 ${isActive ? "text-black" : "text-gray-400 group-hover:text-white"}`}>
+                                        <span className={`font-medium ml-2 ${isActive ? "text-primary" : "text-textSecondary group-hover:text-textPrimary"}`}>
                                             {link.label}
                                         </span>
                                     </button>
@@ -241,50 +238,50 @@ export default function Dashboard() {
                     {activeTab === 'dashboard' && (
                         <>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
+                                <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
                                     <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                                        <DollarSign size={100} className="text-white" />
+                                        <DollarSign size={100} className="text-textPrimary" />
                                     </div>
-                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Tổng doanh thu</h3>
+                                    <h3 className="text-textSecondary text-xs font-semibold uppercase tracking-widest">Tổng doanh thu</h3>
                                     <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : formatVND(stats.totalRevenue)}</span>
+                                        <span className="text-4xl font-light text-textPrimary tracking-tight">{loading ? "..." : formatVND(stats.totalRevenue)}</span>
                                     </div>
                                     <div className="mt-4 flex items-center text-sm relative z-10">
                                         <TrendingUp size={16} className={`mr-2 ${monthChange.cls}`} />
                                         <span className={`${monthChange.cls} font-medium`}>{monthChange.text} so với tháng trước</span>
                                     </div>
                                 </div>
-                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
+                                <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
                                     <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                                        <ShoppingCart size={100} className="text-white" />
+                                        <ShoppingCart size={100} className="text-textPrimary" />
                                     </div>
-                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Đơn hàng hợp lệ</h3>
+                                    <h3 className="text-textSecondary text-xs font-semibold uppercase tracking-widest">Đơn hàng hợp lệ</h3>
                                     <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : stats.totalOrders}</span>
+                                        <span className="text-4xl font-light text-textPrimary tracking-tight">{loading ? "..." : stats.totalOrders}</span>
                                     </div>
-                                    <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
+                                    <div className="mt-4 flex items-center text-sm text-textSecondary relative z-10">
                                         <Activity size={16} className="mr-2 text-yellow-400" />
                                         <span>{stats.pendingOrders} đơn đang chờ xử lý</span>
                                     </div>
                                 </div>
-                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
+                                <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
                                     <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                                        <Users size={100} className="text-white" />
+                                        <Users size={100} className="text-textPrimary" />
                                     </div>
-                                    <h3 className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Khách hàng</h3>
+                                    <h3 className="text-textSecondary text-xs font-semibold uppercase tracking-widest">Khách hàng</h3>
                                     <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-white tracking-tight">{loading ? "..." : stats.totalUsers}</span>
+                                        <span className="text-4xl font-light text-textPrimary tracking-tight">{loading ? "..." : stats.totalUsers}</span>
                                     </div>
-                                    <div className="mt-4 flex items-center text-sm text-gray-400 relative z-10">
+                                    <div className="mt-4 flex items-center text-sm text-textSecondary relative z-10">
                                         <Users size={16} className="mr-2 text-blue-400" />
                                         <span>Đã đăng ký hệ thống</span>
                                     </div>
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl">
-                                    <h3 className="text-gray-200 font-semibold mb-8 flex items-center text-sm uppercase tracking-widest">
-                                        <Activity size={16} className="mr-3 text-gray-400" />
+                                <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl">
+                                    <h3 className="text-textPrimary font-semibold mb-8 flex items-center text-sm uppercase tracking-widest">
+                                        <Activity size={16} className="mr-3 text-textSecondary" />
                                         Doanh thu & Đơn hàng
                                     </h3>
                                     <div className="h-64 w-full">
@@ -293,30 +290,30 @@ export default function Dashboard() {
                                                 <AreaChart data={revenueData}>
                                                     <defs>
                                                         <linearGradient id="colorRevenueLuxury" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="#ffffff" stopOpacity={0.2} />
-                                                            <stop offset="95%" stopColor="#ffffff" stopOpacity={0} />
+                                                            <stop offset="5%" stopColor="var(--text-primary)" stopOpacity={0.2} />
+                                                            <stop offset="95%" stopColor="var(--text-primary)" stopOpacity={0} />
                                                         </linearGradient>
                                                     </defs>
-                                                    <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={false} />
-                                                    <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
-                                                    <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val / 1000}k`} />
+                                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
+                                                    <XAxis dataKey="name" stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
+                                                    <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val / 1000}k`} />
                                                     <Tooltip
-                                                        contentStyle={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '8px', color: '#fff' }}
-                                                        itemStyle={{ color: '#fff' }}
+                                                        contentStyle={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-primary)' }}
+                                                        itemStyle={{ color: 'var(--text-primary)' }}
                                                     />
-                                                    <Area type="monotone" dataKey="revenue" stroke="#ffffff" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenueLuxury)" />
+                                                    <Area type="monotone" dataKey="revenue" stroke="var(--text-primary)" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenueLuxury)" />
                                                 </AreaChart>
                                             </ResponsiveContainer>
                                         ) : (
-                                            <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+                                            <div className="flex items-center justify-center h-full text-textMuted text-sm">
                                                 Chưa có dữ liệu
                                             </div>
                                         )}
                                     </div>
                                 </div>
-                                <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl">
-                                    <h3 className="text-gray-200 font-semibold mb-8 flex items-center text-sm uppercase tracking-widest">
-                                        <Box size={16} className="mr-3 text-gray-400" />
+                                <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl">
+                                    <h3 className="text-textPrimary font-semibold mb-8 flex items-center text-sm uppercase tracking-widest">
+                                        <Box size={16} className="mr-3 text-textSecondary" />
                                         Tỷ trọng Danh mục
                                     </h3>
                                     <div className="flex flex-col sm:flex-row items-center justify-between h-64">
@@ -339,24 +336,24 @@ export default function Dashboard() {
                                                             ))}
                                                         </Pie>
                                                         <Tooltip
-                                                            contentStyle={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '8px', color: '#fff' }}
+                                                            contentStyle={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-primary)' }}
                                                         />
                                                     </PieChart>
                                                 </ResponsiveContainer>
                                             ) : (
-                                                <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+                                                <div className="flex items-center justify-center h-full text-textMuted text-sm">
                                                     Chưa có dữ liệu
                                                 </div>
                                             )}
                                         </div>
                                         <div className="w-full sm:w-1/2 flex flex-col justify-center space-y-4 pl-4">
-                                            <div className="bg-[#050505] rounded-xl p-5 border border-gray-800">
-                                                <p className="text-gray-500 text-xs uppercase tracking-widest font-semibold">Tổng sản phẩm</p>
-                                                <p className="text-3xl font-light text-white mt-2">{loading ? "..." : stats.totalProducts}</p>
+                                            <div className="bg-primary rounded-xl p-5 border border-borderColor">
+                                                <p className="text-textMuted text-xs uppercase tracking-widest font-semibold">Tổng sản phẩm</p>
+                                                <p className="text-3xl font-light text-textPrimary mt-2">{loading ? "..." : stats.totalProducts}</p>
                                             </div>
-                                            <div className="bg-[#050505] rounded-xl p-5 border border-gray-800">
-                                                <p className="text-gray-500 text-xs uppercase tracking-widest font-semibold">Danh mục hiện có</p>
-                                                <p className="text-3xl font-light text-gray-300 mt-2">{loading ? "..." : stats.totalCategories}</p>
+                                            <div className="bg-primary rounded-xl p-5 border border-borderColor">
+                                                <p className="text-textMuted text-xs uppercase tracking-widest font-semibold">Danh mục hiện có</p>
+                                                <p className="text-3xl font-light text-textSecondary mt-2">{loading ? "..." : stats.totalCategories}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -366,48 +363,48 @@ export default function Dashboard() {
                     )}
 
                     <div className={activeTab === 'products' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <ProductList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'categories' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <CategoryList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'brands' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <BrandListPage />
                         </div>
                     </div>
 
                     <div className={activeTab === 'customers' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <CustomerList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'orders' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <OrderList />
                         </div>
                     </div>
 
                     <div className={activeTab === 'shipments' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <ShipmentPage />
                         </div>
                     </div>
                     <div className={activeTab === 'vouchers' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <VoucherManagePage />
                         </div>
                     </div>
                     
                     <div className={activeTab === 'inventory' ? "block" : "hidden"}>
-                        <div className="bg-[#0f0f0f] text-gray-200 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-gray-800 p-2">
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-borderColor p-2">
                             <InventoryPage />
                         </div>
                     </div>

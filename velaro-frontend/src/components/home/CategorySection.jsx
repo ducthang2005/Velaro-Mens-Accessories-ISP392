@@ -21,10 +21,10 @@ export default function CategorySection() {
     return (
         <section className="md:px-12">
             <div className="mb-12 max-w-[1440px] mx-auto px-10">
-                <h2 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+                <h2 className="text-4xl font-luxury text-textPrimary mb-6 leading-tight tracking-normal">
                     Nghệ thuật Chế tác
                 </h2>
-                <div className="w-24 h-[1px] bg-white"></div>
+                <div className="w-24 h-[1px] bg-textPrimary"></div>
             </div>
 
             {/* Lưới 4 danh mục */}

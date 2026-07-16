@@ -27,8 +27,8 @@ export default function ProductControls({
     return (
         <div className="py-10 pr-8 pl-12 select-none">
             <div className="mb-10">
-                <h2 className="text-xl tracking-[0.15em] font-serif uppercase mb-2">Filters</h2>
-                <p className="text-[10px] text-white/50 tracking-widest uppercase">Refine your selection</p>
+                <h2 className="text-2xl font-light text-textPrimary mb-2">Bộ lọc</h2>
+                <p className="text-sm font-light text-textSecondary">Tinh chỉnh lựa chọn của bạn</p>
             </div>
 
             {/* Tìm kiếm */}
@@ -38,7 +38,7 @@ export default function ProductControls({
                     placeholder="TÌM KIẾM SẢN PHẨM..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full bg-transparent border-b border-white/20 pb-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#d4af37] transition-colors"
+                    className="w-full bg-transparent border-b border-borderColor pb-2 text-sm text-textPrimary placeholder:text-textSecondary focus:outline-none focus:border-accentGold transition-colors"
                 />
             </div>
 
@@ -48,12 +48,12 @@ export default function ProductControls({
                     onClick={() => setIsCategoryOpen(!isCategoryOpen)}
                     className="flex items-center justify-between cursor-pointer group mb-4"
                 >
-                    <h3 className="text-xs font-bold tracking-[0.1em] uppercase text-white group-hover:text-[#d4af37] transition-colors">
+                    <h3 className="text-sm font-light text-textSecondary group-hover:text-accentGold transition-colors">
                         Danh mục
                     </h3>
                     {/* Mũi tên xoay khi đóng/mở */}
                     <svg
-                        className={`w-3 h-3 text-white/50 group-hover:text-[#d4af37] transition-transform duration-300 ${isCategoryOpen ? "rotate-180" : ""}`}
+                        className={`w-3 h-3 text-textSecondary group-hover:text-accentGold transition-transform duration-300 ${isCategoryOpen ? "rotate-180" : ""}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -75,10 +75,10 @@ export default function ProductControls({
                                     onClick={() => setSelectedCategoryName(isSelected ? null : catName)}
                                     className="flex items-center gap-3 cursor-pointer group text-sm"
                                 >
-                                    <div className={`w-4 h-4 border flex items-center justify-center transition-all ${isSelected ? "border-[#d4af37] bg-[#d4af37]/10" : "border-white/30 group-hover:border-[#d4af37]"}`}>
-                                        {isSelected && <div className="w-2 h-2 bg-[#d4af37]"></div>}
+                                    <div className={`w-4 h-4 border flex items-center justify-center transition-all ${isSelected ? "border-accentGold bg-accentGold/10" : "border-borderColor group-hover:border-accentGold"}`}>
+                                        {isSelected && <div className="w-2 h-2 bg-accentGold"></div>}
                                     </div>
-                                    <span className={isSelected ? "text-[#d4af37] font-medium" : "text-white/70 group-hover:text-white"}>
+                                    <span className={isSelected ? "text-accentGold font-medium" : "text-textSecondary group-hover:text-textPrimary"}>
                                         {catName}
                                     </span>
                                 </div>
@@ -94,11 +94,11 @@ export default function ProductControls({
                     onClick={() => setIsBrandOpen(!isBrandOpen)}
                     className="flex items-center justify-between cursor-pointer group mb-4"
                 >
-                    <h3 className="text-xs font-bold tracking-[0.1em] uppercase text-white group-hover:text-[#d4af37] transition-colors">
+                    <h3 className="text-sm font-light text-textSecondary group-hover:text-accentGold transition-colors">
                         Thương hiệu
                     </h3>
                     <svg
-                        className={`w-3 h-3 text-white/50 group-hover:text-[#d4af37] transition-transform duration-300 ${isBrandOpen ? "rotate-180" : ""}`}
+                        className={`w-3 h-3 text-textSecondary group-hover:text-accentGold transition-transform duration-300 ${isBrandOpen ? "rotate-180" : ""}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -121,10 +121,10 @@ export default function ProductControls({
                                     onClick={() => handleBrandChange(bName)}
                                     className="flex items-center gap-3 cursor-pointer group text-sm"
                                 >
-                                    <div className={`w-4 h-4 border flex items-center justify-center transition-all ${isChecked ? "border-[#d4af37] bg-[#d4af37]/10" : "border-white/30 group-hover:border-[#d4af37]"}`}>
-                                        {isChecked && <div className="w-2 h-2 bg-[#d4af37]"></div>}
+                                    <div className={`w-4 h-4 border flex items-center justify-center transition-all ${isChecked ? "border-accentGold bg-accentGold/10" : "border-borderColor group-hover:border-accentGold"}`}>
+                                        {isChecked && <div className="w-2 h-2 bg-accentGold"></div>}
                                     </div>
-                                    <span className={isChecked ? "text-[#d4af37]" : "text-white/70 group-hover:text-white"}>
+                                    <span className={isChecked ? "text-accentGold" : "text-textSecondary group-hover:text-textPrimary"}>
                                         {bName}
                                     </span>
                                 </label>
@@ -135,22 +135,22 @@ export default function ProductControls({
             </div>
 
             {/* KHOẢNG GIÁ */}
-            <div className="mb-8 border-b border-white/5 pb-6">
-                <h3 className="text-xs font-bold tracking-[0.1em] uppercase mb-4">Khoảng giá (₫)</h3>
+            <div className="mb-8 border-b border-borderColor pb-6">
+                <h3 className="text-sm font-light text-textSecondary mb-4">Khoảng giá (₫)</h3>
                 <div className="flex items-center gap-2">
                     <input
                         type="number"
                         placeholder="Từ"
                         value={priceRange.min}
                         onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })}
-                        className="w-full bg-[#1a1a1a] border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#d4af37] placeholder:text-white/30 transition-colors"
+                        className="w-full bg-secondary border border-borderColor px-3 py-2 text-xs text-textPrimary focus:outline-none focus:border-accentGold placeholder:text-textSecondary transition-colors"
                     />
                     <input
                         type="number"
                         placeholder="Đến"
                         value={priceRange.max}
                         onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
-                        className="w-full bg-[#1a1a1a] border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#d4af37] placeholder:text-white/30 transition-colors"
+                        className="w-full bg-secondary border border-borderColor px-3 py-2 text-xs text-textPrimary focus:outline-none focus:border-accentGold placeholder:text-textSecondary transition-colors"
                     />
                 </div>
             </div>

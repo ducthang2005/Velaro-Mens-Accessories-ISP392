@@ -84,11 +84,11 @@ export default function InventoryPage() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-white flex items-center">
+          <h1 className="text-2xl font-bold text-textPrimary flex items-center">
             Quản lý Kho
           </h1>
-          <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-            Tổng số: <span className="text-white font-medium">{filtered.length}</span> sản phẩm
+          <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+            Tổng số: <span className="text-textPrimary font-medium">{filtered.length}</span> sản phẩm
           </div>
 
         <div className="relative">
@@ -97,15 +97,15 @@ export default function InventoryPage() {
             placeholder="Tìm theo tên SP hoặc SKU..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-10 w-72 px-4 pl-10 rounded-lg border border-gray-800 focus:outline-none focus:border-gray-500"
+            className="h-10 w-72 px-4 pl-10 rounded-lg border border-borderColor focus:outline-none focus:border-gray-500"
           />
-          <Search size={18} className="absolute left-3 top-2.5 text-gray-500" />
+          <Search size={18} className="absolute left-3 top-2.5 text-textMuted" />
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px] bg-[#0f0f0f]">
-        <table className="w-full table-fixed text-sm text-gray-300">
-          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+      <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px] bg-secondary">
+        <table className="w-full table-fixed text-sm text-textSecondary">
+          <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
               <th className="w-1/3 px-4 py-3 text-left font-medium">Sản phẩm</th>
               <th className="w-1/6 px-4 py-3 text-left font-medium">SKU</th>
@@ -117,18 +117,18 @@ export default function InventoryPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={5} className="text-center py-10 text-gray-400">Đang tải...</td>
+                <td colSpan={5} className="text-center py-10 text-textSecondary">Đang tải...</td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="text-center py-10 text-gray-400">Không tìm thấy dữ liệu kho.</td>
+                <td colSpan={5} className="text-center py-10 text-textSecondary">Không tìm thấy dữ liệu kho.</td>
               </tr>
             ) : (
               currentInventories.map((inv) => (
-                <tr key={inv.inventoryId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
-                  <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{inv.productName}</td>
-                  <td className={`px-3 py-1 align-middle text-gray-400 leading-none ${rowHeightClass}`}>{inv.variantSku || 'N/A'}</td>
-                  <td className={`px-3 py-1 align-middle text-gray-400 leading-none ${rowHeightClass}`}>{inv.variantColor} {inv.variantSize ? `- ${inv.variantSize}` : ''}</td>
+                <tr key={inv.inventoryId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
+                  <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{inv.productName}</td>
+                  <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>{inv.variantSku || 'N/A'}</td>
+                  <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>{inv.variantColor} {inv.variantSize ? `- ${inv.variantSize}` : ''}</td>
                   <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
                     <span className={`px-3 py-1 rounded-md font-bold ${inv.quantity > 10 ? 'bg-green-500/10 text-green-400 border border-green-500/20' : inv.quantity > 0 ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
                       {inv.quantity}
@@ -164,14 +164,14 @@ export default function InventoryPage() {
             <button
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Trang trước
             </button>
             <button
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Trang sau
             </button>
@@ -180,11 +180,11 @@ export default function InventoryPage() {
 
       {/* Adjust Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-primary/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto relative">
             <div className="flex justify-between items-start mb-4">
               <h2 className="text-xl font-bold text-black">Cập nhật kho</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-500 hover:text-red-500 text-2xl leading-none" title="Đóng">
+              <button onClick={() => setIsModalOpen(false)} className="text-textMuted hover:text-red-500 text-2xl leading-none" title="Đóng">
                 &times;
               </button>
             </div>
@@ -212,13 +212,13 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-lg text-gray-500 hover:text-gray-700 transition-colors"
+                  className="px-4 py-2 rounded-lg text-textMuted hover:text-gray-700 transition-colors"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="bg-black text-white px-6 py-2 rounded-lg font-medium hover:bg-gray-800 transition-colors"
+                  className="bg-primary text-textPrimary px-6 py-2 rounded-lg font-medium hover:bg-tertiary transition-colors"
                 >
                   Xác nhận
                 </button>

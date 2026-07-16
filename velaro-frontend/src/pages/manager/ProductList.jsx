@@ -268,9 +268,9 @@ export default function ProductList() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-white">Quản lý sản phẩm</h1>
-        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-          Tổng số: <span className="text-white font-medium">{products.length}</span> sản phẩm
+        <h1 className="text-2xl font-bold text-textPrimary">Quản lý sản phẩm</h1>
+        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+          Tổng số: <span className="text-textPrimary font-medium">{products.length}</span> sản phẩm
         </div>
         <button
           onClick={handleAddNew}
@@ -279,9 +279,9 @@ export default function ProductList() {
           + Thêm sản phẩm
         </button>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
-        <table className="w-full table-fixed text-sm text-gray-300">
-          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+      <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+        <table className="w-full table-fixed text-sm text-textSecondary">
+          <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
               <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
               <th className="w-[35%] px-4 py-3 text-left font-medium">Tên sản phẩm</th>
@@ -294,15 +294,15 @@ export default function ProductList() {
           <tbody>
             {currentProducts.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-10 text-gray-400">
+                <td colSpan={6} className="text-center py-10 text-textSecondary">
                   Chưa có sản phẩm nào
                 </td>
               </tr>
             ) : (
               currentProducts.map(p => (
-                <tr key={p.productId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
+                <tr key={p.productId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.productId}</td>
-                  <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{p.productName}</td>
+                  <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{p.productName}</td>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.categoryName}</td>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.brandName}</td>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
@@ -337,14 +337,14 @@ export default function ProductList() {
           <button
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
             disabled={currentPage === 1}
-            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Trang trước
           </button>
           <button
             onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
-            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Trang sau
           </button>
@@ -353,11 +353,11 @@ export default function ProductList() {
 
       {/* ── MODAL ── */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-primary/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-black">{editingId ? "Sửa sản phẩm" : "Thêm sản phẩm mới"}</h2>
-              <button onClick={resetModal} className="text-gray-500 hover:text-red-500 text-2xl leading-none" title="Hủy">
+              <button onClick={resetModal} className="text-textMuted hover:text-red-500 text-2xl leading-none" title="Hủy">
                 &times;
               </button>
             </div>
@@ -447,14 +447,14 @@ export default function ProductList() {
                           onError={e => { e.target.src = "https://via.placeholder.com/100x100?text=No+Image"; }}
                         />
                         {img.isThumbnail && (
-                          <span className="absolute top-1 left-1 bg-blue-500 text-white text-[10px] px-1 rounded">
+                          <span className="absolute top-1 left-1 bg-blue-500 text-textPrimary text-[10px] px-1 rounded">
                             Đại diện
                           </span>
                         )}
                         <button
                           type="button"
                           onClick={() => handleDeleteExistingImage(img.imageId)}
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 bg-red-500 text-textPrimary rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                           title="Xóa ảnh"
                         >
                           ✕
@@ -482,7 +482,7 @@ export default function ProductList() {
                     <button
                       type="button"
                       onClick={() => { setThumbnail(null); setThumbnailPreview(null); }}
-                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center"
+                      className="absolute top-2 right-2 bg-red-500 text-textPrimary rounded-full w-6 h-6 text-xs flex items-center justify-center"
                     >
                       ✕
                     </button>
@@ -510,7 +510,7 @@ export default function ProductList() {
                         <button
                           type="button"
                           onClick={() => removeNewGallery(i)}
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 bg-red-500 text-textPrimary rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           ✕
                         </button>
@@ -556,7 +556,7 @@ export default function ProductList() {
               <button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="px-4 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-50"
+                className="px-4 py-2 rounded bg-blue-600 text-textPrimary text-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {submitting ? "Đang lưu..." : (editingId ? "Cập nhật" : "Lưu")}
               </button>

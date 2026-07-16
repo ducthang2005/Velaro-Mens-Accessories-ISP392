@@ -84,9 +84,9 @@ export default function CategoryList() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-white">Quản lý danh mục</h1>
-        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-          Tổng số: <span className="text-white font-medium">{categories.length}</span> danh mục
+        <h1 className="text-2xl font-bold text-textPrimary">Quản lý danh mục</h1>
+        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+          Tổng số: <span className="text-textPrimary font-medium">{categories.length}</span> danh mục
         </div>
         <button
           onClick={openCreate}
@@ -96,9 +96,9 @@ export default function CategoryList() {
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
-        <table className="w-full table-fixed text-sm text-gray-300">
-          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+      <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+        <table className="w-full table-fixed text-sm text-textSecondary">
+          <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
               <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
               <th className="w-[20%] px-4 py-3 text-left font-medium">Tên danh mục</th>
@@ -109,16 +109,16 @@ export default function CategoryList() {
           <tbody>
             {currentCategories.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-4 text-gray-400">
+                <td colSpan={6} className="text-center py-4 text-textSecondary">
                   Chưa có danh mục nào
                 </td>
               </tr>
             ) : (
               currentCategories.map(c => (
-                <tr key={c.categoryId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
+                <tr key={c.categoryId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{c.categoryId}</td>
-                  <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{c.categoryName}</td>
-                  <td className={`px-3 py-1 align-middle text-gray-400 leading-4 text-[15px] whitespace-normal overflow-hidden ${rowHeightClass}`}>
+                  <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{c.categoryName}</td>
+                  <td className={`px-3 py-1 align-middle text-textSecondary leading-4 text-[15px] whitespace-normal overflow-hidden ${rowHeightClass}`}>
                     <div className="truncate">
                       {c.description}
                     </div>
@@ -152,14 +152,14 @@ export default function CategoryList() {
           <button
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
             disabled={currentPage === 1}
-            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Trang trước
           </button>
           <button
             onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
-            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Trang sau
           </button>
@@ -168,31 +168,31 @@ export default function CategoryList() {
 
       {/* MODAL */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-          <div className="bg-[#0a0a0a] border border-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-primary/80 flex items-center justify-center z-50">
+          <div className="bg-secondary border border-borderColor rounded-xl shadow-2xl p-6 w-full max-w-md">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold text-white">
+              <h2 className="text-xl font-bold text-textPrimary">
                 {editItem ? "Sửa danh mục" : "Thêm danh mục mới"}
               </h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-500 hover:text-white transition-colors text-2xl font-light">&times;</button>
+              <button onClick={() => setShowModal(false)} className="text-textMuted hover:text-textPrimary transition-colors text-2xl font-light">&times;</button>
             </div>
 
             {formError && <p className="text-red-500 text-sm mb-4">{formError}</p>}
 
             <div className="flex flex-col gap-5 mb-8">
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2">Tên danh mục *</label>
+                <label className="block text-sm font-medium text-textSecondary mb-2">Tên danh mục *</label>
                 <input
-                  className="w-full bg-transparent border border-gray-800 rounded-lg px-4 py-2.5 text-white outline-none focus:border-gray-500 transition-colors"
+                  className="w-full bg-transparent border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-gray-500 transition-colors"
                   value={form.categoryName}
                   onChange={e => setForm(prev => ({ ...prev, categoryName: e.target.value }))}
                   placeholder="Nhập tên danh mục"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2">Mô tả</label>
+                <label className="block text-sm font-medium text-textSecondary mb-2">Mô tả</label>
                 <textarea
-                  className="w-full bg-transparent border border-gray-800 rounded-lg px-4 py-2.5 text-white outline-none focus:border-gray-500 transition-colors"
+                  className="w-full bg-transparent border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-gray-500 transition-colors"
                   rows={3}
                   value={form.description}
                   onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
@@ -204,14 +204,14 @@ export default function CategoryList() {
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="px-5 py-2.5 bg-transparent border border-gray-800 text-gray-300 rounded-lg hover:bg-gray-800 hover:text-white transition-colors font-medium"
+                className="px-5 py-2.5 bg-transparent border border-borderColor text-textSecondary rounded-lg hover:bg-tertiary hover:text-textPrimary transition-colors font-medium"
               >
                 Hủy
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="px-5 py-2.5 bg-white text-black rounded-lg hover:bg-gray-200 transition-colors font-medium disabled:opacity-50"
+                className="px-5 py-2.5 bg-textPrimary text-primary rounded-lg hover:opacity-80 transition-colors font-medium disabled:opacity-50"
               >
                 {submitting ? "Đang lưu..." : "Lưu"}
               </button>

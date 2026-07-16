@@ -62,31 +62,31 @@ const OrderPage = () => {
         );
     };
 
-    if (loading) return <div className="p-8 text-center text-gray-400 bg-[#111111] min-h-screen">Đang tải lịch sử đơn hàng...</div>;
+    if (loading) return <div className="p-8 text-center text-textSecondary bg-primary min-h-screen">Đang tải lịch sử đơn hàng...</div>;
 
     return (
-        <div className="bg-[#111111] min-h-screen text-white font-sans antialiased selection:bg-[#c2a45a]/30">
+        <div className="bg-primary min-h-screen text-textPrimary font-sans antialiased selection:bg-[#c2a45a]/30">
             <div className="max-w-6xl mx-auto px-6 py-12">
 
                 {/* Header */}
-                <h1 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+                <h1 className="text-4xl font-luxury text-textPrimary mb-6 leading-tight tracking-normal">
                     Lịch sử Đơn hàng
                 </h1>
-                <p className="text-neutral-400 mb-10 text-[14px]">
+                <p className="text-textSecondary mb-10 text-[14px]">
                     Danh sách các đơn hàng bạn đã đặt trên hệ thống của Velaro.
                 </p>
 
                 {orders.length === 0 ? (
-                    <div className="text-center text-neutral-500 py-16 border border-neutral-800 rounded-lg bg-[#161616]">
+                    <div className="text-center text-textMuted py-16 border border-borderColor rounded-lg bg-secondary">
                         Bạn chưa có đơn hàng nào.
                     </div>
                 ) : (
                     /* Table Container */
-                    <div className="bg-[#161616]/40 border border-neutral-800/80 rounded-sm overflow-hidden">
+                    <div className="bg-secondary/40 border border-borderColor rounded-sm overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
-                                    <tr className="border-b border-neutral-800 text-neutral-400 text-[12px] uppercase tracking-wider font-semibold">
+                                    <tr className="border-b border-borderColor text-textSecondary text-[12px] uppercase tracking-wider font-semibold">
                                         <th className="py-5 px-6 font-medium w-[25%]">Mã Đơn</th>
                                         <th className="py-5 px-6 font-medium w-[20%]">Ngày Đặt</th>
                                         <th className="py-5 px-6 font-medium w-[20%]">Tổng Tiền</th>
@@ -94,21 +94,21 @@ const OrderPage = () => {
                                         <th className="py-5 px-6 font-medium w-[15%]">Hành Động</th>
                                     </tr>
                                 </thead>
-                                <tbody className="text-neutral-300 text-[14px] divide-y divide-neutral-800/40">
+                                <tbody className="text-textPrimary text-[14px] divide-y divide-borderColor">
                                     {currentOrders.map(order => {
                                         const normalizedStatus = (order.orderStatus || '').toLowerCase();
                                         const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
                                         const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
 
                                         return (
-                                            <tr key={order.orderId} className="hover:bg-white/[0.01] transition-colors">
+                                            <tr key={order.orderId} className="hover:bg-textPrimary/5 transition-colors">
                                                 {/* Mã Đơn */}
-                                                <td className="py-5 px-6 font-bold text-white tracking-wide">
+                                                <td className="py-5 px-6 font-bold text-textPrimary tracking-wide">
                                                     {order.orderCode}
                                                 </td>
 
                                                 {/* Ngày Đặt */}
-                                                <td className="py-5 px-6 text-neutral-400">
+                                                <td className="py-5 px-6 text-textSecondary">
                                                     {new Date(order.createdAt).toLocaleDateString('vi-VN')}
                                                 </td>
 
@@ -126,7 +126,7 @@ const OrderPage = () => {
                                                                         order.orderStatus === 'confirmed' ? 'border-cyan-700 text-cyan-400 bg-cyan-900/20' :
                                                                             order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-[#7f1d1d] text-[#f87171] bg-[#7f1d1d]/10' :
                                                                                 order.orderStatus === 'processing' ? 'border-amber-900 text-amber-400 bg-amber-950/20' :
-                                                                                    'border-neutral-700 text-neutral-400 bg-neutral-800/20'
+                                                                                    'border-borderColor text-textSecondary bg-tertiary'
                                                             }`}>
                                                             {order.orderStatus === 'failed' ? 'Thất Bại' :
                                                                 order.orderStatus === 'cancelled' ? 'Đã Hủy' :
@@ -142,7 +142,7 @@ const OrderPage = () => {
                                                         {canReview && (
                                                             <Link
                                                                 to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
-                                                                className="text-[#c2a45a] hover:text-white text-[11px] mt-1.5 underline underline-offset-4 tracking-wide transition-colors duration-200"
+                                                                className="text-[#c2a45a] hover:text-textPrimary text-[11px] mt-1.5 underline underline-offset-4 tracking-wide transition-colors duration-200"
                                                             >
                                                                 Viết đánh giá
                                                             </Link>
@@ -180,7 +180,7 @@ const OrderPage = () => {
                         <button
                             disabled={currentPage === 1}
                             onClick={() => setCurrentPage(prev => prev - 1)}
-                            className="w-9 h-9 flex items-center justify-center rounded border border-neutral-800 text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent transition-all"
+                            className="w-9 h-9 flex items-center justify-center rounded border border-borderColor text-textSecondary hover:bg-borderColor hover:text-textPrimary disabled:opacity-20 disabled:hover:bg-transparent transition-all"
                         >
                             &lt;
                         </button>
@@ -190,8 +190,8 @@ const OrderPage = () => {
                                 key={i}
                                 onClick={() => setCurrentPage(i + 1)}
                                 className={`w-9 h-9 rounded border text-[13px] font-medium transition-all ${currentPage === i + 1
-                                    ? "bg-white text-black border-white font-bold"
-                                    : "border-neutral-800 bg-transparent text-neutral-400 hover:border-neutral-600 hover:text-white"
+                                    ? "bg-textPrimary text-primary border-textPrimary font-bold"
+                                    : "border-borderColor bg-transparent text-textSecondary hover:border-textSecondary hover:text-textPrimary"
                                     }`}
                             >
                                 {i + 1}
@@ -201,7 +201,7 @@ const OrderPage = () => {
                         <button
                             disabled={currentPage === totalPages}
                             onClick={() => setCurrentPage(prev => prev + 1)}
-                            className="w-9 h-9 flex items-center justify-center rounded border border-neutral-800 text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent transition-all"
+                            className="w-9 h-9 flex items-center justify-center rounded border border-borderColor text-textSecondary hover:bg-borderColor hover:text-textPrimary disabled:opacity-20 disabled:hover:bg-transparent transition-all"
                         >
                             &gt;
                         </button>

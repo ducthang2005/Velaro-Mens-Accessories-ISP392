@@ -10,9 +10,9 @@ export default function AdminSidebar() {
   ];
 
   return (
-    <div className="bg-[#0f0f0f] rounded-2xl p-6 border border-gray-800 shadow-2xl h-full sticky top-[100px]">
-      <h3 className="text-gray-100 font-semibold mb-6 flex items-center uppercase tracking-widest text-xs">
-        <LayoutDashboard size={16} className="mr-3 text-gray-400" />
+    <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl h-full sticky top-[100px]">
+      <h3 className="text-textPrimary font-semibold mb-6 flex items-center uppercase tracking-widest text-xs">
+        <LayoutDashboard size={16} className="mr-3 text-textSecondary" />
         Menu Quản lý
       </h3>
       <div className="flex flex-col gap-2">
@@ -26,14 +26,14 @@ export default function AdminSidebar() {
               to={item.path}
               className={`group flex items-center p-3 rounded-xl transition-all duration-300 w-full text-left ${
                 isActive
-                  ? "bg-white text-black shadow-lg"
-                  : "bg-transparent text-gray-400 hover:bg-[#1a1a1a] hover:text-white"
+                  ? "bg-textPrimary text-primary shadow-lg"
+                  : "bg-transparent text-textSecondary hover:bg-tertiary hover:text-textPrimary"
               }`}
             >
-              <div className={`p-2 rounded-lg transition-colors ${isActive ? "text-black" : "text-gray-500 group-hover:text-white"}`}>
+              <div className={`p-2 rounded-lg transition-colors ${isActive ? "text-primary" : "text-textMuted group-hover:text-textPrimary"}`}>
                 <Icon size={18} />
               </div>
-              <span className={`font-medium ml-2 ${isActive ? "text-black" : "text-gray-400 group-hover:text-white"}`}>
+              <span className={`font-medium ml-2 ${isActive ? "text-primary" : "text-textSecondary group-hover:text-textPrimary"}`}>
                 {item.name}
               </span>
             </Link>

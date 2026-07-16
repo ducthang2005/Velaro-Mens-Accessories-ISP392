@@ -41,19 +41,19 @@ export default function BrandModal({ isOpen, onClose, onSubmit, initialData, isS
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-            <div className="bg-[#0a0a0a] border border-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-md">
+        <div className="fixed inset-0 bg-primary/80 flex items-center justify-center z-50">
+            <div className="bg-secondary border border-borderColor rounded-xl shadow-2xl p-6 w-full max-w-md">
                 <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-xl font-bold text-white">{initialData ? "Chỉnh Sửa Thương Hiệu" : "Thêm Thương Hiệu Mới"}</h2>
-                    <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors text-2xl font-light">&times;</button>
+                    <h2 className="text-xl font-bold text-textPrimary">{initialData ? "Chỉnh Sửa Thương Hiệu" : "Thêm Thương Hiệu Mới"}</h2>
+                    <button onClick={onClose} className="text-textMuted hover:text-textPrimary transition-colors text-2xl font-light">&times;</button>
                 </div>
 
                 <form onSubmit={handleSubmit}>
                     <div className="mb-5">
-                        <label className="block text-sm font-medium text-gray-400 mb-2">Tên Thương Hiệu *</label>
+                        <label className="block text-sm font-medium text-textSecondary mb-2">Tên Thương Hiệu *</label>
                         <input 
                             type="text" required
-                            className="w-full bg-transparent border border-gray-800 rounded-lg px-4 py-2.5 text-white outline-none focus:border-gray-500 transition-colors"
+                            className="w-full bg-transparent border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-gray-500 transition-colors"
                             value={form.brandName} 
                             onChange={e => setForm({ ...form, brandName: e.target.value })}
                             placeholder="VD: Louis Vuitton"
@@ -61,16 +61,16 @@ export default function BrandModal({ isOpen, onClose, onSubmit, initialData, isS
                     </div>
 
                     <div className="mb-5">
-                        <label className="block text-sm font-medium text-gray-400 mb-2">Logo Thương Hiệu (Upload từ máy)</label>
+                        <label className="block text-sm font-medium text-textSecondary mb-2">Logo Thương Hiệu (Upload từ máy)</label>
                         <input 
                             type="file" accept="image/*"
                             onChange={handleFileChange}
-                            className="w-full bg-transparent border border-gray-800 rounded-lg px-4 py-2.5 text-sm text-gray-400 file:mr-4 file:py-1.5 file:px-4 file:rounded-md file:border-0 file:bg-gray-800 file:text-gray-300 hover:file:bg-gray-700 file:cursor-pointer cursor-pointer outline-none focus:border-gray-500 transition-colors"
+                            className="w-full bg-transparent border border-borderColor rounded-lg px-4 py-2.5 text-sm text-textSecondary file:mr-4 file:py-1.5 file:px-4 file:rounded-md file:border-0 file:bg-tertiary file:text-textSecondary hover:file:bg-gray-700 file:cursor-pointer cursor-pointer outline-none focus:border-gray-500 transition-colors"
                         />
                         {/* Khung xem trước ảnh */}
                         {previewLogo && (
                             <div className="mt-4 flex justify-center">
-                                <div className="bg-gray-900 rounded-lg p-2 border border-gray-800">
+                                <div className="bg-tertiary rounded-lg p-2 border border-borderColor">
                                     <img src={previewLogo} alt="Preview" className="w-24 h-24 object-contain" />
                                 </div>
                             </div>
@@ -78,10 +78,10 @@ export default function BrandModal({ isOpen, onClose, onSubmit, initialData, isS
                     </div>
 
                     <div className="mb-8">
-                        <label className="block text-sm font-medium text-gray-400 mb-2">Mô tả</label>
+                        <label className="block text-sm font-medium text-textSecondary mb-2">Mô tả</label>
                         <textarea 
                             rows="3"
-                            className="w-full bg-transparent border border-gray-800 rounded-lg px-4 py-2.5 text-white outline-none focus:border-gray-500 transition-colors"
+                            className="w-full bg-transparent border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-gray-500 transition-colors"
                             value={form.description} 
                             onChange={e => setForm({ ...form, description: e.target.value })}
                             placeholder="Mô tả ngắn gọn về thương hiệu..."
@@ -89,8 +89,8 @@ export default function BrandModal({ isOpen, onClose, onSubmit, initialData, isS
                     </div>
 
                     <div className="flex justify-end gap-3">
-                        <button type="button" onClick={onClose} className="px-5 py-2.5 bg-transparent border border-gray-800 text-gray-300 rounded-lg hover:bg-gray-800 hover:text-white transition-colors font-medium">Hủy</button>
-                        <button type="submit" disabled={isSubmitting} className="px-5 py-2.5 bg-white text-black rounded-lg hover:bg-gray-200 transition-colors font-medium disabled:opacity-50">
+                        <button type="button" onClick={onClose} className="px-5 py-2.5 bg-transparent border border-borderColor text-textSecondary rounded-lg hover:bg-tertiary hover:text-textPrimary transition-colors font-medium">Hủy</button>
+                        <button type="submit" disabled={isSubmitting} className="px-5 py-2.5 bg-textPrimary text-primary rounded-lg hover:opacity-80 transition-colors font-medium disabled:opacity-50">
                             {isSubmitting ? 'Đang lưu...' : (initialData ? 'Cập nhật' : 'Lưu Thương Hiệu')}
                         </button>
                     </div>

@@ -127,23 +127,25 @@ export default function ProductDetail() {
         }
     };
 
-    if (loading) return <div className="p-20 text-center text-white opacity-40 uppercase tracking-widest text-sm bg-[#111111] min-h-screen">Loading...</div>;
-    if (error) return <div className="p-20 text-center text-red-500 bg-[#111111] min-h-screen">{error}</div>;
+    if (loading) return <div className="p-20 text-center text-textPrimary opacity-40 uppercase tracking-widest text-sm bg-primary min-h-screen">Loading...</div>;
+    if (error) return <div className="p-20 text-center text-red-500 bg-primary min-h-screen">{error}</div>;
     if (!product) return null;
 
     const gallery = product.images && product.images.length > 0 ? product.images : [mainImage];
 
     return (
-        <div className="bg-[#111111] text-white font-body min-h-screen selection:bg-[#cca43b] selection:text-black">
+        <div className="bg-primary text-textPrimary font-body min-h-screen selection:bg-accentGold selection:text-black">
             <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-12">
 
                 {/* Breadcrumb */}
-                <div className="text-[10px] uppercase tracking-widest text-gray-500 mb-8 flex items-center gap-2">
-                    <Link to="/" className="hover:text-white transition">Trang chủ</Link>
+                <div className="text-sm font-light text-textSecondary mb-8 flex items-center gap-2">
+                    <Link to="/" className="hover:text-textPrimary transition">Trang chủ</Link>
                     <span>/</span>
-                    <Link to="/products" className="hover:text-white transition">Sản phẩm</Link>
+                    <Link to="/products" className="hover:text-textPrimary transition">Sản phẩm</Link>
                     <span>/</span>
-                    <span>{product.categoryName || "Phụ kiện da"}</span>
+                    <Link to="/products" state={{ filterCategoryName: product.categoryName || "Phụ kiện da" }} className="hover:text-textPrimary transition">
+                        {product.categoryName || "Phụ kiện da"}
+                    </Link>
                     <span>/</span>
                     <span className="text-gray-400">{product.productName}</span>
                 </div>
@@ -168,7 +170,7 @@ export default function ProductDetail() {
                                             <button
                                                 key={i}
                                                 onClick={() => setMainImage(img)}
-                                                className={`aspect-square w-full flex-shrink-0 overflow-hidden bg-[#1a1a1a] border transition duration-200 ${mainImage === img ? "border-[#444444]" : "border-transparent opacity-40 hover:opacity-100"
+                                                className={`aspect-square w-full flex-shrink-0 overflow-hidden bg-secondary border transition duration-200 ${mainImage === img ? "border-borderColor" : "border-transparent opacity-40 hover:opacity-100"
                                                     }`}
                                             >
                                                 <img src={img} alt={`${product.productName}-${i}`} className="w-full h-full object-cover" />
@@ -180,8 +182,8 @@ export default function ProductDetail() {
                         )}
 
                         {/* Khung Ảnh Chính */}
-                        <div className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative md:h-[580px] w-full bg-[#151515] overflow-hidden`}>
-                            <span className="absolute top-4 right-4 bg-[#cca43b] text-black font-semibold text-[10px] tracking-widest uppercase px-2 py-0.5 z-10">MỚI</span>
+                        <div className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative md:h-[580px] w-full bg-secondary overflow-hidden`}>
+                            <span className="absolute top-4 right-4 bg-accentGold text-black font-semibold text-[10px] tracking-widest uppercase px-2 py-0.5 z-10">MỚI</span>
                             <img
                                 src={mainImage}
                                 alt={product.productName}
@@ -195,12 +197,12 @@ export default function ProductDetail() {
                         {/* Khung cuộn chứa nội dung thông tin chi tiết - ĐÃ THÊM class overscroll-contain */}
                         <div className="overflow-y-auto pr-2 custom-scrollbar flex-1 mb-4 overscroll-contain">
                             {/* Thương hiệu */}
-                            <p className="text-gray-400 uppercase tracking-[0.2em] text-xs mb-2">
+                            <p className="text-textSecondary uppercase tracking-[0.2em] text-xs mb-2">
                                 {product.brandName || "CHRISTIAN DIOR"}
                             </p>
 
                             {/* Tên sản phẩm lớn */}
-                            <h1 className="text-3xl md:text-4xl lg:text-4xl font-light tracking-wide uppercase text-white mb-4 leading-tight">
+                            <h1 className="text-3xl md:text-4xl lg:text-4xl font-light tracking-wide uppercase text-textPrimary mb-4 leading-tight">
                                 {product.productName}
                             </h1>
 
@@ -231,17 +233,17 @@ export default function ProductDetail() {
                                     </div>
 
                                     {/* Luôn hiển thị số lượng đánh giá, kể cả khi bằng 0 */}
-                                    <span className="text-white/30 text-[15px] ml-1.5 font-medium">
+                                    <span className="text-textSecondary/50 text-[15px] ml-1.5 font-medium">
                                         ({reviewCount || 0})
                                     </span>
                                 </div>
                             </div>
 
-                            <hr className="border-gray-800 mt-6 mb-6" />
+                            <hr className="border-borderColor mt-6 mb-6" />
 
                             {/* Mô tả chi tiết */}
                             <div className="mb-8">
-                                <p className="text-xs uppercase tracking-widest text-[#cca43b] mb-3">Mô tả sản phẩm</p>
+                                <p className="text-sm font-light text-[#cca43b] mb-3">Mô tả sản phẩm</p>
                                 <p className="text-xs md:text-sm text-gray-400 leading-relaxed font-light">
                                     {product.description || "Ví dài Dior là một món phụ kiện vượt thời gian, được chế tác từ da bê hạt màu đen cao cấp. Thiết kế tối giản nhưng toát lên vẻ sang trọng đặc trưng của nhà mốt Pháp..."}
                                 </p>
@@ -250,15 +252,15 @@ export default function ProductDetail() {
                             {/* Màu sắc */}
                             {colors.length > 0 && (
                                 <div className="mb-6">
-                                    <p className="text-xs uppercase tracking-widest text-gray-400 mb-2">Màu sắc</p>
+                                    <p className="text-sm font-light text-textSecondary mb-2">Màu sắc</p>
                                     <div className="flex flex-wrap gap-2">
                                         {colors.map(color => (
                                             <button
                                                 key={color}
                                                 onClick={() => handleSelectColor(color)}
                                                 className={`px-4 py-2 border text-xs tracking-wider transition uppercase min-w-[60px] text-center ${selectedColor === color
-                                                    ? "border-[#cca43b] text-[#cca43b] bg-[#cca43b]/10"
-                                                    : "border-gray-800 text-gray-400 hover:border-gray-500 bg-[#161616]"
+                                                    ? "border-accentGold text-accentGold bg-accentGold/10"
+                                                    : "border-borderColor text-textSecondary hover:border-textSecondary bg-secondary"
                                                     }`}
                                             >
                                                 {color}
@@ -271,15 +273,15 @@ export default function ProductDetail() {
                             {/* Kích thước */}
                             {sizes.length > 0 && (
                                 <div className="mb-6">
-                                    <p className="text-xs uppercase tracking-widest text-gray-400 mb-2">Kích thước</p>
+                                    <p className="text-sm font-light text-textSecondary mb-2">Kích thước</p>
                                     <div className="flex flex-wrap gap-2">
                                         {sizes.map(size => (
                                             <button
                                                 key={size}
                                                 onClick={() => handleSelectSize(size)}
                                                 className={`px-4 py-3 border text-xs tracking-wide text-center transition min-w-[80px] max-w-[220px] truncate ${selectedSize === size
-                                                    ? "border-[#cca43b] text-white bg-[#cca43b]/10 font-medium"
-                                                    : "border-gray-800 text-gray-400 hover:border-gray-500 bg-[#161616]"
+                                                    ? "border-accentGold text-textPrimary bg-accentGold/10 font-medium"
+                                                    : "border-borderColor text-textSecondary hover:border-textSecondary bg-secondary"
                                                     }`}
                                                 title={size}
                                             >
@@ -292,18 +294,18 @@ export default function ProductDetail() {
 
                             {/* Số lượng */}
                             <div className="mb-4">
-                                <p className="text-xs uppercase tracking-widest text-gray-400 mb-2">Số lượng</p>
-                                <div className="flex items-center border border-gray-800 w-32 bg-[#1a1a1a]">
+                                <p className="text-sm font-light text-textSecondary mb-2">Số lượng</p>
+                                <div className="flex items-center border border-borderColor w-32 bg-secondary">
                                     <button
                                         onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                                        className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-white hover:bg-zinc-800 transition text-lg"
+                                        className="w-10 h-10 flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-lg"
                                     >
                                         −
                                     </button>
-                                    <span className="flex-1 text-center text-sm font-light">{quantity}</span>
+                                    <span className="flex-1 text-center text-sm font-light text-textPrimary">{quantity}</span>
                                     <button
                                         onClick={() => setQuantity(q => (selectedVariant && selectedVariant.stockQuantity && q >= selectedVariant.stockQuantity) ? q : q + 1)}
-                                        className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-white hover:bg-zinc-800 transition text-lg"
+                                        className="w-10 h-10 flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-lg"
                                     >
                                         +
                                     </button>
@@ -318,8 +320,8 @@ export default function ProductDetail() {
                                 disabled={isOutOfStock}
                                 className={`w-full text-xs font-semibold uppercase tracking-[0.2em] py-4 flex items-center justify-center gap-2 transition duration-300 ${
                                     isOutOfStock
-                                    ? "bg-gray-800 text-gray-500 cursor-not-allowed"
-                                    : "bg-[#cca43b] hover:bg-[#b08b30] text-black"
+                                    ? "bg-tertiary text-textMuted cursor-not-allowed"
+                                    : "bg-accentGold hover:bg-accentHover text-black"
                                 }`}
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">

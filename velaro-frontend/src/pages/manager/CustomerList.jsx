@@ -90,9 +90,9 @@ export default function CustomerList() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-white">Quản lý khách hàng</h1>
-        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-          Tổng số: <span className="text-white font-medium">{customers.length}</span> khách hàng
+        <h1 className="text-2xl font-bold text-textPrimary">Quản lý khách hàng</h1>
+        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+          Tổng số: <span className="text-textPrimary font-medium">{customers.length}</span> khách hàng
         </div>
         <button
           onClick={() => setIsAddModalOpen(true)}
@@ -120,9 +120,9 @@ export default function CustomerList() {
           {error}
         </div>
       )}
-      <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
-        <table className="w-full table-fixed text-sm text-gray-300">
-          <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+      <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+        <table className="w-full table-fixed text-sm text-textSecondary">
+          <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
               <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
               <th className="w-[18%] px-4 py-3 text-left font-medium">Họ và tên</th>
@@ -136,18 +136,18 @@ export default function CustomerList() {
           <tbody>
             {currentCustomers.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-4 text-gray-400">
+                <td colSpan={7} className="text-center py-4 text-textSecondary">
                   Chưa có khách hàng nào
                 </td>
               </tr>
             ) : (
               currentCustomers.map(c => (
-                <tr key={c.accountId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
+                <tr key={c.accountId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{c.accountId}</td>
-                  <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{c.fullName || "—"}</td>
+                  <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{c.fullName || "—"}</td>
                   <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
-                    <div className="text-gray-300">{c.email}</div>
-                    <div className="text-xs text-gray-500">{c.phone || "—"}</div>
+                    <div className="text-textSecondary">{c.email}</div>
+                    <div className="text-xs text-textMuted">{c.phone || "—"}</div>
                   </td>
                   <td className={`px-3 py-1 align-middle text-center font-medium leading-none ${rowHeightClass}`}>{c.totalOrders || 0}</td>
                   <td className={`px-3 py-1 align-middle text-right text-green-400 font-semibold leading-none ${rowHeightClass}`}>{formatVND(c.totalSpent)}</td>
@@ -185,14 +185,14 @@ export default function CustomerList() {
           <button
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
             disabled={currentPage === 1}
-            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Trang trước
           </button>
           <button
             onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
-            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Trang sau
           </button>
@@ -201,33 +201,33 @@ export default function CustomerList() {
 
       {/* Add Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
-          <div className="bg-[#1a1a1a] p-6 rounded-xl w-full max-w-md border border-gray-800 shadow-xl">
-            <h2 className="text-xl font-bold text-white mb-4">Thêm khách hàng mới</h2>
+        <div className="fixed inset-0 bg-primary/70 flex justify-center items-center z-50 p-4">
+          <div className="bg-tertiary p-6 rounded-xl w-full max-w-md border border-borderColor shadow-xl">
+            <h2 className="text-xl font-bold text-textPrimary mb-4">Thêm khách hàng mới</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Họ và tên</label>
-                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập họ và tên" />
+                <label className="block text-sm font-medium text-textSecondary mb-1">Họ và tên</label>
+                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập họ và tên" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
-                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập email" />
+                <label className="block text-sm font-medium text-textSecondary mb-1">Email</label>
+                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập email" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Số điện thoại</label>
-                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập số điện thoại" />
+                <label className="block text-sm font-medium text-textSecondary mb-1">Số điện thoại</label>
+                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập số điện thoại" />
               </div>
             </div>
-            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-borderColor">
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
+                className="px-4 py-2 text-textSecondary hover:text-textPrimary hover:bg-tertiary rounded-lg transition-colors"
               >
                 Hủy
               </button>
               <button
                 onClick={handleAddSubmit}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
+                className="bg-blue-600 hover:bg-blue-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
               >
                 Thêm mới
               </button>
@@ -238,53 +238,53 @@ export default function CustomerList() {
 
       {/* Edit Modal / Customer Profile */}
       {isEditModalOpen && selectedCustomer && (
-        <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
-          <div className="bg-[#1a1a1a] p-6 rounded-xl w-full max-w-md border border-gray-800 shadow-xl">
-            <h2 className="text-xl font-bold text-white mb-4">Hồ sơ khách hàng</h2>
+        <div className="fixed inset-0 bg-primary/70 flex justify-center items-center z-50 p-4">
+          <div className="bg-tertiary p-6 rounded-xl w-full max-w-md border border-borderColor shadow-xl">
+            <h2 className="text-xl font-bold text-textPrimary mb-4">Hồ sơ khách hàng</h2>
             <div className="space-y-4">
-              <div className="flex justify-between border-b border-gray-800 pb-3">
-                <span className="text-gray-400">ID Hệ thống</span>
-                <span className="text-white font-medium bg-gray-800 px-2 py-0.5 rounded text-sm">{selectedCustomer.accountId}</span>
+              <div className="flex justify-between border-b border-borderColor pb-3">
+                <span className="text-textSecondary">ID Hệ thống</span>
+                <span className="text-textPrimary font-medium bg-tertiary px-2 py-0.5 rounded text-sm">{selectedCustomer.accountId}</span>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Họ và tên</label>
-                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+                <label className="block text-sm font-medium text-textSecondary mb-1">Họ và tên</label>
+                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
-                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+                <label className="block text-sm font-medium text-textSecondary mb-1">Email</label>
+                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1">Số điện thoại</label>
-                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-[#111] border border-gray-800 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors" />
+                <label className="block text-sm font-medium text-textSecondary mb-1">Số điện thoại</label>
+                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" />
               </div>
-              <div className="flex justify-between border-t border-gray-800 pt-3 mt-2">
-                <span className="text-gray-400">Số đơn đã mua</span>
-                <span className="text-white font-medium">{selectedCustomer.totalOrders || 0} đơn</span>
+              <div className="flex justify-between border-t border-borderColor pt-3 mt-2">
+                <span className="text-textSecondary">Số đơn đã mua</span>
+                <span className="text-textPrimary font-medium">{selectedCustomer.totalOrders || 0} đơn</span>
               </div>
-              <div className="flex justify-between border-b border-gray-800 pb-3">
-                <span className="text-gray-400">Tổng chi tiêu</span>
+              <div className="flex justify-between border-b border-borderColor pb-3">
+                <span className="text-textSecondary">Tổng chi tiêu</span>
                 <span className="text-green-400 font-bold">{formatVND(selectedCustomer.totalSpent)}</span>
               </div>
               <div className="flex justify-between items-center pt-2">
-                <span className="text-gray-400">Trạng thái tài khoản</span>
-                <select className="bg-[#111] border border-gray-800 text-white rounded-lg px-3 py-1.5 outline-none text-sm focus:border-blue-500 transition-colors" value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})}>
+                <span className="text-textSecondary">Trạng thái tài khoản</span>
+                <select className="bg-secondary border border-borderColor text-textPrimary rounded-lg px-3 py-1.5 outline-none text-sm focus:border-blue-500 transition-colors" value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})}>
                   <option value="active">Hoạt động (Active)</option>
                   <option value="pending">Chờ xử lý (Pending)</option>
                   <option value="suspended">Tạm khóa (Suspended)</option>
                 </select>
               </div>
             </div>
-            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-800">
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-borderColor">
               <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="px-4 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
+                className="px-4 py-2 text-textSecondary hover:text-textPrimary hover:bg-tertiary rounded-lg transition-colors"
               >
                 Đóng
               </button>
               <button
                 onClick={handleEditSubmit}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
+                className="bg-blue-600 hover:bg-blue-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
               >
                 Lưu thay đổi
               </button>

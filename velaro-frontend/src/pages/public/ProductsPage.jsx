@@ -123,11 +123,11 @@ export default function ProductsPage() {
   });
 
   return (
-    <div className="bg-[#121212] text-white font-body min-h-screen border-t border-white/10">
+    <div className="bg-primary text-textPrimary font-body min-h-screen border-t border-borderColor">
       <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row">
 
         {/* SIDEBAR BÊN TRÁI */}
-        <aside className="w-full md:w-[280px] lg:w-[320px] flex-shrink-0 border-r border-white/5 hidden md:block min-h-screen">
+        <aside className="w-full md:w-[280px] lg:w-[320px] flex-shrink-0 border-r border-borderColor hidden md:block min-h-screen">
           <ProductControls
             search={search}
             setSearch={setSearch}
@@ -147,17 +147,17 @@ export default function ProductsPage() {
         <main className="flex-1 px-6 md:px-12 py-10">
           <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <h1 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+              <h1 className="text-4xl font-luxury text-textPrimary mb-6 leading-tight tracking-normal">
                 Tất cả Sản phẩm
               </h1>
-              <div className="text-[10px] text-white/50 tracking-widest uppercase font-semibold">
-                <span>Home</span>
-                <span className="mx-2">/</span>
-                <span className="text-[#d4af37]">Catalogue</span>
+              <div className="text-sm font-light text-textSecondary flex items-center gap-2">
+                <span>Trang chủ</span>
+                <span className="text-textSecondary/50">/</span>
+                <span className="text-accentGold">Sản phẩm</span>
                 {selectedCategoryName && (
                   <>
                     <span className="mx-2">/</span>
-                    <span className="text-white">{selectedCategoryName}</span>
+                    <span className="text-textPrimary bg-accentGold text-white px-2 py-0.5">{selectedCategoryName}</span>
                   </>
                 )}
               </div>
@@ -165,18 +165,18 @@ export default function ProductsPage() {
 
             {/* KHỐI SẮP XẾP ĐÃ ĐƯỢC NÂNG CẤP ĐỘNG */}
             <div className="relative flex items-center gap-3 text-[10px] tracking-widest uppercase font-semibold select-none">
-              <span className="text-white/50">Sắp xếp theo:</span>
+              <span className="text-textSecondary/80">Sắp xếp theo:</span>
 
               <button
                 onClick={() => setIsSortOpen(!isSortOpen)}
-                className="flex items-center gap-2 text-white hover:text-[#d4af37] transition-colors uppercase min-w-[100px] text-left"
+                className="flex items-center gap-2 text-textPrimary hover:text-accentHover transition-colors uppercase min-w-[100px] text-left"
               >
                 {sortBy === "latest" && "Mới nhất"}
                 {sortBy === "priceAsc" && "Giá tăng dần"}
                 {sortBy === "priceDesc" && "Giá giảm dần"}
 
                 <svg
-                  className={`w-3 h-3 text-white/50 transition-transform duration-300 ${isSortOpen ? "rotate-180" : ""}`}
+                  className={`w-3 h-3 text-textSecondary/50 transition-transform duration-300 ${isSortOpen ? "rotate-180" : ""}`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -187,23 +187,23 @@ export default function ProductsPage() {
 
               {/* Menu thả xuống khi click */}
               {isSortOpen && (
-                <div className="absolute right-0 top-full mt-2 w-44 bg-[#1a1a1a] border border-white/10 text-white z-50 shadow-xl animate-fadeIn">
+                <div className="absolute right-0 top-full mt-2 w-44 bg-secondary border border-borderColor text-textPrimary z-50 shadow-xl animate-fadeIn">
                   <ul className="py-1 text-[10px] tracking-wider font-semibold">
                     <li
                       onClick={() => { setSortBy("latest"); setIsSortOpen(false); }}
-                      className={`px-4 py-3 cursor-pointer hover:bg-white/5 hover:text-[#d4af37] transition-colors ${sortBy === "latest" ? "text-[#d4af37] bg-white/5" : ""}`}
+                      className={`px-4 py-3 cursor-pointer hover:bg-tertiary hover:text-accentHover transition-colors ${sortBy === "latest" ? "text-accentGold bg-tertiary" : ""}`}
                     >
                       Mới nhất
                     </li>
                     <li
                       onClick={() => { setSortBy("priceAsc"); setIsSortOpen(false); }}
-                      className={`px-4 py-3 cursor-pointer hover:bg-white/5 hover:text-[#d4af37] transition-colors ${sortBy === "priceAsc" ? "text-[#d4af37] bg-white/5" : ""}`}
+                      className={`px-4 py-3 cursor-pointer hover:bg-tertiary hover:text-accentHover transition-colors ${sortBy === "priceAsc" ? "text-accentGold bg-tertiary" : ""}`}
                     >
                       Giá tăng dần
                     </li>
                     <li
                       onClick={() => { setSortBy("priceDesc"); setIsSortOpen(false); }}
-                      className={`px-4 py-3 cursor-pointer hover:bg-white/5 hover:text-[#d4af37] transition-colors ${sortBy === "priceDesc" ? "text-[#d4af37] bg-white/5" : ""}`}
+                      className={`px-4 py-3 cursor-pointer hover:bg-tertiary hover:text-accentHover transition-colors ${sortBy === "priceDesc" ? "text-accentGold bg-tertiary" : ""}`}
                     >
                       Giá giảm dần
                     </li>

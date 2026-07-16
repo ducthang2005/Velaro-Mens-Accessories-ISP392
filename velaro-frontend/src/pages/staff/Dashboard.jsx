@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 
 const statusInfo = (status) => {
-    if (!status) return { label: "Không xác định", color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
+    if (!status) return { label: "Không xác định", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
     const s = status.toLowerCase();
     switch (s) {
         case "pending": return { label: "Chờ xử lý", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" };
@@ -13,7 +13,7 @@ const statusInfo = (status) => {
         case "delivered":
         case "completed": return { label: "Hoàn thành", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" };
         case "cancelled": return { label: "Đã hủy", color: "bg-red-500/10 text-red-400 border-red-500/20" };
-        default: return { label: status, color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
+        default: return { label: status, color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
     }
 };
 
@@ -21,8 +21,8 @@ const ticketStatusInfo = (status) => {
     switch (status) {
         case "OPEN": return { label: "Đang mở", color: "bg-red-500/10 text-red-400 border-red-500/20" };
         case "IN_PROGRESS": return { label: "Đang xử lý", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" };
-        case "CLOSED": return { label: "Đã đóng", color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
-        default: return { label: status || "—", color: "bg-gray-500/10 text-gray-400 border-gray-500/20" };
+        case "CLOSED": return { label: "Đã đóng", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
+        default: return { label: status || "—", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
     }
 };
 
@@ -77,8 +77,6 @@ export default function StaffDashboard() {
 
     useEffect(() => {
         loadOrders();
-        const intervalId = setInterval(loadOrders, 5000);
-        return () => clearInterval(intervalId);
     }, []);
 
     const loadTickets = () => {
@@ -98,8 +96,6 @@ export default function StaffDashboard() {
 
     useEffect(() => {
         loadTickets();
-        const intervalId = setInterval(loadTickets, 5000);
-        return () => clearInterval(intervalId);
     }, []);
 
     const openDetail = async (orderId) => {
@@ -270,23 +266,23 @@ export default function StaffDashboard() {
     const openTickets = tickets.filter((t) => t.status === "OPEN").length;
 
     return (
-        <div className="min-h-screen bg-[#050505] p-6 text-gray-200">
+        <div className="min-h-screen bg-primary p-6 text-textPrimary">
             <div className="max-w-7xl mx-auto">
                 <div className="mb-6">
-                    <h1 className="text-3xl font-bold text-white tracking-wide">Staff Dashboard</h1>
-                    <p className="text-sm text-gray-300 mt-2">Quản lý đơn hàng và yêu cầu hỗ trợ</p>
+                    <h1 className="text-3xl font-bold text-textPrimary tracking-wide">Staff Dashboard</h1>
+                    <p className="text-sm text-textSecondary mt-2">Quản lý đơn hàng và yêu cầu hỗ trợ</p>
                 </div>
 
                 {/* Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     {[
-                        { label: "Tổng đơn", value: orders.length, color: "text-white" },
+                        { label: "Tổng đơn", value: orders.length, color: "text-textPrimary" },
                         { label: "Chờ xác nhận", value: orders.filter(o => ["pending", "paid"].includes(o.orderStatus?.toLowerCase())).length, color: "text-yellow-500" },
                         { label: "Đang giao", value: orders.filter(o => o.orderStatus?.toLowerCase() === "shipping").length, color: "text-purple-400" },
                         { label: "Ticket chưa xử lý", value: openTickets, color: "text-red-400" },
                     ].map((s) => (
-                        <div key={s.label} className="bg-[#111] rounded-xl border border-gray-800 p-4">
-                            <p className="text-xs text-gray-400">{s.label}</p>
+                        <div key={s.label} className="bg-secondary rounded-xl border border-borderColor p-4">
+                            <p className="text-xs text-textSecondary">{s.label}</p>
                             <p className={`text-2xl font-bold mt-1 ${s.color}`}>{s.value}</p>
                         </div>
                     ))}
@@ -296,17 +292,17 @@ export default function StaffDashboard() {
                 <div className="flex gap-2 mb-4">
                     <button
                         onClick={() => setTab("orders")}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${tab === "orders" ? "bg-white text-black" : "bg-[#111] border border-gray-800 text-gray-400 hover:bg-[#1a1a1a] hover:text-gray-200"}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${tab === "orders" ? "bg-textPrimary text-primary" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
                     >
                         Đơn hàng
                     </button>
                     <button
                         onClick={() => setTab("support")}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${tab === "support" ? "bg-white text-black" : "bg-[#111] border border-gray-800 text-gray-400 hover:bg-[#1a1a1a] hover:text-gray-200"}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${tab === "support" ? "bg-textPrimary text-primary" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
                     >
                         Yêu cầu hỗ trợ
                         {openTickets > 0 && (
-                            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
+                            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-textPrimary text-[10px] flex items-center justify-center">
                                 {openTickets}
                             </span>
                         )}
@@ -316,13 +312,13 @@ export default function StaffDashboard() {
                 {/* Tab: Orders */}
                 {tab === "orders" && (
                     <div className="flex gap-4">
-                        <div className="flex-1 bg-[#111] rounded-xl border border-gray-800 overflow-hidden">
-                            <div className="flex gap-2 p-3 border-b border-gray-800 overflow-x-auto">
+                        <div className="flex-1 bg-secondary rounded-xl border border-borderColor overflow-hidden">
+                            <div className="flex gap-2 p-3 border-b border-borderColor overflow-x-auto">
                                 {["all", "pending", "paid", "confirmed", "shipping", "delivered", "cancelled"].map((s) => (
                                     <button
                                         key={s}
                                         onClick={() => setStatusFilter(s)}
-                                        className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition ${statusFilter === s ? "bg-white text-black" : "bg-[#1a1a1a] text-gray-400 border border-gray-800 hover:bg-gray-800"}`}
+                                        className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition ${statusFilter === s ? "bg-textPrimary text-primary" : "bg-tertiary text-textSecondary border border-borderColor hover:bg-tertiary"}`}
                                     >
                                         {s === "all" ? "Tất cả" : statusInfo(s).label}
                                     </button>
@@ -330,7 +326,7 @@ export default function StaffDashboard() {
                             </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
-                                    <thead className="bg-[#1a1a1a] text-xs text-gray-400 uppercase">
+                                    <thead className="bg-tertiary text-xs text-textSecondary uppercase">
                                         <tr>
                                             <th className="px-4 py-3 text-left">Mã đơn</th>
                                             <th className="px-4 py-3 text-left">Ngày tạo</th>
@@ -339,27 +335,27 @@ export default function StaffDashboard() {
                                             <th className="px-4 py-3 text-left">Thanh toán</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-800">
+                                    <tbody className="divide-y divide-borderColor">
                                         {filteredOrders.length === 0 && (
                                             <tr>
-                                                <td colSpan={5} className="px-4 py-8 text-center text-gray-500">Không có đơn hàng</td>
+                                                <td colSpan={5} className="px-4 py-8 text-center text-textMuted">Không có đơn hàng</td>
                                             </tr>
                                         )}
                                         {filteredOrders.map((o) => (
                                             <tr
                                                 key={o.orderId}
                                                 onClick={() => openDetail(o.orderId)}
-                                                className={`cursor-pointer hover:bg-[#1a1a1a] transition ${selectedOrder === o.orderId ? "bg-[#1a1a1a]" : ""}`}
+                                                className={`cursor-pointer hover:bg-tertiary transition ${selectedOrder === o.orderId ? "bg-tertiary" : ""}`}
                                             >
-                                                <td className="px-4 py-3 font-mono font-medium text-gray-200">{o.orderCode}</td>
-                                                <td className="px-4 py-3 text-gray-400">{formatDate(o.createdAt)}</td>
-                                                <td className="px-4 py-3 font-medium text-gray-200">{formatPrice(o.totalAmount)}</td>
+                                                <td className="px-4 py-3 font-mono font-medium text-textPrimary">{o.orderCode}</td>
+                                                <td className="px-4 py-3 text-textSecondary">{formatDate(o.createdAt)}</td>
+                                                <td className="px-4 py-3 font-medium text-textPrimary">{formatPrice(o.totalAmount)}</td>
                                                 <td className="px-4 py-3">
                                                     <span className={`px-2 py-0.5 rounded-md border text-xs font-medium ${statusInfo(o.orderStatus).color}`}>
                                                         {statusInfo(o.orderStatus).label}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3 text-gray-400 capitalize">{o.paymentMethod}</td>
+                                                <td className="px-4 py-3 text-textSecondary capitalize">{o.paymentMethod}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -368,45 +364,45 @@ export default function StaffDashboard() {
                         </div>
 
                         {selectedOrder && (
-                            <div className="w-80 bg-[#111] rounded-xl border border-gray-800 p-4 flex flex-col gap-4 self-start sticky top-6">
+                            <div className="w-80 bg-secondary rounded-xl border border-borderColor p-4 flex flex-col gap-4 self-start sticky top-6">
                                 {loadingDetail ? (
-                                    <p className="text-sm text-gray-500 text-center py-8">Đang tải...</p>
+                                    <p className="text-sm text-textMuted text-center py-8">Đang tải...</p>
                                 ) : orderDetail ? (
                                     <>
                                         <div className="flex items-center justify-between">
-                                            <h3 className="font-semibold text-gray-200">#{orderDetail.orderCode}</h3>
-                                            <button onClick={() => { setSelectedOrder(null); setOrderDetail(null); }} className="text-gray-500 hover:text-gray-300 text-xs">✕ Đóng</button>
+                                            <h3 className="font-semibold text-textPrimary">#{orderDetail.orderCode}</h3>
+                                            <button onClick={() => { setSelectedOrder(null); setOrderDetail(null); }} className="text-textMuted hover:text-textSecondary text-xs">✕ Đóng</button>
                                         </div>
                                         <div className="text-xs space-y-1">
-                                            <p className="font-medium text-gray-300 mb-1">Khách hàng</p>
-                                            <p className="text-gray-400">{orderDetail.customerName}</p>
-                                            <p className="text-gray-400">{orderDetail.customerPhone}</p>
-                                            <p className="text-gray-400">{orderDetail.customerAddress}</p>
+                                            <p className="font-medium text-textSecondary mb-1">Khách hàng</p>
+                                            <p className="text-textSecondary">{orderDetail.customerName}</p>
+                                            <p className="text-textSecondary">{orderDetail.customerPhone}</p>
+                                            <p className="text-textSecondary">{orderDetail.customerAddress}</p>
                                         </div>
                                         <div className="text-xs space-y-2">
-                                            <p className="font-medium text-gray-300">Sản phẩm (đóng gói)</p>
+                                            <p className="font-medium text-textSecondary">Sản phẩm (đóng gói)</p>
                                             {orderDetail.items?.map((item, i) => (
-                                                <div key={i} className="flex gap-2 bg-[#1a1a1a] border border-gray-800 rounded-lg p-2">
+                                                <div key={i} className="flex gap-2 bg-tertiary border border-borderColor rounded-lg p-2">
                                                     {item.imageUrl && (
                                                         <img
                                                             src={item.imageUrl}
                                                             alt={item.productName}
-                                                            className="w-10 h-10 rounded object-cover border border-gray-800 flex-shrink-0"
+                                                            className="w-10 h-10 rounded object-cover border border-borderColor flex-shrink-0"
                                                         />
                                                     )}
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex justify-between gap-2">
-                                                            <span className="text-gray-200 font-medium line-clamp-2">{item.productName}</span>
-                                                            <span className="text-gray-200 font-medium whitespace-nowrap">{formatPrice(item.unitPrice)}</span>
+                                                            <span className="text-textPrimary font-medium line-clamp-2">{item.productName}</span>
+                                                            <span className="text-textPrimary font-medium whitespace-nowrap">{formatPrice(item.unitPrice)}</span>
                                                         </div>
                                                         <div className="flex flex-wrap gap-1 mt-1">
                                                             {item.color && (
-                                                                <span className="px-1.5 py-0.5 rounded bg-[#111] border border-gray-700 text-gray-400 text-[10px]">
+                                                                <span className="px-1.5 py-0.5 rounded bg-secondary border border-borderColor text-textSecondary text-[10px]">
                                                                     Màu: {item.color}
                                                                 </span>
                                                             )}
                                                             {item.size && (
-                                                                <span className="px-1.5 py-0.5 rounded bg-[#111] border border-gray-700 text-gray-400 text-[10px]">
+                                                                <span className="px-1.5 py-0.5 rounded bg-secondary border border-borderColor text-textSecondary text-[10px]">
                                                                     Size: {item.size}
                                                                 </span>
                                                             )}
@@ -418,20 +414,20 @@ export default function StaffDashboard() {
                                                 </div>
                                             ))}
                                         </div>
-                                        <div className="text-xs border-t border-gray-800 pt-3 space-y-1">
-                                            <div className="flex justify-between text-gray-400">
+                                        <div className="text-xs border-t border-borderColor pt-3 space-y-1">
+                                            <div className="flex justify-between text-textSecondary">
                                                 <span>Phí ship</span>
                                                 <span>{formatPrice(orderDetail.shippingFee)}</span>
                                             </div>
-                                            <div className="flex justify-between font-semibold text-gray-200">
+                                            <div className="flex justify-between font-semibold text-textPrimary">
                                                 <span>Tổng</span>
                                                 <span>{formatPrice(orderDetail.totalAmount)}</span>
                                             </div>
                                         </div>
                                         {orderDetail.trackingCode && (
-                                            <div className="text-xs bg-[#1a1a1a] rounded-lg p-2">
-                                                <p className="text-gray-400">Mã tracking</p>
-                                                <p className="font-mono font-medium text-gray-200">{orderDetail.trackingCode}</p>
+                                            <div className="text-xs bg-tertiary rounded-lg p-2">
+                                                <p className="text-textSecondary">Mã tracking</p>
+                                                <p className="font-mono font-medium text-textPrimary">{orderDetail.trackingCode}</p>
                                             </div>
                                         )}
                                         {/* ========== ACTION PANEL ========== */}
@@ -445,7 +441,7 @@ export default function StaffDashboard() {
 
                                             return (
                                                 <div className="space-y-2">
-                                                    <p className="text-xs font-medium text-gray-300">Cập nhật trạng thái</p>
+                                                    <p className="text-xs font-medium text-textSecondary">Cập nhật trạng thái</p>
 
                                                     {/* Bước 1: pending / paid → Xác nhận đơn (set processing) */}
                                                     {(st === 'pending' || st === 'paid') && (
@@ -539,25 +535,25 @@ export default function StaffDashboard() {
                 {tab === "support" && (
                     <div className="flex gap-4">
                         {/* List ticket */}
-                        <div className="w-80 flex-shrink-0 bg-[#111] rounded-xl border border-gray-800 overflow-hidden self-start">
+                        <div className="w-80 flex-shrink-0 bg-secondary rounded-xl border border-borderColor overflow-hidden self-start">
                             {tickets.length === 0 ? (
-                                <p className="text-center text-gray-500 py-12 text-sm px-4">Không có yêu cầu hỗ trợ nào</p>
+                                <p className="text-center text-textMuted py-12 text-sm px-4">Không có yêu cầu hỗ trợ nào</p>
                             ) : (
-                                <div className="divide-y divide-gray-800 max-h-[75vh] overflow-y-auto">
+                                <div className="divide-y divide-borderColor max-h-[75vh] overflow-y-auto">
                                     {tickets.map((t) => (
                                         <button
                                             key={t.ticketId}
                                             onClick={() => openTicketDetail(t.ticketId)}
-                                            className={`w-full text-left p-3 hover:bg-[#1a1a1a] transition ${selectedTicketId === t.ticketId ? "bg-[#1a1a1a]" : ""}`}
+                                            className={`w-full text-left p-3 hover:bg-tertiary transition ${selectedTicketId === t.ticketId ? "bg-tertiary" : ""}`}
                                         >
                                             <div className="flex items-center justify-between gap-2 mb-1">
                                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${ticketStatusInfo(t.status).color}`}>
                                                     {ticketStatusInfo(t.status).label}
                                                 </span>
-                                                <span className="text-[10px] text-gray-500">{formatDate(t.createdAt)}</span>
+                                                <span className="text-[10px] text-textMuted">{formatDate(t.createdAt)}</span>
                                             </div>
-                                            <p className="text-sm font-medium text-gray-200 line-clamp-1">{t.title}</p>
-                                            <p className="text-[11px] text-gray-500 mt-0.5">{t.customerName}</p>
+                                            <p className="text-sm font-medium text-textPrimary line-clamp-1">{t.title}</p>
+                                            <p className="text-[11px] text-textMuted mt-0.5">{t.customerName}</p>
                                             <p className="text-[11px] mt-1">
                                                 {t.lastStaffName ? (
                                                     <span className="text-amber-400">Đang hỗ trợ: {t.lastStaffName}</span>
@@ -572,25 +568,25 @@ export default function StaffDashboard() {
                         </div>
 
                         {/* Chi tiết + thread */}
-                        <div className="flex-1 bg-[#111] rounded-xl border border-gray-800 flex flex-col min-h-[75vh]">
+                        <div className="flex-1 bg-secondary rounded-xl border border-borderColor flex flex-col min-h-[75vh]">
                             {!selectedTicketId ? (
-                                <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
+                                <div className="flex-1 flex items-center justify-center text-sm text-textMuted">
                                     Chọn một yêu cầu để xem chi tiết
                                 </div>
                             ) : loadingTicketDetail ? (
-                                <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
+                                <div className="flex-1 flex items-center justify-center text-sm text-textMuted">
                                     Đang tải...
                                 </div>
                             ) : ticketDetail ? (
                                 <>
-                                    <div className="p-4 border-b border-gray-800">
+                                    <div className="p-4 border-b border-borderColor">
                                         <div className="flex items-center justify-between mb-1">
-                                            <h3 className="font-semibold text-gray-200">{ticketDetail.title}</h3>
+                                            <h3 className="font-semibold text-textPrimary">{ticketDetail.title}</h3>
                                             <span className={`px-2 py-1 rounded-lg text-xs font-medium border ${ticketStatusInfo(ticketDetail.status).color}`}>
                                                 {ticketStatusInfo(ticketDetail.status).label}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-gray-500">
+                                        <p className="text-xs text-textMuted">
                                             {ticketDetail.customerName} · {ticketDetail.customerEmail}
                                             {ticketDetail.orderCode && <> · #{ticketDetail.orderCode}</>}
                                         </p>
@@ -598,7 +594,7 @@ export default function StaffDashboard() {
                                             {ticketDetail.lastStaffName ? (
                                                 <span className="text-amber-400">Nhân viên đang/đã hỗ trợ: {ticketDetail.lastStaffName}</span>
                                             ) : (
-                                                <span className="text-gray-500">Chưa có nhân viên phụ trách</span>
+                                                <span className="text-textMuted">Chưa có nhân viên phụ trách</span>
                                             )}
                                         </p>
                                         <div className="flex gap-2 mt-3">
@@ -607,7 +603,7 @@ export default function StaffDashboard() {
                                                     key={s}
                                                     onClick={() => updateTicketStatus(ticketDetail.ticketId, s)}
                                                     disabled={ticketDetail.status === s}
-                                                    className={`px-2 py-1 rounded text-xs font-medium transition disabled:opacity-40 ${ticketDetail.status === s ? "bg-white text-black" : "border border-gray-700 text-gray-400 hover:bg-[#1a1a1a]"}`}
+                                                    className={`px-2 py-1 rounded text-xs font-medium transition disabled:opacity-40 ${ticketDetail.status === s ? "bg-textPrimary text-primary" : "border border-borderColor text-textSecondary hover:bg-tertiary"}`}
                                                 >
                                                     {s === "OPEN" ? "Mở" : s === "IN_PROGRESS" ? "Đang xử lý" : "Đóng"}
                                                 </button>
@@ -616,9 +612,9 @@ export default function StaffDashboard() {
                                     </div>
 
                                     {ticketDetail.content && (
-                                        <div className="px-4 py-3 border-b border-gray-800 bg-[#0d0d0d]">
-                                            <p className="text-xs font-medium text-gray-400 mb-1">Mô tả chi tiết</p>
-                                            <p className="text-sm text-gray-200 whitespace-pre-wrap">{ticketDetail.content}</p>
+                                        <div className="px-4 py-3 border-b border-borderColor bg-tertiary">
+                                            <p className="text-xs font-medium text-textSecondary mb-1">Mô tả chi tiết</p>
+                                            <p className="text-sm text-textPrimary whitespace-pre-wrap">{ticketDetail.content}</p>
                                             {ticketDetail.imageUrl && (
                                                 <a href={ticketDetail.imageUrl} target="_blank" rel="noreferrer" className="text-xs text-amber-500 hover:underline mt-2 block">
                                                     Xem ảnh đính kèm
@@ -632,10 +628,10 @@ export default function StaffDashboard() {
                                         {ticketDetail.messages?.map((m) => (
                                             <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
                                                 <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
-                                                    ? "bg-[#1a1710] border border-[#d4af37]/30 text-gray-200"
-                                                    : "bg-[#1a1a1a] border border-gray-800 text-gray-200"
+                                                    ? "bg-tertiary border border-[#d4af37]/30 text-textPrimary"
+                                                    : "bg-tertiary border border-borderColor text-textPrimary"
                                                     }`}>
-                                                    <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-[#d4af37]" : "text-gray-400"}`}>
+                                                    <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-[#d4af37]" : "text-textSecondary"}`}>
                                                         {m.senderType === "STAFF" ? m.senderName : ticketDetail.customerName}
                                                     </p>
                                                     {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
@@ -648,7 +644,7 @@ export default function StaffDashboard() {
                                                             />
                                                         </a>
                                                     )}
-                                                    <p className="text-[10px] mt-1 text-gray-500">
+                                                    <p className="text-[10px] mt-1 text-textMuted">
                                                         {formatDate(m.createdAt)}
                                                     </p>
                                                 </div>
@@ -658,17 +654,17 @@ export default function StaffDashboard() {
                                     </div>
 
                                     {/* Ô trả lời */}
-                                    <div className="p-4 border-t border-gray-800">
+                                    <div className="p-4 border-t border-borderColor">
                                         {ticketDetail.status === "CLOSED" ? (
-                                            <p className="text-xs text-gray-500 text-center">Yêu cầu này đã đóng, không thể trả lời thêm.</p>
+                                            <p className="text-xs text-textMuted text-center">Yêu cầu này đã đóng, không thể trả lời thêm.</p>
                                         ) : (
                                             <div className="space-y-2">
                                                 {replyImagePreview && (
                                                     <div className="relative inline-block">
-                                                        <img src={replyImagePreview} alt="preview" className="h-16 w-16 rounded-lg object-cover border border-gray-700" />
+                                                        <img src={replyImagePreview} alt="preview" className="h-16 w-16 rounded-lg object-cover border border-borderColor" />
                                                         <button
                                                             onClick={removeReplyImage}
-                                                            className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center"
+                                                            className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-textPrimary text-xs flex items-center justify-center"
                                                         >
                                                             ✕
                                                         </button>
@@ -684,7 +680,7 @@ export default function StaffDashboard() {
                                                     />
                                                     <button
                                                         onClick={() => replyFileInputRef.current?.click()}
-                                                        className="flex items-center justify-center px-3 border border-gray-700 rounded-lg text-gray-400 hover:bg-[#1a1a1a] hover:text-amber-400 hover:border-gray-600 transition self-stretch"
+                                                        className="flex items-center justify-center px-3 border border-borderColor rounded-lg text-textSecondary hover:bg-tertiary hover:text-amber-400 hover:border-gray-600 transition self-stretch"
                                                         title="Đính kèm ảnh"
                                                         type="button"
                                                     >
@@ -699,7 +695,7 @@ export default function StaffDashboard() {
                                                         value={replyText}
                                                         onChange={(e) => setReplyText(e.target.value)}
                                                         placeholder="Nhập nội dung phản hồi cho khách..."
-                                                        className="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-gray-500 text-gray-200 placeholder:text-gray-500"
+                                                        className="flex-1 bg-tertiary border border-borderColor rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-gray-500 text-textPrimary placeholder:text-textMuted"
                                                     />
                                                     <button
                                                         onClick={sendReply}

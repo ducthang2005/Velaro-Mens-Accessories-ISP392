@@ -85,7 +85,7 @@ export default function BrandListPage() {
         }
     };
 
-    if (loading) return <div className="p-6 text-gray-300">Đang tải...</div>;
+    if (loading) return <div className="p-6 text-textSecondary">Đang tải...</div>;
 
     const totalPages = Math.ceil(brands.length / itemsPerPage);
     const currentBrands = brands.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -93,9 +93,9 @@ export default function BrandListPage() {
     return (
         <div className="p-6">
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-white">Quản lý Thương Hiệu</h1>
-                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-                    Tổng số: <span className="text-white font-medium">{brands.length}</span> thương hiệu
+                <h1 className="text-2xl font-bold text-textPrimary">Quản lý Thương Hiệu</h1>
+                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+                    Tổng số: <span className="text-textPrimary font-medium">{brands.length}</span> thương hiệu
                 </div>
                 <button
                     onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
@@ -105,8 +105,8 @@ export default function BrandListPage() {
                 </button>
             </div>
 
-            {/* Khung bao ngoài bảng với viền border-gray-800 mỏng gọn */}
-            <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
+            {/* Khung bao ngoài bảng với viền border-borderColor mỏng gọn */}
+            <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
                 <BrandTable
                     brands={currentBrands}
                     onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }}
@@ -119,14 +119,14 @@ export default function BrandListPage() {
                     <button
                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                         disabled={currentPage === 1}
-                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Trang trước
                     </button>
                     <button
                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                         disabled={currentPage === totalPages}
-                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Trang sau
                     </button>

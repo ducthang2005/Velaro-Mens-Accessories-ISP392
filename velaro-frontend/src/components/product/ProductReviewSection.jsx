@@ -162,24 +162,24 @@ export default function ProductReviewSection({ productId, user }) {
 
     return (
         <div id="review-form" className="scroll-mt-24">
-            <div className="mt-14 bg-[#121212] border border-neutral-800 rounded-3xl p-6 md:p-10 shadow-xl backdrop-blur-sm text-white">
+            <div className="mt-14 bg-secondary border border-borderColor rounded-3xl p-6 md:p-10 shadow-xl backdrop-blur-sm text-textPrimary">
 
                 {/* Tiêu đề & Tổng quan */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-neutral-800 pb-6 mb-8 gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-borderColor pb-6 mb-8 gap-4">
                     <div>
-                        <h2 className="text-[20px] font-bold uppercase tracking-[0.2em] bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
+                        <h2 className="text-[20px] font-bold uppercase tracking-[0.2em] text-textPrimary">
                             Đánh giá sản phẩm
                         </h2>
-                        <p className="text-[15px] text-neutral-400 mt-1">Ý kiến từ những khách hàng đã trải nghiệm</p>
+                        <p className="text-[15px] text-textSecondary mt-1">Ý kiến từ những khách hàng đã trải nghiệm</p>
                     </div>
 
                     {reviews.length > 0 && (
-                        <div className="flex items-center gap-4 bg-neutral-900/50 px-5 py-3 rounded-2xl border border-neutral-800/60 w-fit">
+                        <div className="flex items-center gap-4 bg-tertiary px-5 py-3 rounded-2xl border border-borderColor w-fit">
                             <div className="text-center">
-                                <span className="text-2xl font-black text-[#cca43b]">{averageRating}</span>
-                                <span className="text-xs text-neutral-500">/5</span>
+                                <span className="text-2xl font-black text-accentGold">{averageRating}</span>
+                                <span className="text-xs text-textMuted">/5</span>
                             </div>
-                            <div className="h-8 w-[1px] bg-neutral-800"></div>
+                            <div className="h-8 w-[1px] bg-borderColor"></div>
                             <div>
                                 <div className="text-[#cca43b] text-[20px] flex gap-0.5">
                                     {STARS.map((star) => (
@@ -197,13 +197,13 @@ export default function ProductReviewSection({ productId, user }) {
                 {/* --- KHỐI FORM VIẾT ĐÁNH GIÁ LẦN ĐẦU --- */}
                 {shouldShowWriteForm && (
                     <div className="mb-10">
-                        <form onSubmit={handleCreateReview} className="space-y-4 bg-neutral-900/20 p-6 rounded-2xl border border-neutral-800/70">
-                            <h3 className="text-xs font-bold uppercase tracking-[0.15em] text-neutral-300 mb-2">
+                        <form onSubmit={handleCreateReview} className="space-y-4 bg-tertiary/20 p-6 rounded-2xl border border-borderColor">
+                            <h3 className="text-xs font-bold uppercase tracking-[0.15em] text-textPrimary mb-2">
                                 Viết đánh giá của bạn
                             </h3>
 
                             <div className="flex items-center gap-3">
-                                <span className="text-xs text-neutral-400 tracking-wider font-medium">
+                                <span className="text-xs text-textSecondary tracking-wider font-medium">
                                     Xếp hạng sản phẩm:
                                 </span>
                                 <div className="flex gap-1.5">
@@ -231,7 +231,7 @@ export default function ProductReviewSection({ productId, user }) {
                                     value={newComment}
                                     onChange={(e) => setNewComment(e.target.value)}
                                     placeholder="Chia sẻ cảm nhận chân thực của bạn..."
-                                    className="w-full bg-[#0b0b0b] border border-neutral-800 p-4 rounded-xl text-neutral-200 outline-none focus:border-[#cca43b] focus:ring-1 focus:ring-[#cca43b]/30 transition text-sm leading-relaxed resize-none"
+                                    className="w-full bg-primary border border-borderColor p-4 rounded-xl text-textPrimary outline-none focus:border-accentGold focus:ring-1 focus:ring-accentGold/30 transition text-sm leading-relaxed resize-none"
                                     required
                                 />
                             </div>
@@ -240,7 +240,7 @@ export default function ProductReviewSection({ productId, user }) {
                                 <button
                                     type="submit"
                                     disabled={reviewSubmitting}
-                                    className="bg-[#cca43b] hover:bg-[#b08b30] disabled:bg-neutral-800 disabled:text-neutral-500 text-black px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg cursor-pointer"
+                                    className="bg-accentGold hover:bg-accentHover disabled:bg-tertiary disabled:text-textMuted text-black px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg cursor-pointer"
                                 >
                                     {reviewSubmitting ? "Đang gửi..." : "Gửi đánh giá"}
                                 </button>

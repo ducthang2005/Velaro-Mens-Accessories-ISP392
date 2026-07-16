@@ -168,7 +168,7 @@ export default function ShipmentPage() {
 
         return map[status] || {
             text: status,
-            cls: "bg-gray-500/10 text-gray-400 border border-gray-500/20"
+            cls: "bg-gray-500/10 text-textSecondary border border-gray-500/20"
         };
     };
 
@@ -180,9 +180,9 @@ export default function ShipmentPage() {
     return (
         <div className="p-6">   
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-white">Quản lý vận chuyển</h1>
-                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-gray-400 mt-1">
-                    Tổng số: <span className="text-white font-medium">{orders.length}</span> đơn hàng
+                <h1 className="text-2xl font-bold text-textPrimary">Quản lý vận chuyển</h1>
+                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+                    Tổng số: <span className="text-textPrimary font-medium">{orders.length}</span> đơn hàng
                 </div>
                 <button
                     onClick={fetchOrders}
@@ -191,9 +191,9 @@ export default function ShipmentPage() {
                     ↻ Làm mới
                 </button>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-gray-800 min-h-[354px]">
-                <table className="w-full table-fixed text-sm text-gray-300">
-                    <thead className="bg-[#111] text-gray-400 border-b border-gray-800">
+            <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+                <table className="w-full table-fixed text-sm text-textSecondary">
+                    <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                         <tr>
                             <th className="px-4 py-3 text-left font-medium">ID</th>
                             <th className="px-4 py-3 text-left font-medium">Mã đơn</th>
@@ -205,18 +205,18 @@ export default function ShipmentPage() {
                     </thead>
                     <tbody>
                         {loading ? (
-                            <tr><td colSpan={6} className="text-center py-10 text-gray-400">Đang tải...</td></tr>
+                            <tr><td colSpan={6} className="text-center py-10 text-textSecondary">Đang tải...</td></tr>
                         ) : currentOrders.length === 0 ? (
-                            <tr><td colSpan={6} className="text-center py-10 text-gray-400">Chưa có đơn hàng nào</td></tr>
+                            <tr><td colSpan={6} className="text-center py-10 text-textSecondary">Chưa có đơn hàng nào</td></tr>
                         ) : (
                             currentOrders.map((order) => {
                                 const s = statusLabel(order.orderStatus);
                                 return (
-                                    <tr key={order.orderId} className={`hover:bg-[#1a1a1a] transition-colors border-b border-gray-800/50 last:border-0 ${rowHeightClass}`}>
-                                        <td className={`px-3 py-1 align-middle text-gray-400 leading-none ${rowHeightClass}`}>#{order.orderId}</td>
-                                        <td className={`px-3 py-1 align-middle font-medium text-white leading-none ${rowHeightClass}`}>{order.orderCode}</td>
+                                    <tr key={order.orderId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
+                                        <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>#{order.orderId}</td>
+                                        <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{order.orderCode}</td>
                                         <td className={`px-3 py-1 align-middle font-mono text-xs text-blue-400 font-bold leading-none ${rowHeightClass}`}>
-                                            {order.trackingCode || <span className="text-gray-500 font-normal">—</span>}
+                                            {order.trackingCode || <span className="text-textMuted font-normal">—</span>}
                                         </td>
                                         <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
                                             <span
@@ -235,7 +235,7 @@ export default function ShipmentPage() {
                                                         Giao hàng thành công
                                                     </span>
                                                 ) : (order.orderStatus === 'cancelled' || order.orderStatus === 'failed') ? (
-                                                    <span className="text-xs text-gray-400 font-medium">
+                                                    <span className="text-xs text-textSecondary font-medium">
                                                         Không giao
                                                     </span>
                                                 ) : order.trackingCode ? (
@@ -254,7 +254,7 @@ export default function ShipmentPage() {
                                                                             toast.error('Lỗi khi giả lập webhook');
                                                                         }
                                                                     }}
-                                                                    className={`${actionButtonClass} bg-green-500 text-white border-green-500 hover:bg-green-600 shadow-sm`}
+                                                                    className={`${actionButtonClass} bg-green-500 text-textPrimary border-green-500 hover:bg-green-600 shadow-sm`}
                                                                 >
                                                                     Giao thành công
                                                                 </button>
@@ -271,7 +271,7 @@ export default function ShipmentPage() {
                                                                             }
                                                                         }
                                                                     }}
-                                                                    className={`${actionButtonClass} bg-red-500 text-white border-red-500 hover:bg-red-600 shadow-sm`}
+                                                                    className={`${actionButtonClass} bg-red-500 text-textPrimary border-red-500 hover:bg-red-600 shadow-sm`}
                                                                 >
                                                                     Hủy / Rớt đơn
                                                                 </button>
@@ -286,7 +286,7 @@ export default function ShipmentPage() {
                                                                             toast.error('Lỗi khi giả lập webhook');
                                                                         }
                                                                     }}
-                                                                    className={`${actionButtonClass} bg-orange-500 text-white border-orange-500 hover:bg-orange-600 shadow-sm`}
+                                                                    className={`${actionButtonClass} bg-orange-500 text-textPrimary border-orange-500 hover:bg-orange-600 shadow-sm`}
                                                                 >
                                                                     Hoàn hàng
                                                                 </button>
@@ -316,7 +316,7 @@ export default function ShipmentPage() {
                                                         Giao cho GHN
                                                     </button>
                                                 ) : (
-                                                    <span className="text-xs text-gray-400">Không có thao tác</span>
+                                                    <span className="text-xs text-textSecondary">Không có thao tác</span>
                                                 )}
                                             </div>
                                         </td>
@@ -332,14 +332,14 @@ export default function ShipmentPage() {
                     <button
                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                         disabled={currentPage === 1}
-                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Trang trước
                     </button>
                     <button
                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                         disabled={currentPage === totalPages}
-                        className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Trang sau
                     </button>

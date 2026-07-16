@@ -28,14 +28,14 @@ export default function FeaturedProduct() {
     }
 
     return (
-        <section className="text-white">
+        <section className="text-textPrimary">
             <div className="max-w-[1440px] mx-auto px-10">
 
             <div className="mb-12">
-                <h2 className="text-4xl font-luxury text-white mb-6 leading-tight tracking-normal">
+                <h2 className="text-4xl font-luxury text-textPrimary mb-6 leading-tight tracking-normal">
                     Sản phẩm Tiêu biểu
                 </h2>
-                <div className="w-24 h-[1px] bg-white"></div>
+                <div className="w-24 h-[1px] bg-textPrimary"></div>
             </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-16 ">
@@ -45,7 +45,7 @@ export default function FeaturedProduct() {
                             to={PATHS.PRODUCT_DETAIL(product.productId)}
                             className="group cursor-pointer"
                         >
-                            <div className="relative h-[300px] w-full overflow-hidden bg-neutral-200 mb-8 shadow-sm rounded-xl ">
+                            <div className="relative h-[300px] w-full overflow-hidden bg-secondary mb-8 shadow-sm rounded-xl ">
                                 <img
                                     src={product.imageUrl}
                                     alt={product.productName}
@@ -57,10 +57,10 @@ export default function FeaturedProduct() {
                             </div>
 
                             <div className="space-y-2 text-center md:text-left">
-                                <p className="text-[17px] font-bold text-white/90 tracking-wide">
+                                <p className="text-[17px] font-bold text-textPrimary/90 tracking-wide">
                                     {product.minPrice?.toLocaleString("vi-VN")}₫
                                 </p>
-                                <h4 className="text-[18px] font-semibold font-light text-white/90 leading-tight tracking-wide line-clamp-2 min-h-[2.4em] group-hover:text-[#f1d299] transition-colors duration-300">
+                                <h4 className="text-[18px] font-semibold font-light text-textPrimary/90 leading-tight tracking-wide line-clamp-2 min-h-[2.4em] group-hover:text-accentGold transition-colors duration-300">
                                     {product.productName}
                                 </h4>
                             </div>

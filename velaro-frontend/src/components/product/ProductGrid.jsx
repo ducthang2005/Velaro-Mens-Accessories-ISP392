@@ -51,7 +51,7 @@ export default function ProductGrid({
                         onClick={() =>
                             setVisibleCount((prev) => prev + PRODUCTS_PER_LOAD)
                         }
-                        className="px-8 py-3 border border-white text-white uppercase tracking-[0.2em] text-sm hover:bg-white hover:text-black transition-all duration-300"
+                        className="px-8 py-3 border border-borderColor text-textPrimary uppercase tracking-[0.2em] text-sm hover:bg-textPrimary hover:text-primary transition-all duration-300"
                     >
                         Xem thêm
                     </button>

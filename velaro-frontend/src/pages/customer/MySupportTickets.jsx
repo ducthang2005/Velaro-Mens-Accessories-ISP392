@@ -29,7 +29,7 @@ export default function MySupportTickets() {
     const [replyImage, setReplyImage] = useState(null);
     const [replyImagePreview, setReplyImagePreview] = useState(null);
     const [uploadingImage, setUploadingImage] = useState(false);
-    const threadEndRef = useRef(null);
+    const chatContainerRef = useRef(null);
     const replyFileInputRef = useRef(null);
 
     // Create ticket modal state
@@ -83,7 +83,9 @@ export default function MySupportTickets() {
     };
 
     useEffect(() => {
-        threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        }
     }, [detail?.messages]);
 
     const handleReplyImageSelect = (e) => {
@@ -247,18 +249,18 @@ export default function MySupportTickets() {
     };
 
     return (
-        <div className="min-h-screen bg-[#050505] p-6 text-gray-200">
+        <div className="min-h-screen bg-primary p-6 text-textPrimary">
             <div className="max-w-5xl mx-auto">
                 <div className="mb-6 flex items-center justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-300 to-gray-500">
+                        <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-textPrimary via-textSecondary to-textSecondary">
                             Yêu cầu hỗ trợ của tôi
                         </h1>
-                        <p className="text-sm text-gray-400 mt-1">Theo dõi và trả lời các yêu cầu hỗ trợ bạn đã gửi</p>
+                        <p className="text-sm text-textSecondary mt-1">Theo dõi và trả lời các yêu cầu hỗ trợ bạn đã gửi</p>
                     </div>
                     <button
                         onClick={() => setShowCreateModal(true)}
-                        className="px-4 py-2 bg-amber-500 text-neutral-900 rounded-lg text-sm font-medium hover:bg-amber-400 transition"
+                        className="px-4 py-2 bg-accentGold text-white rounded-lg text-sm font-medium hover:bg-accentHover transition"
                     >
                         + Yêu cầu mới
                     </button>
@@ -266,27 +268,27 @@ export default function MySupportTickets() {
 
                 <div className="flex gap-4">
                     {/* Danh sách ticket */}
-                    <div className="w-72 flex-shrink-0 bg-[#111] rounded-xl border border-gray-800 overflow-hidden self-start">
+                    <div className="w-72 flex-shrink-0 bg-secondary rounded-xl border border-borderColor overflow-hidden self-start">
                         {loadingList ? (
-                            <p className="text-center text-gray-500 py-8 text-sm">Đang tải...</p>
+                            <p className="text-center text-textSecondary py-8 text-sm">Đang tải...</p>
                         ) : tickets.length === 0 ? (
-                            <p className="text-center text-gray-500 py-8 text-sm px-4">Bạn chưa gửi yêu cầu hỗ trợ nào</p>
+                            <p className="text-center text-textSecondary py-8 text-sm px-4">Bạn chưa gửi yêu cầu hỗ trợ nào</p>
                         ) : (
-                            <div className="divide-y divide-gray-800 max-h-[70vh] overflow-y-auto">
+                            <div className="divide-y divide-borderColor max-h-[70vh] overflow-y-auto">
                                 {tickets.map((t) => (
                                     <button
                                         key={t.ticketId}
                                         onClick={() => openDetail(t.ticketId)}
-                                        className={`w-full text-left p-3 hover:bg-[#1a1a1a] transition ${selectedId === t.ticketId ? "bg-[#1a1a1a]" : ""}`}
+                                        className={`w-full text-left p-3 hover:bg-tertiary transition ${selectedId === t.ticketId ? "bg-tertiary" : ""}`}
                                     >
                                         <div className="flex items-center justify-between gap-2 mb-1">
                                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${statusInfo(t.status).color}`}>
                                                 {statusInfo(t.status).label}
                                             </span>
-                                            <span className="text-[10px] text-gray-500">{formatDate(t.createdAt)}</span>
+                                            <span className="text-[10px] text-textSecondary">{formatDate(t.createdAt)}</span>
                                         </div>
-                                        <p className="text-sm font-medium text-gray-200 line-clamp-1">{t.title}</p>
-                                        {t.orderCode && <p className="text-[10px] text-gray-500 mt-0.5">#{t.orderCode}</p>}
+                                        <p className="text-sm font-medium text-textPrimary line-clamp-1">{t.title}</p>
+                                        {t.orderCode && <p className="text-[10px] text-textSecondary mt-0.5">#{t.orderCode}</p>}
                                     </button>
                                 ))}
                             </div>
@@ -294,21 +296,21 @@ export default function MySupportTickets() {
                     </div>
 
                     {/* Chi tiết + thread */}
-                    <div className="flex-1 bg-[#111] rounded-xl border border-gray-800 flex flex-col min-h-[70vh]">
+                    <div className="flex-1 bg-secondary rounded-xl border border-borderColor flex flex-col min-h-[70vh]">
                         {!selectedId ? (
-                            <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
+                            <div className="flex-1 flex items-center justify-center text-sm text-textSecondary">
                                 Chọn một yêu cầu để xem chi tiết, hoặc tạo yêu cầu mới
                             </div>
                         ) : loadingDetail ? (
-                            <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
+                            <div className="flex-1 flex items-center justify-center text-sm text-textSecondary">
                                 Đang tải...
                             </div>
                         ) : detail ? (
                             <>
-                                <div className="p-4 border-b border-gray-800 flex items-center justify-between">
+                                <div className="p-4 border-b border-borderColor flex items-center justify-between">
                                     <div>
-                                        <h3 className="font-semibold text-gray-200">{detail.title}</h3>
-                                        {detail.orderCode && <p className="text-xs text-gray-500 mt-0.5">Đơn hàng #{detail.orderCode}</p>}
+                                        <h3 className="font-semibold text-textPrimary">{detail.title}</h3>
+                                        {detail.orderCode && <p className="text-xs text-textSecondary mt-0.5">Đơn hàng #{detail.orderCode}</p>}
                                     </div>
                                     <span className={`px-2 py-1 rounded-lg text-xs font-medium border ${statusInfo(detail.status).color}`}>
                                         {statusInfo(detail.status).label}
@@ -316,11 +318,11 @@ export default function MySupportTickets() {
                                 </div>
 
                                 {detail.content && (
-                                    <div className="px-4 py-3 border-b border-gray-800 bg-[#0d0d0d]">
-                                        <p className="text-xs font-medium text-gray-400 mb-1">Mô tả chi tiết</p>
-                                        <p className="text-sm text-gray-200 whitespace-pre-wrap">{detail.content}</p>
+                                    <div className="px-4 py-3 border-b border-borderColor bg-tertiary">
+                                        <p className="text-xs font-medium text-textSecondary mb-1">Mô tả chi tiết</p>
+                                        <p className="text-sm text-textPrimary whitespace-pre-wrap">{detail.content}</p>
                                         {detail.imageUrl && (
-                                            <a href={detail.imageUrl} target="_blank" rel="noreferrer" className="text-xs text-amber-500 hover:underline mt-2 block">
+                                            <a href={detail.imageUrl} target="_blank" rel="noreferrer" className="text-xs text-accentGold hover:underline mt-2 block">
                                                 Xem ảnh đính kèm
                                             </a>
                                         )}
@@ -328,14 +330,14 @@ export default function MySupportTickets() {
                                 )}
 
                                 {/* Thread */}
-                                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                                <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-3">
                                     {detail.messages?.map((m) => (
                                         <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-start" : "justify-end"}`}>
                                             <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
-                                                ? "bg-[#1a1a1a] border border-gray-800 text-gray-200"
-                                                : "bg-amber-500 text-neutral-900"
+                                                ? "bg-tertiary border border-borderColor text-textPrimary"
+                                                : "bg-accentGold text-white"
                                                 }`}>
-                                                <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-amber-400" : "text-neutral-800"}`}>
+                                                <p className={`text-[10px] font-medium mb-1 ${m.senderType === "STAFF" ? "text-accentGold" : "text-white/80"}`}>
                                                     {m.senderType === "STAFF" ? `${m.senderName} · Velaro Support` : "Bạn"}
                                                 </p>
                                                 {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
@@ -348,24 +350,23 @@ export default function MySupportTickets() {
                                                         />
                                                     </a>
                                                 )}
-                                                <p className={`text-[10px] mt-1 ${m.senderType === "STAFF" ? "text-gray-500" : "text-neutral-700"}`}>
+                                                <p className={`text-[10px] mt-1 ${m.senderType === "STAFF" ? "text-textSecondary" : "text-white/70"}`}>
                                                     {formatDate(m.createdAt)}
                                                 </p>
                                             </div>
                                         </div>
                                     ))}
-                                    <div ref={threadEndRef} />
                                 </div>
 
                                 {/* Ô nhập / đóng ticket */}
-                                <div className="p-4 border-t border-gray-800">
+                                <div className="p-4 border-t border-borderColor">
                                     {detail.status === "CLOSED" ? (
-                                        <p className="text-xs text-gray-500 text-center">Yêu cầu này đã được đóng.</p>
+                                        <p className="text-xs text-textSecondary text-center">Yêu cầu này đã được đóng.</p>
                                     ) : (
                                         <div className="flex flex-col gap-2">
                                             {replyImagePreview && (
                                                 <div className="relative inline-block">
-                                                    <img src={replyImagePreview} alt="preview" className="h-16 w-16 rounded-lg object-cover border border-gray-700" />
+                                                    <img src={replyImagePreview} alt="preview" className="h-16 w-16 rounded-lg object-cover border border-borderColor" />
                                                     <button
                                                         onClick={removeReplyImage}
                                                         className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center"
@@ -384,7 +385,7 @@ export default function MySupportTickets() {
                                                 />
                                                 <button
                                                     onClick={() => replyFileInputRef.current?.click()}
-                                                    className="flex items-center justify-center px-3 border border-gray-700 rounded-lg text-gray-400 hover:bg-[#1a1a1a] hover:text-amber-400 hover:border-gray-600 transition self-stretch"
+                                                    className="flex items-center justify-center px-3 border border-borderColor rounded-lg text-textSecondary hover:bg-tertiary hover:text-accentGold hover:border-textSecondary transition self-stretch"
                                                     title="Đính kèm ảnh"
                                                     type="button"
                                                 >
@@ -399,12 +400,12 @@ export default function MySupportTickets() {
                                                     value={replyText}
                                                     onChange={(e) => setReplyText(e.target.value)}
                                                     placeholder="Nhập tin nhắn của bạn..."
-                                                    className="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-gray-500 text-gray-200 placeholder:text-gray-500"
+                                                    className="flex-1 bg-tertiary border border-borderColor rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-accentGold text-textPrimary placeholder:text-textSecondary"
                                                 />
                                                 <button
                                                     onClick={sendReply}
                                                     disabled={sending || (!replyText.trim() && !replyImage)}
-                                                    className="px-4 py-2 bg-amber-500 text-neutral-900 rounded-lg text-xs font-medium disabled:opacity-40 self-end"
+                                                    className="px-4 py-2 bg-accentGold text-white rounded-lg text-xs font-medium disabled:opacity-40 self-end"
                                                 >
                                                     {uploadingImage ? "Đang tải ảnh..." : sending ? "Đang gửi..." : "Gửi"}
                                                 </button>
@@ -412,7 +413,7 @@ export default function MySupportTickets() {
                                             <button
                                                 onClick={closeTicket}
                                                 disabled={closing}
-                                                className="self-end text-xs text-gray-400 hover:text-red-400 transition disabled:opacity-40"
+                                                className="self-end text-xs text-textSecondary hover:text-red-500 transition disabled:opacity-40"
                                             >
                                                 {closing ? "Đang đóng..." : "Kết thúc và đóng yêu cầu này"}
                                             </button>
@@ -431,59 +432,59 @@ export default function MySupportTickets() {
                     className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
                     onClick={(e) => { if (e.target === e.currentTarget) closeCreateModal(); }}
                 >
-                    <div className="w-full max-w-lg bg-[#111] rounded-2xl border border-gray-800 p-6">
+                    <div className="w-full max-w-lg bg-secondary rounded-2xl border border-borderColor p-6">
                         <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-lg font-semibold text-gray-100">Gửi yêu cầu hỗ trợ mới</h2>
-                            <button onClick={closeCreateModal} className="text-gray-500 hover:text-gray-300 text-sm">
+                            <h2 className="text-lg font-semibold text-textPrimary">Gửi yêu cầu hỗ trợ mới</h2>
+                            <button onClick={closeCreateModal} className="text-textSecondary hover:text-textPrimary text-sm">
                                 ✕ Đóng
                             </button>
                         </div>
 
                         {createError && (
-                            <div className="mb-3 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                            <div className="mb-3 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
                                 {createError}
                             </div>
                         )}
 
                         <div className="space-y-3">
                             <div>
-                                <label className="block text-xs text-gray-400 mb-1">Tiêu đề vấn đề *</label>
+                                <label className="block text-xs text-textSecondary mb-1">Tiêu đề vấn đề *</label>
                                 <input
                                     type="text"
                                     value={createForm.title}
                                     onChange={(e) => setCreateForm((p) => ({ ...p, title: e.target.value }))}
                                     placeholder="VD: Đơn hàng bị giao sai sản phẩm"
-                                    className="w-full bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500 focus:outline-none focus:border-gray-500"
+                                    className="w-full bg-tertiary border border-borderColor rounded-lg px-3 py-2 text-sm text-textPrimary placeholder:text-textSecondary focus:outline-none focus:border-accentGold"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-xs text-gray-400 mb-1">Mô tả chi tiết *</label>
+                                <label className="block text-xs text-textSecondary mb-1">Mô tả chi tiết *</label>
                                 <textarea
                                     rows={4}
                                     value={createForm.content}
                                     onChange={(e) => setCreateForm((p) => ({ ...p, content: e.target.value }))}
                                     placeholder="Mô tả cụ thể vấn đề bạn gặp phải..."
-                                    className="w-full bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500 resize-none focus:outline-none focus:border-gray-500"
+                                    className="w-full bg-tertiary border border-borderColor rounded-lg px-3 py-2 text-sm text-textPrimary placeholder:text-textSecondary resize-none focus:outline-none focus:border-accentGold"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-xs text-gray-400 mb-1">Mã đơn hàng liên quan (nếu có)</label>
+                                <label className="block text-xs text-textSecondary mb-1">Mã đơn hàng liên quan (nếu có)</label>
                                 <input
                                     type="text"
                                     value={createForm.orderId}
                                     onChange={(e) => setCreateForm((p) => ({ ...p, orderId: e.target.value }))}
                                     placeholder="VD: 1024"
-                                    className="w-full bg-[#1a1a1a] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500 focus:outline-none focus:border-gray-500"
+                                    className="w-full bg-tertiary border border-borderColor rounded-lg px-3 py-2 text-sm text-textPrimary placeholder:text-textSecondary focus:outline-none focus:border-accentGold"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-xs text-gray-400 mb-1">Ảnh đính kèm (nếu có)</label>
+                                <label className="block text-xs text-textSecondary mb-1">Ảnh đính kèm (nếu có)</label>
                                 {createForm.imageUrl ? (
                                     <div className="relative inline-block">
-                                        <img src={createForm.imageUrl} alt="preview" className="h-20 w-20 rounded-lg object-cover border border-gray-700" />
+                                        <img src={createForm.imageUrl} alt="preview" className="h-20 w-20 rounded-lg object-cover border border-borderColor" />
                                         <button
                                             onClick={removeCreateImage}
                                             className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center"
@@ -497,24 +498,24 @@ export default function MySupportTickets() {
                                         accept="image/*"
                                         ref={createFileInputRef}
                                         onChange={handleCreateImageUpload}
-                                        className="w-full text-sm text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-amber-500/10 file:text-amber-400 file:cursor-pointer"
+                                        className="w-full text-sm text-textSecondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-accentGold/10 file:text-accentGold file:cursor-pointer"
                                     />
                                 )}
-                                {creatingImage && <p className="text-xs text-gray-500 mt-1">Đang tải ảnh...</p>}
+                                {creatingImage && <p className="text-xs text-textSecondary mt-1">Đang tải ảnh...</p>}
                             </div>
                         </div>
 
                         <div className="flex gap-2 mt-5">
                             <button
                                 onClick={closeCreateModal}
-                                className="flex-1 border border-gray-700 text-gray-400 rounded-lg py-2 text-sm font-medium hover:bg-[#1a1a1a] transition"
+                                className="flex-1 border border-borderColor text-textSecondary rounded-lg py-2 text-sm font-medium hover:bg-tertiary transition"
                             >
                                 Hủy
                             </button>
                             <button
                                 onClick={createTicket}
                                 disabled={creating || creatingImage || !createForm.title.trim() || !createForm.content.trim()}
-                                className="flex-1 bg-amber-500 text-neutral-900 rounded-lg py-2 text-sm font-medium disabled:opacity-40"
+                                className="flex-1 bg-accentGold text-white rounded-lg py-2 text-sm font-medium disabled:opacity-40"
                             >
                                 {creating ? "Đang gửi..." : "Create ticket"}
                             </button>

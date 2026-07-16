@@ -24,7 +24,12 @@ const productService = {
     );
     return data;
   },
-
+  deleteImage: async (imageId) => {
+    const { data } = await api.delete(
+      `${API_ENDPOINTS.PRODUCTS}/images/${imageId}`
+    );
+    return data;
+  },
   delete: async (id) => {
     const { data } = await api.delete(`${API_ENDPOINTS.PRODUCTS}/${id}`);
     return data;
@@ -46,7 +51,7 @@ const productService = {
           "Content-Type": "multipart/form-data",
         },
       }
-    );  
+    );
 
     return data;
   },

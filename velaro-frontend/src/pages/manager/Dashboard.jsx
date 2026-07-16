@@ -104,6 +104,7 @@ export default function Dashboard() {
                             name: `T${i + 1}`,
                             revenue: 0,
                             previous: 0,
+                            ordersCount: 0,
                         }));
 
                         for (const order of orders) {
@@ -126,6 +127,7 @@ export default function Dashboard() {
                                     }
                                     if (year === currentYear) {
                                         monthlyData[monthIndex].revenue += amount;
+                                        monthlyData[monthIndex].ordersCount += 1;
                                     } else if (year === currentYear - 1) {
                                         monthlyData[monthIndex].previous += amount;
                                     }
@@ -190,6 +192,24 @@ export default function Dashboard() {
                 {`${(percent * 100).toFixed(0)}%`}
             </text>
         );
+    };
+
+    const CustomTooltip = ({ active, payload, label }) => {
+        if (active && payload && payload.length) {
+            const data = payload[0].payload;
+            return (
+                <div className="bg-secondary border border-borderColor rounded-lg p-3 shadow-lg">
+                    <p className="text-textPrimary font-bold mb-2 border-b border-borderColor pb-1">{label}</p>
+                    <p className="text-textSecondary text-sm mb-1">
+                        Doanh thu: <span className="font-semibold text-textPrimary">{formatVND(data.revenue)}</span>
+                    </p>
+                    <p className="text-textSecondary text-sm">
+                        Đơn hàng: <span className="font-semibold text-textPrimary">{data.ordersCount}</span>
+                    </p>
+                </div>
+            );
+        }
+        return null;
     };
 
     return (
@@ -297,10 +317,7 @@ export default function Dashboard() {
                                                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
                                                     <XAxis dataKey="name" stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
                                                     <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${val / 1000}k`} />
-                                                    <Tooltip
-                                                        contentStyle={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-primary)' }}
-                                                        itemStyle={{ color: 'var(--text-primary)' }}
-                                                    />
+                                                    <Tooltip content={<CustomTooltip />} />
                                                     <Area type="monotone" dataKey="revenue" stroke="var(--text-primary)" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenueLuxury)" />
                                                 </AreaChart>
                                             </ResponsiveContainer>

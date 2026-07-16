@@ -42,11 +42,17 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public void deleteVoucher(int voucherId) {
         if (!voucherRepository.existsById(voucherId)) {
             throw new RuntimeException("Voucher not found");
         }
-        voucherRepository.deleteById(voucherId);
+        try {
+            userVoucherRepository.deleteByVoucherVoucherId(voucherId);
+            voucherRepository.deleteById(voucherId);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new RuntimeException("Voucher đã được áp dụng trong đơn hàng, không thể xoá. Vui lòng chuyển trạng thái sang Ngưng dùng.");
+        }
     }
 
     @Override
@@ -163,6 +169,10 @@ public class VoucherServiceImpl implements VoucherService {
         entity.setUsageLimit(dto.getUsageLimit());
         if (dto.getStatus() != null) {
             entity.setStatus(dto.getStatus());
+        }
+
+        if ("Expired".equalsIgnoreCase(entity.getStatus()) && entity.getEndDate() != null && LocalDateTime.now().isBefore(entity.getEndDate())) {
+            entity.setStatus("active");
         }
     }
 

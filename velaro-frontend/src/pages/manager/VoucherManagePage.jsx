@@ -123,8 +123,8 @@ const VoucherManagePage = () => {
             toast.success('Đã xoá voucher.');
             setDeleteConfirmId(null);
             fetchVouchers();
-        } catch {
-            toast.error('Không thể xoá voucher.');
+        } catch (err) {
+            toast.error(err?.response?.data?.message || 'Không thể xoá voucher.');
         }
     };
 

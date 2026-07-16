@@ -81,6 +81,31 @@ export default function InventoryPage() {
     }
   };
 
+  const handleBulkFillZeroStock = async () => {
+    const zeroStockItems = inventories.filter(inv => inv.quantity === 0);
+    if (zeroStockItems.length === 0) {
+      toast.info('Không có sản phẩm nào hết hàng (tồn kho = 0)');
+      return;
+    }
+
+    const confirm = window.confirm(`Thủ thuật: Bạn có chắc chắn muốn nạp nhanh +20 số lượng cho ${zeroStockItems.length} sản phẩm đang hết hàng không?`);
+    if (!confirm) return;
+
+    try {
+      setIsLoading(true);
+      await Promise.all(
+        zeroStockItems.map(inv =>
+          inventoryService.adjustStock(inv.variantId, 20, "Nạp nhanh +20")
+        )
+      );
+      toast.success(`Đã nạp +20 số lượng cho ${zeroStockItems.length} sản phẩm thành công!`);
+      fetchInventories();
+    } catch (error) {
+      toast.error('Có lỗi xảy ra khi nạp nhanh hàng loạt');
+      fetchInventories();
+    }
+  };
+
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
@@ -91,8 +116,15 @@ export default function InventoryPage() {
             Tổng số: <span className="text-textPrimary font-medium">{filtered.length}</span> sản phẩm
           </div>
 
-        <div className="relative">
-          <input
+        <div className="flex items-center gap-4 relative">
+          <button
+            onClick={handleBulkFillZeroStock}
+            className="flex items-center gap-2 px-4 h-10 bg-green-600 text-white hover:bg-green-700 rounded-lg text-sm font-bold transition shadow-sm whitespace-nowrap"
+          >
+            ⚡ Nạp nhanh +20
+          </button>
+          <div className="relative">
+            <input
             type="text"
             placeholder="Tìm theo tên SP hoặc SKU..."
             value={searchTerm}
@@ -100,6 +132,7 @@ export default function InventoryPage() {
             className="h-10 w-72 px-4 pl-10 rounded-lg border border-borderColor focus:outline-none focus:border-gray-500"
           />
           <Search size={18} className="absolute left-3 top-2.5 text-textMuted" />
+          </div>
         </div>
       </div>
 

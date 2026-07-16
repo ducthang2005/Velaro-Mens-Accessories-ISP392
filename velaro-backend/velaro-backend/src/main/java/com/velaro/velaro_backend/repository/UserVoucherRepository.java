@@ -9,4 +9,5 @@ import java.util.Optional;
 
 public interface UserVoucherRepository extends JpaRepository<UserVoucher, Integer> {
     Optional<UserVoucher> findByAccountAccountIdAndVoucherVoucherId(int accountId, int voucherId);
+    void deleteByVoucherVoucherId(int voucherId);
 }

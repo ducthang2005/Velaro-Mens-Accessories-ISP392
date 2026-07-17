@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import orderService from '../../services/orderService';
 import { TrackingModal } from '../../components/shipment';
 import api from '../../services/api';
@@ -7,6 +7,7 @@ import { API_ENDPOINTS } from '../../constants/apiEndpoints';
 
 const OrderDetail = () => {
     const { id } = useParams();
+    const navigate = useNavigate();
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [timeLeft, setTimeLeft] = useState(0);
@@ -107,8 +108,8 @@ const OrderDetail = () => {
                         </div>
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                                <span className={`inline-flex py-1 px-3 rounded-none text-[10px] font-bold tracking-wider uppercase items-center gap-2 border ${(order.orderStatus === 'completed' || order.orderStatus === 'delivered') ? 'bg-emerald-100 text-emerald-600 border-emerald-200' :
+                            <div className="flex flex-row items-stretch gap-2 overflow-x-auto custom-scrollbar pb-1">
+                                <span className={`inline-flex py-2 px-3 rounded-none text-[10px] font-bold tracking-wider uppercase items-center justify-center border whitespace-nowrap ${(order.orderStatus === 'completed' || order.orderStatus === 'delivered') ? 'bg-emerald-100 text-emerald-600 border-emerald-200' :
                                         (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-100 text-red-600 border-red-200' :
                                             (order.orderStatus === 'shipping') ? 'bg-blue-100 text-blue-600 border-blue-200' :
                                                 (order.orderStatus === 'paid') ? 'bg-blue-100 text-blue-600 border-blue-200' :
@@ -127,20 +128,26 @@ const OrderDetail = () => {
                                 </span>
 
                                 {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft > 0 && (
-                                    <span className="text-red-600 text-xs font-medium flex items-center gap-1 bg-red-100 px-2 py-1 border border-red-200">
+                                    <span className="text-red-600 text-[11px] font-medium flex items-center justify-center bg-red-50 px-3 py-2 border border-red-200 whitespace-nowrap">
                                         Hết hạn sau: {formatTime(timeLeft)}
                                     </span>
                                 )}
 
                                 {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft === 0 && (
-                                    <span className="text-textSecondary text-xs italic">
-                                        Đơn hàng đã hết hạn thanh toán
+                                    <span className="text-textSecondary text-[11px] italic flex items-center px-2 py-2">
+                                        Đơn hàng đã hết hạn
                                     </span>
                                 )}
 
                                 {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && order.paymentMethod !== 'COD' && !(order.orderStatus === 'pending' && timeLeft === 0) && (
                                     <button
                                         onClick={async () => {
+                                            const method = (order.paymentMethod || '').toLowerCase();
+                                            if (method === 'sepay') {
+                                                navigate(`/customer/checkout/bank-transfer/${order.orderCode}`, { state: { amount: order.totalAmount } });
+                                                return;
+                                            }
+                                            
                                             try {
                                                 const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
                                                     orderCode: order.orderCode,
@@ -153,7 +160,7 @@ const OrderDetail = () => {
                                                 alert("Không thể tạo yêu cầu thanh toán mới. Vui lòng thử lại sau.");
                                             }
                                         }}
-                                        className="px-4 py-2 bg-accentGold hover:bg-accentHover text-black rounded-none text-xs font-bold uppercase tracking-wider transition-colors w-fit shadow-lg"
+                                        className="px-4 py-2 bg-accentGold hover:bg-accentHover text-black rounded-none text-xs font-bold uppercase tracking-wider transition-colors w-fit shadow-lg whitespace-nowrap shrink-0"
                                     >
                                         Thử thanh toán lại
                                     </button>

@@ -109,13 +109,14 @@ const OrderDetail = () => {
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
                             <div className="flex flex-row items-stretch gap-2 overflow-x-auto custom-scrollbar pb-1">
-                                <span className={`inline-flex py-2 px-3 rounded-none text-[10px] font-bold tracking-wider uppercase items-center justify-center border whitespace-nowrap ${(order.orderStatus === 'completed' || order.orderStatus === 'delivered') ? 'bg-emerald-100 text-emerald-600 border-emerald-200' :
+                                <span className={`inline-flex py-2 px-3 rounded-none text-[10px] font-bold tracking-wider uppercase items-center justify-center border whitespace-nowrap ${(order.orderStatus === 'completed' || order.orderStatus === 'delivered' || order.orderStatus === 'returned') ? 'bg-emerald-100 text-emerald-600 border-emerald-200' :
                                         (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-100 text-red-600 border-red-200' :
                                             (order.orderStatus === 'shipping') ? 'bg-blue-100 text-blue-600 border-blue-200' :
                                                 (order.orderStatus === 'paid') ? 'bg-blue-100 text-blue-600 border-blue-200' :
                                                     (order.orderStatus === 'confirmed') ? 'bg-cyan-100 text-cyan-600 border-cyan-200' :
                                                         (order.orderStatus === 'processing') ? 'bg-amber-100 text-amber-600 border-amber-200' :
-                                                            'bg-tertiary text-textSecondary border-borderColor'
+                                                            (order.orderStatus === 'returning') ? 'bg-purple-100 text-purple-600 border-purple-200' :
+                                                                'bg-tertiary text-textSecondary border-borderColor'
                                     }`}>
                                     {order.orderStatus === 'completed' ? 'Hoàn Thành' :
                                         order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
@@ -123,8 +124,10 @@ const OrderDetail = () => {
                                                 order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
                                                     order.orderStatus === 'confirmed' ? 'Đã Xác Nhận' :
                                                         order.orderStatus === 'processing' ? 'Đang Chuẩn Bị Hàng' :
-                                                            order.orderStatus === 'failed' ? 'Thất Bại' :
-                                                                order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                                                            order.orderStatus === 'returning' ? 'Đang Hoàn Trả' :
+                                                                order.orderStatus === 'returned' ? 'Hoàn Trả Thành Công' :
+                                                                    order.orderStatus === 'failed' ? 'Thất Bại' :
+                                                                        order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
                                 </span>
 
                                 {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft > 0 && (

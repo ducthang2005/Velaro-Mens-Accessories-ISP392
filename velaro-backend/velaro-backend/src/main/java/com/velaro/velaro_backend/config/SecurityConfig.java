@@ -60,7 +60,8 @@ public class SecurityConfig {
                                                 .requestMatchers(
                                                                 "/api/payments/momo/ipn",
                                                                 "/api/payments/sepay/webhook",
-                                                                "/api/ai/request-support")
+                                                                "/api/ai/request-support",
+                                                                "/api/ai/chat")
                                                 .permitAll()
 
                                                 .requestMatchers(HttpMethod.GET,
@@ -143,7 +144,6 @@ public class SecurityConfig {
                                                                 "/api/payments/**",
                                                                 "/api/shipment/**",
                                                                 "/api/support/**",
-                                                                "/api/ai/chat",
                                                                 "/api/users",
                                                                 "/api/vouchers/**")
                                                 .authenticated()

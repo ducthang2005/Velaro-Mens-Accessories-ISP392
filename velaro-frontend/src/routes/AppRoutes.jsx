@@ -39,6 +39,7 @@ import ProductList from '../pages/manager/ProductList'
 import BrandListPage from '../pages/manager/BrandListPage' // Đã chuyển sang import từ thư mục manager
 import CustomerList from '../pages/manager/CustomerList'
 import ShipmentPage from '../pages/manager/ShipmentPage'
+import ReturnManagement from '../pages/manager/ReturnManagement'
 
 // ADMIN PAGES
 import InternalAccounts from '../pages/admin/InternalAccounts'
@@ -174,6 +175,11 @@ export default function AppRoutes() {
       <Route
         path="/manager/inventory"
         element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><InventoryPage /></MainLayout></ProtectedRoute>}
+      />
+      {/* RETURN / REFUND */}
+      <Route
+        path="/manager/returns"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ReturnManagement /></MainLayout></ProtectedRoute>}
       />
 
       {/* ================= STAFF ================= */}

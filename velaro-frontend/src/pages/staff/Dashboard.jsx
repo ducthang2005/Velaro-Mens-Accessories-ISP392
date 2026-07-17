@@ -13,6 +13,8 @@ const statusInfo = (status) => {
         case "delivered":
         case "completed": return { label: "Hoàn thành", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" };
         case "cancelled": return { label: "Đã hủy", color: "bg-red-500/10 text-red-400 border-red-500/20" };
+        case "returning": return { label: "Đang hoàn trả", color: "bg-purple-500/10 text-purple-400 border-purple-500/20" };
+        case "returned": return { label: "Hoàn trả thành công", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" };
         default: return { label: status, color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
     }
 };
@@ -22,6 +24,18 @@ const ticketStatusInfo = (status) => {
         case "OPEN": return { label: "Đang mở", color: "bg-red-500/10 text-red-400 border-red-500/20" };
         case "IN_PROGRESS": return { label: "Đang xử lý", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" };
         case "CLOSED": return { label: "Đã đóng", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
+        default: return { label: status || "—", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
+    }
+};
+
+const returnStatusInfo = (status) => {
+    switch (status) {
+        case "pending": return { label: "Chờ duyệt", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" };
+        case "approved": return { label: "Đã duyệt", color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" };
+        case "rejected": return { label: "Đã từ chối", color: "bg-red-500/10 text-red-400 border-red-500/20" };
+        case "returning": return { label: "Đang hoàn trả", color: "bg-purple-500/10 text-purple-400 border-purple-500/20" };
+        case "received": return { label: "Đã nhận hàng", color: "bg-orange-500/10 text-orange-400 border-orange-500/20" };
+        case "refunded": return { label: "Hoàn trả thành công", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" };
         default: return { label: status || "—", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
     }
 };
@@ -53,6 +67,14 @@ export default function StaffDashboard() {
     const [uploadingImage, setUploadingImage] = useState(false);
     const threadEndRef = useRef(null);
     const replyFileInputRef = useRef(null);
+
+    // Return request state
+    const [returns, setReturns] = useState([]);
+    const [returnStatusFilter, setReturnStatusFilter] = useState("all");
+    const [selectedReturnId, setSelectedReturnId] = useState(null);
+    const [returnDetail, setReturnDetail] = useState(null);
+    const [processingReturn, setProcessingReturn] = useState(false);
+    const [refundCode, setRefundCode] = useState("");
 
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
     const token = localStorage.getItem("token");
@@ -97,6 +119,23 @@ export default function StaffDashboard() {
     useEffect(() => {
         loadTickets();
     }, []);
+
+    const loadReturns = () => {
+        const url = returnStatusFilter === "all"
+            ? `${API_BASE_URL}/staff/returns`
+            : `${API_BASE_URL}/staff/returns?status=${returnStatusFilter}`;
+        fetch(url, { headers })
+            .then((r) => {
+                if (r.status === 401 || r.status === 403) return [];
+                return r.json();
+            })
+            .then((data) => setReturns(Array.isArray(data) ? data : []))
+            .catch(console.error);
+    };
+
+    useEffect(() => {
+        loadReturns();
+    }, [returnStatusFilter]);
 
     const openDetail = async (orderId) => {
         setSelectedOrder(orderId);
@@ -259,11 +298,115 @@ export default function StaffDashboard() {
         }
     };
 
+    const openReturnDetail = (r) => {
+        setSelectedReturnId(r.returnId);
+        setReturnDetail(r);
+        setRefundCode("");
+    };
+
+    const handleApproveReturn = async (id) => {
+        setProcessingReturn(true);
+        try {
+            const { toast } = await import('react-toastify');
+            const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/approve`, { method: "PUT", headers });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Duyệt thất bại");
+            toast.success("Đã duyệt yêu cầu trả hàng");
+            loadReturns();
+            setReturnDetail((prev) => prev ? { ...prev, returnStatus: "approved" } : prev);
+        } catch (e) {
+            const { toast } = await import('react-toastify');
+            toast.error(e.message);
+        } finally {
+            setProcessingReturn(false);
+        }
+    };
+
+    const handleRejectReturn = async (id) => {
+        const rejectReason = window.prompt("Nhập lý do từ chối:");
+        if (!rejectReason) return;
+        setProcessingReturn(true);
+        try {
+            const { toast } = await import('react-toastify');
+            const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/reject`, {
+                method: "PUT", headers, body: JSON.stringify({ rejectReason }),
+            });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Từ chối thất bại");
+            toast.success("Đã từ chối yêu cầu trả hàng");
+            loadReturns();
+            setReturnDetail((prev) => prev ? { ...prev, returnStatus: "rejected", rejectReason } : prev);
+        } catch (e) {
+            const { toast } = await import('react-toastify');
+            toast.error(e.message);
+        } finally {
+            setProcessingReturn(false);
+        }
+    };
+
+    const handleMarkReturning = async (id) => {
+        setProcessingReturn(true);
+        try {
+            const { toast } = await import('react-toastify');
+            const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/returning`, { method: "PUT", headers });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Cập nhật thất bại");
+            toast.success("Đã chuyển sang trạng thái Đang hoàn trả");
+            loadReturns();
+            setReturnDetail((prev) => prev ? { ...prev, returnStatus: "returning" } : prev);
+        } catch (e) {
+            const { toast } = await import('react-toastify');
+            toast.error(e.message);
+        } finally {
+            setProcessingReturn(false);
+        }
+    };
+
+    const handleMarkReceived = async (id) => {
+        setProcessingReturn(true);
+        try {
+            const { toast } = await import('react-toastify');
+            const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/received`, { method: "PUT", headers });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Cập nhật thất bại");
+            toast.success("Đã xác nhận nhận hàng trả về");
+            loadReturns();
+            setReturnDetail((prev) => prev ? { ...prev, returnStatus: "received" } : prev);
+        } catch (e) {
+            const { toast } = await import('react-toastify');
+            toast.error(e.message);
+        } finally {
+            setProcessingReturn(false);
+        }
+    };
+
+    const handleConfirmRefund = async (id) => {
+        if (!refundCode.trim()) {
+            const { toast } = await import('react-toastify');
+            toast.error("Vui lòng nhập mã giao dịch chuyển khoản hoàn tiền");
+            return;
+        }
+        setProcessingReturn(true);
+        try {
+            const { toast } = await import('react-toastify');
+            const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/refund`, {
+                method: "PUT", headers, body: JSON.stringify({ refundTransactionCode: refundCode }),
+            });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Xác nhận hoàn tiền thất bại");
+            toast.success("Hoàn trả thành công! Khách hàng đã nhận tiền.");
+            setRefundCode("");
+            loadReturns();
+            setReturnDetail((prev) => prev ? { ...prev, returnStatus: "refunded" } : prev);
+        } catch (e) {
+            const { toast } = await import('react-toastify');
+            toast.error(e.message);
+        } finally {
+            setProcessingReturn(false);
+        }
+    };
+
     const filteredOrders = statusFilter === "all"
         ? orders
         : orders.filter((o) => o.orderStatus?.toLowerCase() === statusFilter);
 
     const openTickets = tickets.filter((t) => t.status === "OPEN").length;
+    const pendingReturns = returns.filter((r) => r.returnStatus === "pending").length;
 
     return (
         <div className="min-h-screen bg-primary p-6 text-textPrimary">
@@ -274,12 +417,13 @@ export default function StaffDashboard() {
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
                     {[
                         { label: "Tổng đơn", value: orders.length, color: "text-textPrimary" },
                         { label: "Chờ xác nhận", value: orders.filter(o => ["pending", "paid"].includes(o.orderStatus?.toLowerCase())).length, color: "text-yellow-500" },
                         { label: "Đang giao", value: orders.filter(o => o.orderStatus?.toLowerCase() === "shipping").length, color: "text-purple-400" },
                         { label: "Ticket chưa xử lý", value: openTickets, color: "text-red-400" },
+                        { label: "Chờ duyệt trả hàng", value: pendingReturns, color: "text-orange-400" },
                     ].map((s) => (
                         <div key={s.label} className="bg-secondary rounded-xl border border-borderColor p-4">
                             <p className="text-xs text-textSecondary">{s.label}</p>
@@ -304,6 +448,17 @@ export default function StaffDashboard() {
                         {openTickets > 0 && (
                             <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-textPrimary text-[10px] flex items-center justify-center">
                                 {openTickets}
+                            </span>
+                        )}
+                    </button>
+                    <button
+                        onClick={() => setTab("returns")}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${tab === "returns" ? "bg-textPrimary text-primary" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
+                    >
+                        Trả hàng
+                        {pendingReturns > 0 && (
+                            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-textPrimary text-[10px] flex items-center justify-center">
+                                {pendingReturns}
                             </span>
                         )}
                     </button>
@@ -711,6 +866,156 @@ export default function StaffDashboard() {
                                 </>
                             ) : null}
                         </div>
+                    </div>
+                )}
+
+                {/* Tab: Returns */}
+                {tab === "returns" && (
+                    <div className="flex gap-4">
+                        <div className="flex-1 bg-secondary rounded-xl border border-borderColor overflow-hidden">
+                            <div className="flex gap-2 p-3 border-b border-borderColor overflow-x-auto">
+                                {["all", "pending", "approved", "rejected", "returning", "received", "refunded"].map((s) => (
+                                    <button
+                                        key={s}
+                                        onClick={() => setReturnStatusFilter(s)}
+                                        className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition ${returnStatusFilter === s ? "bg-textPrimary text-primary" : "bg-tertiary text-textSecondary border border-borderColor hover:bg-tertiary"}`}
+                                    >
+                                        {s === "all" ? "Tất cả" : returnStatusInfo(s).label}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-tertiary text-xs text-textSecondary uppercase">
+                                        <tr>
+                                            <th className="px-4 py-3 text-left">Mã đơn</th>
+                                            <th className="px-4 py-3 text-left">Lý do</th>
+                                            <th className="px-4 py-3 text-left">Ngày yêu cầu</th>
+                                            <th className="px-4 py-3 text-left">Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-borderColor">
+                                        {returns.length === 0 && (
+                                            <tr>
+                                                <td colSpan={4} className="px-4 py-8 text-center text-textMuted">Không có yêu cầu trả hàng</td>
+                                            </tr>
+                                        )}
+                                        {returns.map((r) => (
+                                            <tr
+                                                key={r.returnId}
+                                                onClick={() => openReturnDetail(r)}
+                                                className={`cursor-pointer hover:bg-tertiary transition ${selectedReturnId === r.returnId ? "bg-tertiary" : ""}`}
+                                            >
+                                                <td className="px-4 py-3 font-mono font-medium text-textPrimary">{r.orderCode}</td>
+                                                <td className="px-4 py-3 text-textSecondary line-clamp-1">{r.reason}</td>
+                                                <td className="px-4 py-3 text-textSecondary">{formatDate(r.createdAt)}</td>
+                                                <td className="px-4 py-3">
+                                                    <span className={`px-2 py-0.5 rounded-md border text-xs font-medium ${returnStatusInfo(r.returnStatus).color}`}>
+                                                        {returnStatusInfo(r.returnStatus).label}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {returnDetail && (
+                            <div className="w-80 bg-secondary rounded-xl border border-borderColor p-4 flex flex-col gap-4 self-start sticky top-6">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="font-semibold text-textPrimary">Yêu cầu #{returnDetail.returnId}</h3>
+                                    <button onClick={() => { setSelectedReturnId(null); setReturnDetail(null); }} className="text-textMuted hover:text-textSecondary text-xs">✕ Đóng</button>
+                                </div>
+
+                                <div className="text-xs space-y-1">
+                                    <p className="text-textSecondary">Đơn hàng: <span className="text-textPrimary font-mono">{returnDetail.orderCode}</span></p>
+                                    <p className="text-textSecondary">Lý do: <span className="text-textPrimary">{returnDetail.reason}</span></p>
+                                    {returnDetail.description && (
+                                        <p className="text-textSecondary">Mô tả: <span className="text-textPrimary">{returnDetail.description}</span></p>
+                                    )}
+                                </div>
+
+                                <div className="text-xs space-y-2">
+                                    <p className="font-medium text-textSecondary">Sản phẩm yêu cầu trả</p>
+                                    {returnDetail.items?.map((item, i) => (
+                                        <div key={i} className="flex justify-between bg-tertiary border border-borderColor rounded-lg p-2">
+                                            <span className="text-textPrimary">OrderItem #{item.orderItemId}</span>
+                                            <span className="text-amber-400 font-medium">SL: {item.quantity}</span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <span className={`self-start px-2 py-1 rounded-md border text-xs font-medium ${returnStatusInfo(returnDetail.returnStatus).color}`}>
+                                    {returnStatusInfo(returnDetail.returnStatus).label}
+                                </span>
+
+                                {returnDetail.rejectReason && (
+                                    <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg p-2">
+                                        Lý do từ chối: {returnDetail.rejectReason}
+                                    </p>
+                                )}
+
+                                {returnDetail.refundAmount && (
+                                    <div className="text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2 space-y-0.5">
+                                        <p className="text-emerald-400 font-medium">Số tiền hoàn: {formatPrice(returnDetail.refundAmount)}</p>
+                                        {returnDetail.refundTransactionCode && (
+                                            <p className="text-textSecondary">Mã GD: {returnDetail.refundTransactionCode}</p>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* ACTION PANEL theo từng trạng thái */}
+                                {returnDetail.returnStatus === "pending" && (
+                                    <div className="space-y-2">
+                                        <button
+                                            disabled={processingReturn}
+                                            onClick={() => handleApproveReturn(returnDetail.returnId)}
+                                            className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 hover:bg-cyan-500/20 transition"
+                                        >
+                                            ✓ Duyệt yêu cầu
+                                        </button>
+                                        <button
+                                            disabled={processingReturn}
+                                            onClick={() => handleRejectReturn(returnDetail.returnId)}
+                                            className="w-full px-2 py-2 rounded-lg text-xs font-medium border border-red-700/40 text-red-400 hover:bg-red-500/10 transition"
+                                        >
+                                            × Từ chối
+                                        </button>
+                                    </div>
+                                )}
+
+                                {returnDetail.returnStatus === "approved" && (
+                                    <button
+                                        disabled={processingReturn}
+                                        onClick={() => handleMarkReturning(returnDetail.returnId)}
+                                        className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition"
+                                    >
+                                        📦 Khách đã gửi hàng — Chuyển "Đang hoàn trả"
+                                    </button>
+                                )}
+
+                                {returnDetail.returnStatus === "returning" && (
+                                    <button
+                                        disabled={processingReturn}
+                                        onClick={() => handleMarkReceived(returnDetail.returnId)}
+                                        className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition"
+                                    >
+                                        📥 Xác nhận đã nhận hàng trả về
+                                    </button>
+                                )}
+
+                                {returnDetail.returnStatus === "received" && (
+                                    <p className="text-xs text-orange-400 bg-orange-500/10 border border-orange-500/20 rounded-lg p-2 text-center">
+                                        Đã nhận hàng — chờ Manager xác nhận hoàn tiền
+                                    </p>
+                                )}
+
+                                {["refunded", "rejected"].includes(returnDetail.returnStatus) && (
+                                    <p className="text-xs text-textMuted text-center py-2">Yêu cầu đã xử lý xong</p>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

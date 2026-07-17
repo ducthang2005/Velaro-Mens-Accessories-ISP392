@@ -128,6 +128,10 @@ public class ReturnService {
         }
         rr.setReturnStatus("returning");
         returnRequestRepository.save(rr);
+
+        Order order = rr.getOrder();
+        order.setOrderStatus("returning");
+        orderRepository.save(order);
     }
 
     @Transactional
@@ -141,6 +145,8 @@ public class ReturnService {
     }
 
     // Staff xác nhận đã hoàn tiền thủ công (chuyển khoản qua SePay/ngân hàng)
+    // Staff xác nhận đã hoàn tiền thủ công (chuyển khoản qua SePay/ngân hàng)
+    // Chỉ khi hoàn trả THÀNH CÔNG (refunded) khách mới được xem như đã nhận tiền
     @Transactional
     public void confirmManualRefund(String staffEmail, int returnId, String refundTransactionCode) {
         ReturnRequest rr = getReturnOrThrow(returnId);
@@ -164,6 +170,11 @@ public class ReturnService {
         rr.setRefundTransactionCode(refundTransactionCode);
         rr.setReviewedByAccount(staff);
         returnRequestRepository.save(rr);
+
+        // Chỉ khi bước này chạy xong (hoàn trả thành công) mới đồng bộ Order
+        Order order = rr.getOrder();
+        order.setOrderStatus("returned");
+        orderRepository.save(order);
     }
 
     private ReturnRequest getReturnOrThrow(int returnId) {

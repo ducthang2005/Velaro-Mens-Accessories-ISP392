@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import orderService from "../../services/orderService";
 import { Link } from 'react-router-dom';
 import { PATHS } from "../../constants/paths";
+import ReturnRequestModal from '../../components/order/ReturnRequestModal';
 
 const OrderPage = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentTime, setCurrentTime] = useState(new Date().getTime());
+    const [returnModalOrder, setReturnModalOrder] = useState(null);
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
@@ -23,18 +25,18 @@ const OrderPage = () => {
         return () => clearInterval(interval);
     }, []);
 
-    useEffect(() => {
-        const fetchOrders = async () => {
-            try {
-                const orders = await orderService.getAll();
-                setOrders(orders);
-            } catch (err) {
-                console.error("Lỗi lấy danh sách đơn hàng:", err);
-            } finally {
-                setLoading(false);
-            }
-        };
+    const fetchOrders = async () => {
+        try {
+            const orders = await orderService.getAll();
+            setOrders(orders);
+        } catch (err) {
+            console.error("Lỗi lấy danh sách đơn hàng:", err);
+        } finally {
+            setLoading(false);
+        }
+    };
 
+    useEffect(() => {
         fetchOrders();
 
         const interval = setInterval(fetchOrders, 5000);
@@ -99,6 +101,7 @@ const OrderPage = () => {
                                         const normalizedStatus = (order.orderStatus || '').toLowerCase();
                                         const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
                                         const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
+                                        const canReturn = normalizedStatus === 'delivered';
 
                                         return (
                                             <tr key={order.orderId} className="hover:bg-textPrimary/5 transition-colors">
@@ -126,7 +129,9 @@ const OrderPage = () => {
                                                                         order.orderStatus === 'confirmed' ? 'border-cyan-700 text-cyan-400 bg-cyan-900/20' :
                                                                             order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-[#7f1d1d] text-[#f87171] bg-[#7f1d1d]/10' :
                                                                                 order.orderStatus === 'processing' ? 'border-amber-900 text-amber-400 bg-amber-950/20' :
-                                                                                    'border-borderColor text-textSecondary bg-tertiary'
+                                                                                    order.orderStatus === 'returning' ? 'border-purple-700 text-purple-400 bg-purple-900/20' :
+                                                                                        order.orderStatus === 'returned' ? 'border-emerald-700 text-emerald-400 bg-emerald-900/10' :
+                                                                                            'border-borderColor text-textSecondary bg-tertiary'
                                                             }`}>
                                                             {order.orderStatus === 'failed' ? 'Thất Bại' :
                                                                 order.orderStatus === 'cancelled' ? 'Đã Hủy' :
@@ -135,7 +140,9 @@ const OrderPage = () => {
                                                                             order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
                                                                                 order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
                                                                                     order.orderStatus === 'confirmed' ? 'Đã Xác Nhận' :
-                                                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị' : 'Chờ Xử Lý'}
+                                                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị' :
+                                                                                            order.orderStatus === 'returning' ? 'Đang Hoàn Trả' :
+                                                                                                order.orderStatus === 'returned' ? 'Hoàn Trả Thành Công' : 'Chờ Xử Lý'}
                                                         </span>
 
                                                         {/*LINK ĐÁNH GIÁ*/}
@@ -154,9 +161,19 @@ const OrderPage = () => {
 
                                                 {/* Hành Động */}
                                                 <td className="py-5 px-6">
-                                                    <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
-                                                        Xem Chi Tiết
-                                                    </Link>
+                                                    <div className="flex flex-col gap-1.5 items-start">
+                                                        <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
+                                                            Xem Chi Tiết
+                                                        </Link>
+                                                        {canReturn && (
+                                                            <button
+                                                                onClick={() => setReturnModalOrder(order)}
+                                                                className="text-red-400 hover:text-red-300 text-[13px] font-medium transition-colors"
+                                                            >
+                                                                Yêu cầu trả hàng
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 </td>
                                             </tr>
                                         );
@@ -208,6 +225,16 @@ const OrderPage = () => {
                     </div>
                 )}
             </div>
+
+            {returnModalOrder && (
+                <ReturnRequestModal
+                    order={returnModalOrder}
+                    onClose={() => setReturnModalOrder(null)}
+                    onSuccess={() => {
+                        fetchOrders();
+                    }}
+                />
+            )}
         </div>
     );
 };

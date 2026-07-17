@@ -5,7 +5,7 @@ import productService from "../../services/productService";
 import {
     LayoutDashboard, Package, FolderTree,
     ShoppingCart, Users, Tags,
-    TrendingUp, Activity, DollarSign, Box, Truck
+    TrendingUp, Activity, DollarSign, Box, Truck, RotateCcw
 } from "lucide-react";
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -20,6 +20,7 @@ import BrandListPage from './BrandListPage';
 import OrderList from './OrderList';
 import ShipmentPage from './ShipmentPage';
 import InventoryPage from './InventoryPage';
+import ReturnManagement from './ReturnManagement';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -164,7 +165,7 @@ export default function Dashboard() {
         };
 
         fetchStats();
-        
+
         return () => {
             isMounted = false;
         };
@@ -175,6 +176,7 @@ export default function Dashboard() {
         { id: "products", label: "Sản phẩm", icon: Package },
         { id: "categories", label: "Danh mục", icon: FolderTree },
         { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
+        { id: "returns", label: "Trả hàng / Hoàn tiền", icon: RotateCcw },
         { id: "shipments", label: "Vận chuyển", icon: Truck },
         { id: "customers", label: "Khách hàng", icon: Users },
         { id: "brands", label: "Thương hiệu", icon: Tags },
@@ -409,6 +411,12 @@ export default function Dashboard() {
                         </div>
                     </div>
 
+                    <div className={activeTab === 'returns' ? "block" : "hidden"}>
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
+                            <ReturnManagement />
+                        </div>
+                    </div>
+
                     <div className={activeTab === 'shipments' ? "block" : "hidden"}>
                         <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <ShipmentPage />
@@ -419,7 +427,7 @@ export default function Dashboard() {
                             <VoucherManagePage />
                         </div>
                     </div>
-                    
+
                     <div className={activeTab === 'inventory' ? "block" : "hidden"}>
                         <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-borderColor p-2">
                             <InventoryPage />

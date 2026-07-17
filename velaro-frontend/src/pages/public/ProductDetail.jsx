@@ -243,8 +243,8 @@ export default function ProductDetail() {
 
                             {/* Mô tả chi tiết */}
                             <div className="mb-8">
-                                <p className="text-sm font-light text-[#cca43b] mb-3">Mô tả sản phẩm</p>
-                                <p className="text-xs md:text-sm text-gray-400 leading-relaxed font-light">
+                                <p className="text-sm font-semibold text-[#cca43b] mb-3">Mô tả sản phẩm</p>
+                                <p className="text-xs md:text-sm text-textPrimary leading-relaxed font-normal">
                                     {product.description || "Ví dài Dior là một món phụ kiện vượt thời gian, được chế tác từ da bê hạt màu đen cao cấp. Thiết kế tối giản nhưng toát lên vẻ sang trọng đặc trưng của nhà mốt Pháp..."}
                                 </p>
                             </div>

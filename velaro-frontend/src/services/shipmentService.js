@@ -1,12 +1,12 @@
 // src/services/shipmentService.js
-import axios from 'axios';
+import api from './api';
 
-const BASE = '/api/shipment';
+const BASE = '/shipment';
 
 export const shipmentService = {
     // Tính phí vận chuyển (GHN)
     calculateFee: async ({ toDistrictId, toWardCode, weight, insuranceValue }) => {
-        const { data } = await axios.post(`${BASE}/calculate-fee`, {
+        const { data } = await api.post(`${BASE}/calculate-fee`, {
             service_type_id: 2,
             from_district_id: 1442, // Fix cứng kho lấy hàng ở Quận 1, HCM
             to_district_id: toDistrictId,
@@ -19,31 +19,25 @@ export const shipmentService = {
 
     // Tạo đơn hàng
     createOrder: async (payload) => {
-        const token = localStorage.getItem('token');
-        const { data } = await axios.post(`${BASE}/create-order`, payload, {
-            headers: { Authorization: `Bearer ${token}` },
-        });
+        const { data } = await api.post(`${BASE}/create-order`, payload);
         return data;
     },
 
     // Tracking
     trackOrder: async (orderNumber) => {
-        const { data } = await axios.get(`${BASE}/tracking/${orderNumber}`);
+        const { data } = await api.get(`${BASE}/tracking/${orderNumber}`);
         return data;
     },
 
     // Hủy đơn
     cancelOrder: async (orderNumber, note = 'Hủy đơn hàng') => {
-        const token = localStorage.getItem('token');
-        const { data } = await axios.post(`${BASE}/cancel/${orderNumber}?note=${encodeURIComponent(note)}`, null, {
-            headers: { Authorization: `Bearer ${token}` },
-        });
+        const { data } = await api.post(`${BASE}/cancel/${orderNumber}?note=${encodeURIComponent(note)}`);
         return data;
     },
 
     // Địa chỉ
     getProvinces: async () => {
-        const { data } = await axios.get(`${BASE}/provinces`);
+        const { data } = await api.get(`${BASE}/provinces`);
         let provinces = data?.data || [];
         // Lọc bỏ các dữ liệu rác/test từ server dev của GHN
         return provinces.filter(p => 
@@ -53,18 +47,18 @@ export const shipmentService = {
     },
 
     getDistricts: async (provinceId) => {
-        const { data } = await axios.get(`${BASE}/districts/${provinceId}`);
+        const { data } = await api.get(`${BASE}/districts/${provinceId}`);
         return data?.data || [];
     },
 
     getWards: async (districtId) => {
-        const { data } = await axios.get(`${BASE}/wards/${districtId}`);
+        const { data } = await api.get(`${BASE}/wards/${districtId}`);
         return data?.data || [];
     },
 
     // Giả lập webhook gọi vào hệ thống (cho môi trường dev)
     mockWebhook: async (orderCode, status) => {
-        const { data } = await axios.post(`${BASE}/webhook`, {
+        const { data } = await api.post(`${BASE}/webhook`, {
             OrderCode: orderCode,
             Status: status
         });

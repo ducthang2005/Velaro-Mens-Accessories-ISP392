@@ -10,6 +10,7 @@ export default function CustomerList() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [formData, setFormData] = useState({ fullName: '', email: '', phone: '', status: 'active' });
+  const [searchTerm, setSearchTerm] = useState('');
   const itemsPerPage = 7;
 
   const fetchCustomers = async () => {
@@ -26,6 +27,10 @@ export default function CustomerList() {
   useEffect(() => {
     fetchCustomers();
   }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   const formatVND = (price) => {
     if (!price) return "0 ₫";
@@ -83,8 +88,18 @@ export default function CustomerList() {
     );
   }
 
-  const totalPages = Math.ceil(customers.length / itemsPerPage);
-  const currentCustomers = customers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const filteredCustomers = customers.filter((c) => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return true;
+    return (
+      (c.fullName || "").toLowerCase().includes(term) ||
+      (c.email || "").toLowerCase().includes(term) ||
+      (c.phone || "").toLowerCase().includes(term)
+    );
+  });
+
+  const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage);
+  const currentCustomers = filteredCustomers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
   const rowHeightClass = "h-[44px] min-h-[44px]";
 
   return (
@@ -92,7 +107,7 @@ export default function CustomerList() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-textPrimary">Quản lý khách hàng</h1>
         <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-          Tổng số: <span className="text-textPrimary font-medium">{customers.length}</span> khách hàng
+          Tổng số: <span className="text-textPrimary font-medium">{filteredCustomers.length}</span> khách hàng
         </div>
         <button
           onClick={() => setIsAddModalOpen(true)}
@@ -120,6 +135,41 @@ export default function CustomerList() {
           {error}
         </div>
       )}
+
+      {/* Ô tìm kiếm */}
+      <div className="mb-4">
+        <div className="relative max-w-sm">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
+            />
+          </svg>
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Tìm theo tên, email hoặc SĐT..."
+            className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
         <table className="w-full table-fixed text-sm text-textSecondary">
           <thead className="bg-secondary text-textSecondary border-b border-borderColor">
@@ -137,7 +187,7 @@ export default function CustomerList() {
             {currentCustomers.length === 0 ? (
               <tr>
                 <td colSpan={7} className="text-center py-4 text-textSecondary">
-                  Chưa có khách hàng nào
+                  {searchTerm ? "Không tìm thấy khách hàng phù hợp" : "Chưa có khách hàng nào"}
                 </td>
               </tr>
             ) : (

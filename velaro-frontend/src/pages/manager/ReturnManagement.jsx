@@ -52,6 +52,7 @@ export default function ReturnManagement() {
     const [returns, setReturns] = useState([]);
     const [loading, setLoading] = useState(true);
     const [statusFilter, setStatusFilter] = useState("all");
+    const [searchTerm, setSearchTerm] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 7;
 
@@ -83,6 +84,10 @@ export default function ReturnManagement() {
         const intervalId = setInterval(() => loadReturns(false), 5000);
         return () => clearInterval(intervalId);
     }, [statusFilter]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm]);
 
     const openDetail = (r) => {
         setSelectedReturnId(r.returnId);
@@ -195,8 +200,14 @@ export default function ReturnManagement() {
         );
     }
 
-    const totalPages = Math.ceil(returns.length / itemsPerPage);
-    const currentReturns = returns.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const filteredReturns = returns.filter((r) => {
+        const term = searchTerm.trim().toLowerCase();
+        if (!term) return true;
+        return (r.orderCode || "").toLowerCase().includes(term);
+    });
+
+    const totalPages = Math.ceil(filteredReturns.length / itemsPerPage);
+    const currentReturns = filteredReturns.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const rowHeightClass = "h-[44px] min-h-[44px]";
     const pendingCount = returns.filter((r) => r.returnStatus === "pending").length;
 
@@ -208,11 +219,45 @@ export default function ReturnManagement() {
                     Quản lý Trả hàng / Hoàn tiền
                 </h1>
                 <div className="text-sm text-textSecondary">
-                    Tổng số: <span className="text-textPrimary font-medium">{returns.length}</span> yêu cầu
+                    Tổng số: <span className="text-textPrimary font-medium">{filteredReturns.length}</span> yêu cầu
                     {pendingCount > 0 && (
                         <span className="ml-3 px-2 py-0.5 rounded-md bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 text-xs font-medium">
                             {pendingCount} chờ duyệt
                         </span>
+                    )}
+                </div>
+            </div>
+
+            {/* Ô tìm kiếm */}
+            <div className="mb-4">
+                <div className="relative max-w-sm">
+                    <svg
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
+                        />
+                    </svg>
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Tìm theo mã đơn hàng..."
+                        className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+                    />
+                    {searchTerm && (
+                        <button
+                            onClick={() => setSearchTerm("")}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+                        >
+                            ✕
+                        </button>
                     )}
                 </div>
             </div>
@@ -246,7 +291,7 @@ export default function ReturnManagement() {
                             {currentReturns.length === 0 ? (
                                 <tr>
                                     <td colSpan={4} className="text-center py-4 text-textSecondary">
-                                        Không có yêu cầu trả hàng nào.
+                                        {searchTerm ? "Không tìm thấy yêu cầu phù hợp" : "Không có yêu cầu trả hàng nào."}
                                     </td>
                                 </tr>
                             ) : (

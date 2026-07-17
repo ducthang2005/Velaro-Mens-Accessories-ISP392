@@ -1,0 +1,83 @@
+package com.velaro.velaro_backend.service;
+
+import com.velaro.velaro_backend.dto.request.VoucherRequest;
+import com.velaro.velaro_backend.entity.Account;
+import com.velaro.velaro_backend.repository.AccountRepository;
+import com.velaro.velaro_backend.repository.VoucherRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+@Component
+@RequiredArgsConstructor
+public class BirthdayVoucherScheduler {
+
+    private final AccountRepository accountRepository;
+    private final VoucherService voucherService;
+    private final VoucherRepository voucherRepository;
+    private final EmailService emailService;
+
+    private static final int DISCOUNT_PERCENT = 5;
+    private static final int VALID_DAYS = 7;
+    private static final String FRONTEND_URL = "http://localhost:5173"; // TODO: đổi theo domain thật
+
+    // Chạy mỗi ngày lúc 8:00 sáng
+    @Scheduled(cron = "0 0 8 * * *")
+    public void sendBirthdayVouchers() {
+        LocalDate today = LocalDate.now();
+        List<Account> allAccounts = accountRepository.findAll();
+
+        for (Account account : allAccounts) {
+            if (account.getDateOfBirth() == null) continue;
+            if (!"customer".equalsIgnoreCase(account.getRole())) continue;
+            if (!"active".equalsIgnoreCase(account.getStatus())) continue;
+
+            LocalDate dob = account.getDateOfBirth();
+            boolean isBirthdayToday = dob.getMonthValue() == today.getMonthValue()
+                    && dob.getDayOfMonth() == today.getDayOfMonth();
+
+            if (!isBirthdayToday) continue;
+
+            String voucherCode = "HBD" + account.getAccountId() + "-" + today.getYear();
+
+            // Tránh gửi trùng nếu đã tạo voucher sinh nhật năm nay cho account này
+            if (voucherRepository.findByVoucherCode(voucherCode).isPresent()) continue;
+
+            try {
+                VoucherRequest request = new VoucherRequest();
+                request.setVoucherCode(voucherCode);
+                request.setVoucherName("Quà sinh nhật - " + account.getFullName());
+                request.setDiscountType("percentage");
+                request.setDiscountValue(BigDecimal.valueOf(DISCOUNT_PERCENT));
+                request.setMinOrderValue(BigDecimal.ZERO);
+                request.setMaxDiscount(null);
+                request.setStartDate(LocalDateTime.now());
+                request.setEndDate(LocalDateTime.now().plusDays(VALID_DAYS));
+                request.setUsageLimit(1);
+                request.setStatus("active");
+
+                voucherService.createVoucher(request);
+
+                String expireDateStr = LocalDateTime.now().plusDays(VALID_DAYS)
+                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+
+                emailService.sendBirthdayVoucherEmail(
+                        account.getEmail(),
+                        account.getFullName(),
+                        voucherCode,
+                        DISCOUNT_PERCENT,
+                        expireDateStr,
+                        FRONTEND_URL
+                );
+            } catch (Exception e) {
+                System.err.println("Lỗi khi gửi voucher sinh nhật cho account " + account.getAccountId() + ": " + e.getMessage());
+            }
+        }
+    }
+}

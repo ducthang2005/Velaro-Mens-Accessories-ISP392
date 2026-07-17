@@ -15,6 +15,7 @@ export default function ShipmentPage() {
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 7;
+    const [searchTerm, setSearchTerm] = useState('');
 
     // Tracking modal
     const [trackingOpen, setTrackingOpen] = useState(false);
@@ -31,6 +32,10 @@ export default function ShipmentPage() {
     useEffect(() => {
         fetchOrders();
     }, []);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm]);
 
     const fetchOrders = async () => {
         setLoading(true);
@@ -170,8 +175,17 @@ export default function ShipmentPage() {
         };
     };
 
-    const totalPages = Math.ceil(orders.length / itemsPerPage);
-    const currentOrders = orders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const filteredOrders = orders.filter((o) => {
+        const term = searchTerm.trim().toLowerCase();
+        if (!term) return true;
+        return (
+            (o.orderCode || "").toLowerCase().includes(term) ||
+            (o.trackingCode || "").toLowerCase().includes(term)
+        );
+    });
+
+    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+    const currentOrders = filteredOrders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const actionButtonClass = "inline-flex items-center justify-center px-3 py-1 text-xs font-medium rounded-md border transition-colors";
     const rowHeightClass = "h-[44px] min-h-[44px]";
 
@@ -180,7 +194,7 @@ export default function ShipmentPage() {
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-2xl font-bold text-textPrimary">Quản lý vận chuyển</h1>
                 <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-                    Tổng số: <span className="text-textPrimary font-medium">{orders.length}</span> đơn hàng
+                    Tổng số: <span className="text-textPrimary font-medium">{filteredOrders.length}</span> đơn hàng
                 </div>
                 <button
                     onClick={fetchOrders}
@@ -189,6 +203,41 @@ export default function ShipmentPage() {
                     ↻ Làm mới
                 </button>
             </div>
+
+            {/* Ô tìm kiếm */}
+            <div className="mb-4">
+                <div className="relative max-w-sm">
+                    <svg
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
+                        />
+                    </svg>
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Tìm theo mã đơn hoặc mã GHN..."
+                        className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+                    />
+                    {searchTerm && (
+                        <button
+                            onClick={() => setSearchTerm('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
+            </div>
+
             <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
                 <table className="w-full table-fixed text-sm text-textSecondary">
                     <thead className="bg-secondary text-textSecondary border-b border-borderColor">
@@ -205,7 +254,7 @@ export default function ShipmentPage() {
                         {loading ? (
                             <tr><td colSpan={6} className="text-center py-10 text-textSecondary">Đang tải...</td></tr>
                         ) : currentOrders.length === 0 ? (
-                            <tr><td colSpan={6} className="text-center py-10 text-textSecondary">Chưa có đơn hàng nào</td></tr>
+                            <tr><td colSpan={6} className="text-center py-10 text-textSecondary">{searchTerm ? "Không tìm thấy đơn hàng phù hợp" : "Chưa có đơn hàng nào"}</td></tr>
                         ) : (
                             currentOrders.map((order) => {
                                 const s = statusLabel(order.orderStatus);

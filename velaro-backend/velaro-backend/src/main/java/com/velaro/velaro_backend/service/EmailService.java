@@ -226,16 +226,71 @@ public class EmailService {
     }
 
     private String translateStatus(String status) {
-        if (status == null) return "Chưa xác định";
+        if (status == null)
+            return "Chưa xác định";
         switch (status.toLowerCase()) {
-            case "pending": return "Chờ xử lý";
-            case "paid": return "Đã thanh toán";
-            case "confirmed": return "Đã xác nhận";
-            case "shipping": return "Đang giao hàng";
-            case "completed": return "Hoàn thành";
-            case "cancelled": return "Đã hủy";
-            case "failed": return "Thất bại";
-            default: return status;
+            case "pending":
+                return "Chờ xử lý";
+            case "paid":
+                return "Đã thanh toán";
+            case "confirmed":
+                return "Đã xác nhận";
+            case "shipping":
+                return "Đang giao hàng";
+            case "completed":
+                return "Hoàn thành";
+            case "cancelled":
+                return "Đã hủy";
+            case "failed":
+                return "Thất bại";
+            default:
+                return status;
+        }
+    }
+
+    public void sendBirthdayVoucherEmail(String toEmail, String customerName, String voucherCode,
+            int discountPercent, String expireDateStr, String frontendUrl) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(toEmail);
+            helper.setSubject("[Velaro] 🎉 Chúc mừng sinh nhật - Quà tặng dành riêng cho bạn!");
+
+            String htmlContent = "<div style=\"font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #fff; padding: 20px; color: #333;\">"
+                    + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px;\">"
+                    + "<tr><td align=\"left\"><h1 style=\"margin: 0; color: #000; font-size: 26px; font-weight: bold; letter-spacing: 2px;\">VELARO</h1></td></tr>"
+                    + "</table>"
+                    + "<div style=\"text-align: center; margin-bottom: 30px;\">"
+                    + "<div style=\"font-size: 50px; margin-bottom: 10px;\">🎂</div>"
+                    + "<h2 style=\"margin: 0 0 10px 0; font-size: 24px; color: #1a1a1a;\">Chúc mừng sinh nhật, "
+                    + customerName + "!</h2>"
+                    + "<p style=\"margin: 5px 0; font-size: 14px; color: #666; line-height: 1.6;\">Velaro xin gửi tặng bạn một món quà nhỏ nhân ngày đặc biệt này.</p>"
+                    + "</div>"
+                    + "<div style=\"text-align: center; background-color: #f8f9fa; border: 2px dashed #c2a45a; border-radius: 8px; padding: 25px; margin-bottom: 25px;\">"
+                    + "<p style=\"margin: 0 0 10px 0; font-size: 14px; color: #666;\">Mã giảm giá " + discountPercent
+                    + "% cho đơn hàng tiếp theo</p>"
+                    + "<div style=\"font-size: 28px; font-weight: 700; letter-spacing: 4px; color: #1a1a1a;\">"
+                    + voucherCode + "</div>"
+                    + "<p style=\"margin: 15px 0 0 0; font-size: 12px; color: #dc3545;\">Có hiệu lực đến hết ngày "
+                    + expireDateStr + "</p>"
+                    + "</div>"
+                    + "<div style=\"text-align: center; margin-bottom: 30px;\">"
+                    + "<a href=\"" + frontendUrl
+                    + "/products\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">MUA SẮM NGAY</a>"
+                    + "</div>"
+                    + "<div style=\"text-align: center; padding-top: 20px; border-top: 1px solid #eee; font-size: 13px; color: #999; line-height: 1.6;\">"
+                    + "<strong style=\"color: #000; font-size: 16px; letter-spacing: 2px;\">VELARO</strong><br>"
+                    + "Thương hiệu phụ kiện nam cao cấp<br>"
+                    + "Email: <a href=\"mailto:velaro.fpt@gmail.com\" style=\"color: #c2a45a; text-decoration: none;\">velaro.fpt@gmail.com</a><br>"
+                    + "Hotline: <strong style=\"color: #000;\">0393 702 857</strong><br><br>"
+                    + "&copy; 2026 Velaro Men's Accessories. All rights reserved."
+                    + "</div></div>";
+
+            helper.setText(htmlContent, true);
+            mailSender.send(message);
+        } catch (MessagingException e) {
+            System.err.println("Failed to send birthday voucher email: " + e.getMessage());
         }
     }
 }

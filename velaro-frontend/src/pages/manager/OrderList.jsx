@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import orderService from "../../services/orderService";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+
 const formatVND = (amount) => {
     return new Intl.NumberFormat("vi-VN", {
         style: "currency",
@@ -8,11 +10,41 @@ const formatVND = (amount) => {
     }).format(amount);
 };
 
+const paymentMethodLabel = (method) => {
+    if (!method) return "—";
+    const m = method.toUpperCase();
+    switch (m) {
+        case "COD": return "Tiền mặt (COD)";
+        case "MOMO": return "MoMo";
+        case "SEPAY": return "Chuyển khoản (SePay)";
+        default: return method;
+    }
+};
+
+const paymentMethodStyle = (method) => {
+    if (!method) return "bg-gray-500/10 text-textSecondary border-gray-500/20";
+    const m = method.toUpperCase();
+    switch (m) {
+        case "COD": return "bg-amber-500/10 text-amber-400 border-amber-500/20";
+        case "MOMO": return "bg-pink-500/10 text-pink-400 border-pink-500/20";
+        case "SEPAY": return "bg-blue-500/10 text-blue-400 border-blue-500/20";
+        default: return "bg-gray-500/10 text-textSecondary border-gray-500/20";
+    }
+};
+
 export default function OrderList() {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 7;
+    const [searchTerm, setSearchTerm] = useState("");
+
+    const [selectedOrderId, setSelectedOrderId] = useState(null);
+    const [orderDetail, setOrderDetail] = useState(null);
+    const [loadingDetail, setLoadingDetail] = useState(false);
+
+    const token = localStorage.getItem("token");
+    const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
     useEffect(() => {
         let isMounted = true;
@@ -47,6 +79,11 @@ export default function OrderList() {
         };
     }, []);
 
+    // Reset về trang 1 mỗi khi search
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm]);
+
     const getStatusStyle = (status) => {
         switch (status) {
             case "pending":
@@ -60,6 +97,8 @@ export default function OrderList() {
             case "delivered":
             case "completed":
                 return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+            case "returning":
+                return "bg-purple-500/10 text-purple-400 border-purple-500/20";
             case "returned":
             case "return":
                 return "bg-purple-500/10 text-purple-400 border-purple-500/20";
@@ -86,6 +125,8 @@ export default function OrderList() {
                 return "Đã giao hàng";
             case "completed":
                 return "Hoàn thành";
+            case "returning":
+                return "Đang hoàn trả";
             case "returned":
             case "return":
                 return "Đã hoàn hàng";
@@ -99,11 +140,11 @@ export default function OrderList() {
     };
 
     const handleExportCSV = () => {
-        if (orders.length === 0) return;
+        if (filteredOrders.length === 0) return;
 
-        const headers = ['Mã Đơn', 'Ngày Đặt', 'Trạng Thái', 'Tổng Tiền'];
+        const headers2 = ['Mã Đơn', 'Ngày Đặt', 'Trạng Thái', 'Thanh toán', 'Tổng Tiền'];
 
-        const csvRows = orders.map(o => {
+        const csvRows = filteredOrders.map(o => {
             let dateStr = "Không xác định";
             if (o.createdAt) {
                 let dateObj;
@@ -122,11 +163,12 @@ export default function OrderList() {
                 `"${o.orderCode || ''}"`,
                 `"${dateStr}"`,
                 `"${getStatusLabel(o.orderStatus)}"`,
+                `"${paymentMethodLabel(o.paymentMethod)}"`,
                 o.totalAmount || 0
             ].join(',');
         });
 
-        const csvString = [headers.join(','), ...csvRows].join('\n');
+        const csvString = [headers2.join(','), ...csvRows].join('\n');
         const blob = new Blob(['\uFEFF' + csvString], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -136,6 +178,26 @@ export default function OrderList() {
         URL.revokeObjectURL(url);
     };
 
+    const openDetail = async (orderId) => {
+        setSelectedOrderId(orderId);
+        setLoadingDetail(true);
+        setOrderDetail(null);
+        try {
+            const r = await fetch(`${API_BASE_URL}/orders/${orderId}`, { headers });
+            if (!r.ok) throw new Error("Không tải được chi tiết đơn hàng");
+            const data = await r.json();
+            setOrderDetail(data);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoadingDetail(false);
+        }
+    };
+
+    const filteredOrders = orders.filter((o) =>
+        (o.orderCode || "").toLowerCase().includes(searchTerm.trim().toLowerCase())
+    );
+
     if (loading) {
         return (
             <div className="p-6 text-center text-textSecondary">
@@ -144,8 +206,8 @@ export default function OrderList() {
         );
     }
 
-    const totalPages = Math.ceil(orders.length / itemsPerPage);
-    const currentOrders = orders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+    const currentOrders = filteredOrders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const rowHeightClass = "h-[44px] min-h-[44px]";
 
     return (
@@ -156,7 +218,7 @@ export default function OrderList() {
                     Quản lý Đơn hàng
                 </h1>
                 <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-                    Tổng số: <span className="text-textPrimary font-medium">{orders.length}</span> đơn hàng
+                    Tổng số: <span className="text-textPrimary font-medium">{filteredOrders.length}</span> đơn hàng
                 </div>
                 <button
                     onClick={handleExportCSV}
@@ -179,65 +241,194 @@ export default function OrderList() {
                 </button>
             </div>
 
-            {/* Khung Bảng Dữ Liệu */}
-            <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
-                <table className="w-full table-fixed text-sm text-textSecondary border-collapse">
-                    <thead className="bg-secondary text-textSecondary border-b border-borderColor">
-                        <tr>
-                            <th className="px-4 py-3 text-left font-medium">Mã Đơn</th>
-                            <th className="px-4 py-3 text-left font-medium">Ngày Đặt</th>
-                            <th className="px-4 py-3 text-left font-medium">Trạng Thái</th>
-                            <th className="px-4 py-3 text-right font-medium">Tổng Tiền</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-borderColor/50">
-                        {currentOrders.length === 0 ? (
+            {/* Ô tìm kiếm */}
+            <div className="mb-4">
+                <div className="relative max-w-sm">
+                    <svg
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
+                        />
+                    </svg>
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Tìm theo mã đơn hàng..."
+                        className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+                    />
+                    {searchTerm && (
+                        <button
+                            onClick={() => setSearchTerm("")}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            <div className="flex gap-4">
+                {/* Khung Bảng Dữ Liệu */}
+                <div className="flex-1 overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+                    <table className="w-full table-fixed text-sm text-textSecondary border-collapse">
+                        <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                             <tr>
-                                <td colSpan={4} className="text-center py-4 text-textSecondary">
-                                    Chưa có đơn hàng nào trong hệ thống.
-                                </td>
+                                <th className="px-4 py-3 text-left font-medium">Mã Đơn</th>
+                                <th className="px-4 py-3 text-left font-medium">Ngày Đặt</th>
+                                <th className="px-4 py-3 text-left font-medium">Trạng Thái</th>
+                                <th className="px-4 py-3 text-left font-medium">Thanh toán</th>
+                                <th className="px-4 py-3 text-right font-medium">Tổng Tiền</th>
                             </tr>
-                        ) : (
-                            currentOrders.map((order) => (
-                                <tr
-                                    key={order.orderId}
-                                    className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}
-                                >
-                                    <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>
-                                        {order.orderCode}
-                                    </td>
-                                    <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>
-                                        {(() => {
-                                            if (!order.createdAt) return "Không xác định";
-                                            let dateObj;
-                                            if (Array.isArray(order.createdAt)) {
-                                                const [year, month, day, hour, minute, second] = order.createdAt;
-                                                dateObj = new Date(year, month - 1, day, hour || 0, minute || 0, second || 0);
-                                            } else {
-                                                dateObj = new Date(order.createdAt);
-                                            }
-                                            return new Intl.DateTimeFormat("vi-VN", {
-                                                day: "2-digit",
-                                                month: "2-digit",
-                                                year: "numeric",
-                                                hour: "2-digit",
-                                                minute: "2-digit"
-                                            }).format(dateObj);
-                                        })()}
-                                    </td>
-                                    <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
-                                        <span className={`py-1 px-3 rounded-md text-xs font-medium border ${getStatusStyle(order.orderStatus)}`}>
-                                            {getStatusLabel(order.orderStatus)}
-                                        </span>
-                                    </td>
-                                    <td className={`px-3 py-1 align-middle text-right font-medium text-textPrimary leading-none ${rowHeightClass}`}>
-                                        {formatVND(order.totalAmount)}
+                        </thead>
+                        <tbody className="divide-y divide-borderColor/50">
+                            {currentOrders.length === 0 ? (
+                                <tr>
+                                    <td colSpan={5} className="text-center py-4 text-textSecondary">
+                                        {searchTerm ? "Không tìm thấy đơn hàng phù hợp." : "Chưa có đơn hàng nào trong hệ thống."}
                                     </td>
                                 </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
+                            ) : (
+                                currentOrders.map((order) => (
+                                    <tr
+                                        key={order.orderId}
+                                        onClick={() => openDetail(order.orderId)}
+                                        className={`cursor-pointer hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass} ${selectedOrderId === order.orderId ? "bg-tertiary" : ""}`}
+                                    >
+                                        <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>
+                                            {order.orderCode}
+                                        </td>
+                                        <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>
+                                            {(() => {
+                                                if (!order.createdAt) return "Không xác định";
+                                                let dateObj;
+                                                if (Array.isArray(order.createdAt)) {
+                                                    const [year, month, day, hour, minute, second] = order.createdAt;
+                                                    dateObj = new Date(year, month - 1, day, hour || 0, minute || 0, second || 0);
+                                                } else {
+                                                    dateObj = new Date(order.createdAt);
+                                                }
+                                                return new Intl.DateTimeFormat("vi-VN", {
+                                                    day: "2-digit",
+                                                    month: "2-digit",
+                                                    year: "numeric",
+                                                    hour: "2-digit",
+                                                    minute: "2-digit"
+                                                }).format(dateObj);
+                                            })()}
+                                        </td>
+                                        <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
+                                            <span className={`py-1 px-3 rounded-md text-xs font-medium border ${getStatusStyle(order.orderStatus)}`}>
+                                                {getStatusLabel(order.orderStatus)}
+                                            </span>
+                                        </td>
+                                        <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
+                                            <span className={`py-1 px-2 rounded-md text-xs font-medium border ${paymentMethodStyle(order.paymentMethod)}`}>
+                                                {paymentMethodLabel(order.paymentMethod)}
+                                            </span>
+                                        </td>
+                                        <td className={`px-3 py-1 align-middle text-right font-medium text-textPrimary leading-none ${rowHeightClass}`}>
+                                            {formatVND(order.totalAmount)}
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Panel chi tiết đơn hàng */}
+                {selectedOrderId && (
+                    <div className="w-80 bg-secondary rounded-xl border border-borderColor p-4 flex flex-col gap-4 self-start sticky top-6">
+                        {loadingDetail ? (
+                            <p className="text-sm text-textMuted text-center py-8">Đang tải...</p>
+                        ) : orderDetail ? (
+                            <>
+                                <div className="flex items-center justify-between">
+                                    <h3 className="font-semibold text-textPrimary">#{orderDetail.orderCode}</h3>
+                                    <button onClick={() => { setSelectedOrderId(null); setOrderDetail(null); }} className="text-textMuted hover:text-textSecondary text-xs">✕ Đóng</button>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <span className={`py-1 px-3 rounded-md text-xs font-medium border ${getStatusStyle(orderDetail.orderStatus)}`}>
+                                        {getStatusLabel(orderDetail.orderStatus)}
+                                    </span>
+                                    <span className={`py-1 px-2 rounded-md text-xs font-medium border ${paymentMethodStyle(orderDetail.paymentMethod)}`}>
+                                        {paymentMethodLabel(orderDetail.paymentMethod)}
+                                    </span>
+                                </div>
+
+                                <div className="text-xs space-y-1">
+                                    <p className="font-medium text-textSecondary mb-1">Khách hàng</p>
+                                    <p className="text-textSecondary">{orderDetail.customerName}</p>
+                                    <p className="text-textSecondary">{orderDetail.customerPhone}</p>
+                                    <p className="text-textSecondary">{orderDetail.customerAddress}</p>
+                                </div>
+
+                                <div className="text-xs space-y-2">
+                                    <p className="font-medium text-textSecondary">Sản phẩm</p>
+                                    {orderDetail.items?.map((item, i) => (
+                                        <div key={i} className="flex gap-2 bg-tertiary border border-borderColor rounded-lg p-2">
+                                            {item.imageUrl && (
+                                                <img
+                                                    src={item.imageUrl}
+                                                    alt={item.productName}
+                                                    className="w-10 h-10 rounded object-cover border border-borderColor flex-shrink-0"
+                                                />
+                                            )}
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex justify-between gap-2">
+                                                    <span className="text-textPrimary font-medium line-clamp-2">{item.productName}</span>
+                                                    <span className="text-textPrimary font-medium whitespace-nowrap">{formatVND(item.unitPrice)}</span>
+                                                </div>
+                                                <div className="flex flex-wrap gap-1 mt-1">
+                                                    {item.color && (
+                                                        <span className="px-1.5 py-0.5 rounded bg-secondary border border-borderColor text-textSecondary text-[10px]">
+                                                            Màu: {item.color}
+                                                        </span>
+                                                    )}
+                                                    {item.size && (
+                                                        <span className="px-1.5 py-0.5 rounded bg-secondary border border-borderColor text-textSecondary text-[10px]">
+                                                            Size: {item.size}
+                                                        </span>
+                                                    )}
+                                                    <span className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-medium">
+                                                        SL: {item.quantity}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="text-xs border-t border-borderColor pt-3 space-y-1">
+                                    <div className="flex justify-between text-textSecondary">
+                                        <span>Phí ship</span>
+                                        <span>{formatVND(orderDetail.shippingFee)}</span>
+                                    </div>
+                                    <div className="flex justify-between font-semibold text-textPrimary">
+                                        <span>Tổng</span>
+                                        <span>{formatVND(orderDetail.totalAmount)}</span>
+                                    </div>
+                                </div>
+
+                                {orderDetail.trackingCode && (
+                                    <div className="text-xs bg-tertiary rounded-lg p-2">
+                                        <p className="text-textSecondary">Mã tracking</p>
+                                        <p className="font-mono font-medium text-textPrimary">{orderDetail.trackingCode}</p>
+                                    </div>
+                                )}
+                            </>
+                        ) : null}
+                    </div>
+                )}
             </div>
 
             {/* Thanh Phân Trang */}

@@ -144,8 +144,8 @@ public class ReturnService {
         returnRequestRepository.save(rr);
     }
 
-    // Staff xác nhận đã hoàn tiền thủ công (chuyển khoản qua SePay/ngân hàng)
-    // Staff xác nhận đã hoàn tiền thủ công (chuyển khoản qua SePay/ngân hàng)
+    // Staff/Manager xác nhận đã hoàn tiền thủ công (chuyển khoản qua SePay/ngân hàng)
+    // Áp dụng cho MỌI phương thức thanh toán, kể cả COD (không có bản ghi Payment)
     // Chỉ khi hoàn trả THÀNH CÔNG (refunded) khách mới được xem như đã nhận tiền
     @Transactional
     public void confirmManualRefund(String staffEmail, int returnId, String refundTransactionCode) {
@@ -157,13 +157,20 @@ public class ReturnService {
         Account staff = accountRepository.findByEmail(staffEmail)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
-        Payment payment = paymentRepository.findFirstByOrderOrderIdAndPaymentStatus(
-                rr.getOrder().getOrderId(), "completed")
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch thanh toán thành công cho đơn này"));
+        BigDecimal refundAmount = rr.getRefundAmount();
 
-        BigDecimal refundAmount = rr.getRefundAmount() != null
-                ? rr.getRefundAmount()
-                : payment.getAmount();
+        if (refundAmount == null) {
+            // Ưu tiên lấy số tiền từ Payment thực tế nếu có (MoMo/SePay)
+            refundAmount = paymentRepository.findFirstByOrderOrderIdAndPaymentStatus(
+                            rr.getOrder().getOrderId(), "completed")
+                    .map(Payment::getAmount)
+                    .orElse(null);
+        }
+
+        if (refundAmount == null) {
+            // Fallback cho COD hoặc đơn không có bản ghi Payment: tự tính tổng tiền đơn hàng
+            refundAmount = calculateOrderTotal(rr.getOrder());
+        }
 
         rr.setReturnStatus("refunded");
         rr.setRefundAmount(refundAmount);
@@ -175,6 +182,21 @@ public class ReturnService {
         Order order = rr.getOrder();
         order.setOrderStatus("returned");
         orderRepository.save(order);
+    }
+
+    // Tự tính tổng tiền đơn hàng = tổng (giá variant x số lượng) từng OrderItem + phí ship
+    // Không trừ voucher — Manager có thể tự điều chỉnh refundAmount nếu cần
+    private BigDecimal calculateOrderTotal(Order order) {
+        List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
+
+        BigDecimal itemsTotal = items.stream()
+                .map(item -> item.getVariant().getPrice()
+                        .multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal shippingFee = order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO;
+
+        return itemsTotal.add(shippingFee);
     }
 
     private ReturnRequest getReturnOrThrow(int returnId) {

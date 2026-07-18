@@ -12,6 +12,7 @@ import com.velaro.velaro_backend.service.EmailService;
 import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
+
+    @Value("${app.frontend-url:https://velarostore.duckdns.org}")
+    private String frontendUrl;
 
     private final AccountRepository accountRepository;
     private final CartRepository cartRepository;
@@ -130,7 +134,7 @@ public class OrderServiceImpl implements OrderService {
             orderRepository.save(order); // Save early so getOrderDetail has correct status
             try {
                 OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, "http://localhost:3000");
+                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
             } catch (Exception e) {
                 System.err.println("Failed to send Momo confirmation email: " + e.getMessage());
             }
@@ -195,7 +199,7 @@ public class OrderServiceImpl implements OrderService {
 
         try {
             OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-            emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, "http://localhost:3000");
+            emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
         } catch (Exception e) {
             System.err.println("Failed to send COD confirmation email: " + e.getMessage());
         }
@@ -458,7 +462,7 @@ public class OrderServiceImpl implements OrderService {
                         order.getAccount().getEmail(),
                         order.getAccount().getFullName(),
                         order.getOrderCode(),
-                        "http://localhost:3000");
+                        frontendUrl);
             } catch (Exception e) {
                 System.err.println("Failed to send delivery success email: " + e.getMessage());
             }

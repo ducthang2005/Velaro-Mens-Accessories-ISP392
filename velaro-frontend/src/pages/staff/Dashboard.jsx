@@ -989,7 +989,7 @@ export default function StaffDashboard() {
                                     <button
                                         disabled={processingReturn}
                                         onClick={() => handleMarkReturning(returnDetail.returnId)}
-                                        className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition"
+                                        className="w-full px-2 py-2 rounded-lg text-[11px] font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition whitespace-nowrap truncate"
                                     >
                                         📦 Khách đã gửi hàng — Chuyển "Đang hoàn trả"
                                     </button>

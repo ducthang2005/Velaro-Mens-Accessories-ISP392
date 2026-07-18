@@ -109,10 +109,14 @@ export default function Dashboard() {
                         }));
 
                         for (const order of orders) {
-                            if (order.orderStatus !== 'cancelled') ordersData++;
+                            // Đơn hàng hợp lệ: loại trừ pending (chưa thanh toán), failed, cancelled, returning, returned
+                            const validStatuses = ['paid', 'confirmed', 'shipping', 'delivered', 'completed'];
+                            if (validStatuses.includes(order.orderStatus)) ordersData++;
                             if (["pending", "paid"].includes(order.orderStatus)) pendingData++;
 
-                            if (['paid', 'completed', 'delivered'].includes(order.orderStatus)) {
+                            // Tính doanh thu: tất cả đơn đã xác nhận thanh toán (trừ cancelled, failed, returned, returning)
+                            const revenueStatuses = ['paid', 'confirmed', 'shipping', 'delivered', 'completed'];
+                            if (revenueStatuses.includes(order.orderStatus)) {
                                 const amount = Number(order.totalAmount || order.totalPrice || 0);
                                 revenueDataNum += amount;
 

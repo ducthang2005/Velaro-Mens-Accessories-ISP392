@@ -54,6 +54,14 @@ public class OrderScheduler {
                 continue;
             }
 
+            // Bỏ qua đơn COD - thanh toán khi nhận hàng, không có completed payment ngay
+            boolean isCodOrder = payments.stream()
+                    .anyMatch(p -> p.getPaymentMethod() != null
+                            && "COD".equalsIgnoreCase(p.getPaymentMethod().getMethodName()));
+            if (isCodOrder) {
+                continue;
+            }
+
             // BR-18: Hủy đơn hàng
             order.setOrderStatus("cancelled");
             orderRepository.save(order);

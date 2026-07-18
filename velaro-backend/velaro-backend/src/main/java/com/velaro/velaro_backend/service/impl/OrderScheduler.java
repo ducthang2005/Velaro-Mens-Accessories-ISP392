@@ -37,19 +37,27 @@ public class OrderScheduler {
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void cancelExpiredPendingOrders() {
-        // Lấy tất cả đơn có status "pending" để kiểm tra thời gian trong Java (tránh lỗi múi giờ DB)
+        // Lấy tất cả đơn có status "pending"
         List<Order> pendingOrders = orderRepository.findByOrderStatus("pending");
-        LocalDateTime nowUtc = LocalDateTime.now(java.time.ZoneId.of("UTC"));
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.systemDefault());
 
         for (Order order : pendingOrders) {
             if (order.getCreatedAt() == null) continue;
 
             // Nếu đơn hàng chưa đủ 30 phút tuổi -> Bỏ qua
-            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), nowUtc) < 30) {
+            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), now) < 30) {
                 continue;
             }
-            // Kiểm tra xem đã có payment completed chưa
+            
             List<Payment> payments = paymentRepository.findByOrderOrderId(order.getOrderId());
+            
+            // Bỏ qua đơn COD - thanh toán khi nhận hàng, không tự động hủy
+            boolean isCod = payments.stream()
+                    .anyMatch(p -> p.getPaymentMethod() != null && "COD".equalsIgnoreCase(p.getPaymentMethod().getMethodName()));
+            if (isCod) {
+                continue;
+            }
+
             boolean hasCompletedPayment = payments.stream()
                     .anyMatch(p -> "completed".equalsIgnoreCase(p.getPaymentStatus()));
 
@@ -58,15 +66,6 @@ public class OrderScheduler {
                 continue;
             }
 
-            // Bỏ qua đơn COD - thanh toán khi nhận hàng, không có completed payment ngay
-            boolean isCodOrder = payments.stream()
-                    .anyMatch(p -> p.getPaymentMethod() != null
-                            && "COD".equalsIgnoreCase(p.getPaymentMethod().getMethodName()));
-            if (isCodOrder) {
-                continue;
-            }
-
-            // BR-18: Hủy đơn hàng
             order.setOrderStatus("cancelled");
             orderRepository.save(order);
 

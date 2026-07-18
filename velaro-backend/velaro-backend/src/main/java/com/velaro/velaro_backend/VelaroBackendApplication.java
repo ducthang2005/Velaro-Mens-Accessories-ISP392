@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class VelaroBackendApplication {
     @jakarta.annotation.PostConstruct
     public void init() {
-        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"));
+        // Xóa cấu hình ép UTC để tránh lệch múi giờ với server .org và đưa đơn hàng lên đầu danh sách
     }
 
     public static void main(String[] args) {

@@ -41,7 +41,7 @@ function ProductCard({ product }) {
     );
 }
 
-function MessageBubble({ message }) {
+function MessageBubble({ message, onLoginClick }) {
     const isUser = message.role === "user";
     return (
         <div className={`flex flex-col gap-2 ${isUser ? "items-end" : "items-start"}`}>
@@ -53,6 +53,14 @@ function MessageBubble({ message }) {
             >
                 {message.content}
             </div>
+            {message.needsLogin && (
+                <button
+                    onClick={onLoginClick}
+                    className="text-xs font-medium text-amber-600 hover:text-amber-700 border border-amber-300 rounded-lg px-3 py-1.5 transition"
+                >
+                    Đăng nhập ngay →
+                </button>
+            )}
             {!isUser && message.products && message.products.length > 0 && (
                 <div className="flex flex-col gap-2 w-full max-w-[90%]">
                     {message.products.map((p) => (
@@ -82,9 +90,32 @@ export default function AiChatBox() {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, isOpen]);
 
+    const goToLogin = () => {
+        setIsOpen(false);
+        navigate("/login");
+    };
+
     const sendMessage = async () => {
         const text = input.trim();
         if (!text || loading) return;
+
+        const token = localStorage.getItem("token");
+
+        // Chưa đăng nhập: không gọi API, báo ngay
+        if (!token) {
+            setMessages((prev) => [
+                ...prev,
+                { role: "user", content: text, products: [] },
+                {
+                    role: "model",
+                    content: "Bạn cần đăng nhập để sử dụng tư vấn AI với Velaro nhé!",
+                    products: [],
+                    needsLogin: true,
+                },
+            ]);
+            setInput("");
+            return;
+        }
 
         const history = messages.map(({ role, content }) => ({ role, content }));
         setMessages((prev) => [...prev, { role: "user", content: text, products: [] }]);
@@ -94,9 +125,26 @@ export default function AiChatBox() {
         try {
             const res = await fetch(CHAT_ENDPOINT, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
                 body: JSON.stringify({ message: text, history }),
             });
+
+            if (res.status === 401) {
+                setMessages((prev) => [
+                    ...prev,
+                    {
+                        role: "model",
+                        content: "Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.",
+                        products: [],
+                        needsLogin: true,
+                    },
+                ]);
+                return;
+            }
+
             if (!res.ok) throw new Error("Request failed");
             const data = await res.json();
 
@@ -179,7 +227,7 @@ export default function AiChatBox() {
                     {/* Messages */}
                     <div className="flex-1 space-y-3 overflow-y-auto bg-neutral-50 px-3 py-4">
                         {messages.map((m, i) => (
-                            <MessageBubble key={i} message={m} />
+                            <MessageBubble key={i} message={m} onLoginClick={goToLogin} />
                         ))}
                         {loading && (
                             <div className="flex justify-start">

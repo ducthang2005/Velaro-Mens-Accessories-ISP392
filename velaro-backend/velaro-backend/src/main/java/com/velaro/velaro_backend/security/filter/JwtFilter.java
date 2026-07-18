@@ -26,6 +26,14 @@ public class JwtFilter extends OncePerRequestFilter {
     private final SessionActivityService sessionActivityService;
     private final AccountRepository accountRepository;
 
+    // Các path public: dù token hết hạn/session inactive, vẫn cho đi tiếp như khách (không chặn 401)
+    private static final List<String> PUBLIC_PATHS = List.of(
+            "/api/ai/chat",
+            "/api/ai/request-support",
+            "/api/payments/momo/ipn",
+            "/api/payments/sepay/webhook"
+    );
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
             HttpServletResponse response,
@@ -37,6 +45,9 @@ public class JwtFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
+
+        boolean isPublicPath = path != null && PUBLIC_PATHS.contains(path);
+
         String header = request.getHeader("Authorization");
 
         if (header != null && header.startsWith("Bearer ")) {
@@ -58,6 +69,11 @@ public class JwtFilter extends OncePerRequestFilter {
                     }
 
                     if (!sessionActivityService.isSessionValid(email)) {
+                        if (isPublicPath) {
+                            // Public path: không chặn, cứ coi như khách chưa đăng nhập
+                            filterChain.doFilter(request, response);
+                            return;
+                        }
                         response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Phiên đăng nhập đã hết hạn do không hoạt động");
                         return;
                     }

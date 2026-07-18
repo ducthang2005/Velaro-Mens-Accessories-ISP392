@@ -123,14 +123,14 @@ const OrderPage = () => {
                                                 {/* Trạng Thái & Link Đánh Giá */}
                                                 <td className="py-5 px-6">
                                                     <div className="inline-flex flex-col items-start">
-                                                        <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${order.orderStatus === 'delivered' || order.orderStatus === 'completed' ? 'border-[#1e5235] text-[#4ade80] bg-[#1e5235]/10' :
-                                                                order.orderStatus === 'shipping' ? 'border-blue-900 text-blue-400 bg-blue-950/20' :
-                                                                    order.orderStatus === 'paid' ? 'border-blue-700 text-blue-400 bg-blue-900/20' :
-                                                                        order.orderStatus === 'confirmed' ? 'border-cyan-700 text-cyan-400 bg-cyan-900/20' :
-                                                                            order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-[#7f1d1d] text-[#f87171] bg-[#7f1d1d]/10' :
-                                                                                order.orderStatus === 'processing' ? 'border-amber-900 text-amber-400 bg-amber-950/20' :
-                                                                                    order.orderStatus === 'returning' ? 'border-purple-700 text-purple-400 bg-purple-900/20' :
-                                                                                        order.orderStatus === 'returned' ? 'border-emerald-700 text-emerald-400 bg-emerald-900/10' :
+                                                        <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${order.orderStatus === 'delivered' || order.orderStatus === 'completed' ? 'border-green-300 text-green-700 bg-green-50 dark:border-[#1e5235] dark:text-[#4ade80] dark:bg-[#1e5235]/10' :
+                                                                order.orderStatus === 'shipping' ? 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-900 dark:text-blue-400 dark:bg-blue-950/20' :
+                                                                    order.orderStatus === 'paid' ? 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-700 dark:text-blue-400 dark:bg-blue-900/20' :
+                                                                        order.orderStatus === 'confirmed' ? 'border-cyan-300 text-cyan-700 bg-cyan-50 dark:border-cyan-700 dark:text-cyan-400 dark:bg-cyan-900/20' :
+                                                                            order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-red-300 text-red-600 bg-red-50 dark:border-[#7f1d1d] dark:text-[#f87171] dark:bg-[#7f1d1d]/10' :
+                                                                                order.orderStatus === 'processing' ? 'border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-900 dark:text-amber-400 dark:bg-amber-950/20' :
+                                                                                    order.orderStatus === 'returning' ? 'border-purple-300 text-purple-600 bg-purple-50 dark:border-purple-700 dark:text-purple-400 dark:bg-purple-900/20' :
+                                                                                        order.orderStatus === 'returned' ? 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:bg-emerald-900/10' :
                                                                                             'border-borderColor text-textSecondary bg-tertiary'
                                                             }`}>
                                                             {order.orderStatus === 'failed' ? 'Thất Bại' :

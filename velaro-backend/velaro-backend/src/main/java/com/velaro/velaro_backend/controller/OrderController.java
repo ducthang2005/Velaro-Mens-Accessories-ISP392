@@ -2,6 +2,7 @@ package com.velaro.velaro_backend.controller;
 
 import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import com.velaro.velaro_backend.dto.response.OrderResponse;
+import com.velaro.velaro_backend.entity.Order;
 import com.velaro.velaro_backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -61,5 +62,29 @@ public class OrderController {
             @PathVariable int id) {
         orderService.completeOrder(authentication.getName(), id);
         return ResponseEntity.ok().build();
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/debug-order/{orderCode}")
+    public ResponseEntity<?> debugOrder(@PathVariable String orderCode) {
+        try {
+            OrderResponse order = orderService.getAllOrders().stream()
+                .filter(o -> o.getOrderCode().equals(orderCode))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Not found"));
+            
+            java.util.Map<String, Object> info = new java.util.HashMap<>();
+            info.put("status", order.getOrderStatus());
+            info.put("createdAt", order.getCreatedAt());
+            info.put("nowUtc", java.time.LocalDateTime.now(java.time.ZoneId.of("UTC")));
+            info.put("nowLocal", java.time.LocalDateTime.now());
+            
+            if (order.getCreatedAt() != null) {
+                info.put("minutesBetween", java.time.temporal.ChronoUnit.MINUTES.between(
+                    order.getCreatedAt(), java.time.LocalDateTime.now(java.time.ZoneId.of("UTC"))));
+            }
+            return ResponseEntity.ok(info);
+        } catch(Exception e) {
+            return ResponseEntity.internalServerError().body(e.getMessage());
+        }
     }
 }

@@ -37,13 +37,17 @@ public class OrderScheduler {
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void cancelExpiredPendingOrders() {
-        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(30);
+        // Lấy tất cả đơn có status "pending" để kiểm tra thời gian trong Java (tránh lỗi múi giờ DB)
+        List<Order> pendingOrders = orderRepository.findByOrderStatus("pending");
+        LocalDateTime nowUtc = LocalDateTime.now(java.time.ZoneId.of("UTC"));
 
-        // Lấy tất cả đơn có status "pending" được tạo trước cutoff
-        List<Order> expiredOrders = orderRepository
-                .findByOrderStatusAndCreatedAtBefore("pending", cutoff);
+        for (Order order : pendingOrders) {
+            if (order.getCreatedAt() == null) continue;
 
-        for (Order order : expiredOrders) {
+            // Nếu đơn hàng chưa đủ 30 phút tuổi -> Bỏ qua
+            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), nowUtc) < 30) {
+                continue;
+            }
             // Kiểm tra xem đã có payment completed chưa
             List<Payment> payments = paymentRepository.findByOrderOrderId(order.getOrderId());
             boolean hasCompletedPayment = payments.stream()

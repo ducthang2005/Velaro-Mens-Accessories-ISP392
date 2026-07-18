@@ -197,10 +197,8 @@ public class OrderServiceImpl implements OrderService {
         payment.setPaymentStatus("pending");
         paymentRepository.save(payment);
 
-        // Đơn COD không cần xác nhận thanh toán ngay -> chuyển thẳng sang "confirmed"
-        // để OrderScheduler không tự động hủy do lỗi so sánh timezone
-        order.setOrderStatus("confirmed");
-        orderRepository.save(order);
+        // Đơn COD cần được staff xác nhận thủ công
+        // (Đã được OrderScheduler bỏ qua nên không lo bị hủy)
 
         notificationService.createNotification(
                 order.getAccount().getAccountId(),

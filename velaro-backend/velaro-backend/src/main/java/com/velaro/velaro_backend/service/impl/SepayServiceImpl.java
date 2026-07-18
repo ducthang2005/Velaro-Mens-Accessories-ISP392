@@ -14,6 +14,7 @@ import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.SepayService;
 import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,9 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 public class SepayServiceImpl implements SepayService {
+
+    @Value("${app.frontend-url:https://velarostore.duckdns.org}")
+    private String frontendUrl;
 
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
@@ -123,7 +127,7 @@ public class SepayServiceImpl implements SepayService {
 
             try {
                 OrderDetailResponse detail = orderService.getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, "http://localhost:3000");
+                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
             } catch (Exception e) {
                 System.err.println("Failed to send Sepay confirmation email: " + e.getMessage());
             }

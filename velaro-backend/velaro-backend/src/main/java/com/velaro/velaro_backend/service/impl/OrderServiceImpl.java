@@ -197,6 +197,16 @@ public class OrderServiceImpl implements OrderService {
         payment.setPaymentStatus("pending");
         paymentRepository.save(payment);
 
+        // ĐỔI trạng thái đơn hàng sang "confirmed" để tránh bị OrderScheduler hủy tự động
+        order.setOrderStatus("confirmed");
+        orderRepository.save(order);
+
+        notificationService.createNotification(
+                order.getAccount().getAccountId(),
+                "Đặt hàng thành công (COD)",
+                "Đơn hàng " + order.getOrderCode() + " đã được xác nhận. Chúng tôi sẽ liên hệ để giao hàng sớm nhất.",
+                com.velaro.velaro_backend.constant.NotificationType.ORDER_SUCCESS);
+
         try {
             OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
             emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);

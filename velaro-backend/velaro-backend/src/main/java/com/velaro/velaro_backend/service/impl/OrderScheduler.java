@@ -37,7 +37,7 @@ public class OrderScheduler {
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void cancelExpiredPendingOrders() {
-        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(15);
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(30);
 
         // Lấy tất cả đơn có status "pending" được tạo trước cutoff
         List<Order> expiredOrders = orderRepository

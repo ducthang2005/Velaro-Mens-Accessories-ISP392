@@ -12,10 +12,15 @@ export default function CategoryList() {
   const [formError, setFormError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 7;
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     fetchCategories();
   }, []);
+
+  useEffect(() => {
+  setCurrentPage(1);
+}, [searchTerm]);
 
   const fetchCategories = async () => {
     try {
@@ -77,8 +82,21 @@ export default function CategoryList() {
 
   if (loading) return <div className="p-6">Đang tải...</div>;
 
-  const totalPages = Math.ceil(categories.length / itemsPerPage);
-  const currentCategories = categories.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const filteredCategories = categories.filter((c) =>
+    (c.categoryName || "")
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(
+    filteredCategories.length / itemsPerPage
+  );
+
+  const currentCategories = filteredCategories.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
   const rowHeightClass = "h-[44px] min-h-[44px]";
 
   return (
@@ -86,7 +104,7 @@ export default function CategoryList() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-textPrimary">Quản lý danh mục</h1>
         <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-          Tổng số: <span className="text-textPrimary font-medium">{categories.length}</span> danh mục
+          Tổng số: <span className="text-textPrimary font-medium">{filteredCategories.length}</span> danh mục
         </div>
         <button
           onClick={openCreate}
@@ -96,6 +114,41 @@ export default function CategoryList() {
         </button>
       </div>
 
+      <div className="mb-4">
+        <div className="relative max-w-sm">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
+            />
+          </svg>
+
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Tìm theo tên danh mục..."
+            className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+          />
+
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
         <table className="w-full table-fixed text-sm text-textSecondary">
           <thead className="bg-secondary text-textSecondary border-b border-borderColor">
@@ -103,7 +156,7 @@ export default function CategoryList() {
               <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
               <th className="w-[20%] px-4 py-3 text-left font-medium">Tên danh mục</th>
               <th className="w-[75%] px-4 py-3 text-left font-medium">Mô tả</th>
-              <th className="w-[10%] px-4 py-3 text-center font-medium">Thao tác</th>
+              <th className="w-[15%] px-4 py-3 text-center font-medium">Thao tác</th>
             </tr>
           </thead>
           <tbody>

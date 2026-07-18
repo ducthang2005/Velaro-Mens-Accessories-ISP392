@@ -54,6 +54,7 @@ export default function ReturnManagement() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [searchTerm, setSearchTerm] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const [pendingCount, setPendingCount] = useState(0);
     const itemsPerPage = 7;
 
     const [selectedReturnId, setSelectedReturnId] = useState(null);
@@ -79,9 +80,39 @@ export default function ReturnManagement() {
             .finally(() => { if (isInitial) setLoading(false); });
     };
 
+    const loadPendingCount = async () => {
+        try {
+            const res = await fetch(
+                `${API_BASE_URL}/staff/returns?status=pending`,
+                { headers }
+            );
+
+            const data = await res.json();
+
+            setPendingCount(Array.isArray(data) ? data.length : 0);
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
     useEffect(() => {
         loadReturns(true);
-        const intervalId = setInterval(() => loadReturns(false), 5000);
+        loadPendingCount();
+    }, []);
+
+    useEffect(() => {
+        loadReturns(false);
+        loadPendingCount();
+        setCurrentPage(1);
+    }, [statusFilter]);
+
+
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            loadReturns(false);
+            loadPendingCount();
+        }, 5000);
+
         return () => clearInterval(intervalId);
     }, [statusFilter]);
 
@@ -103,6 +134,7 @@ export default function ReturnManagement() {
             if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Duyệt thất bại");
             toast.success("Đã duyệt yêu cầu trả hàng");
             loadReturns();
+            loadPendingCount();
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "approved" } : prev);
         } catch (e) {
             const { toast } = await import("react-toastify");
@@ -124,6 +156,7 @@ export default function ReturnManagement() {
             if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Từ chối thất bại");
             toast.success("Đã từ chối yêu cầu trả hàng");
             loadReturns();
+            loadPendingCount();
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "rejected", rejectReason } : prev);
         } catch (e) {
             const { toast } = await import("react-toastify");
@@ -209,7 +242,6 @@ export default function ReturnManagement() {
     const totalPages = Math.ceil(filteredReturns.length / itemsPerPage);
     const currentReturns = filteredReturns.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const rowHeightClass = "h-[44px] min-h-[44px]";
-    const pendingCount = returns.filter((r) => r.returnStatus === "pending").length;
 
     return (
         <div className="p-6">
@@ -218,13 +250,16 @@ export default function ReturnManagement() {
                 <h1 className="text-2xl font-bold text-textPrimary">
                     Quản lý Trả hàng / Hoàn tiền
                 </h1>
-                <div className="text-sm text-textSecondary">
+                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
                     Tổng số: <span className="text-textPrimary font-medium">{filteredReturns.length}</span> yêu cầu
-                    {pendingCount > 0 && (
-                        <span className="ml-3 px-2 py-0.5 rounded-md bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 text-xs font-medium">
-                            {pendingCount} chờ duyệt
-                        </span>
-                    )}
+                </div>
+                <div className="text-sm text-textSecondary">
+                    {
+                        pendingCount > 0 && (
+                            <span className="ml-3 px-2 py-0.5 rounded-md bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 text-xs font-medium">
+                                {pendingCount} chờ duyệt
+                            </span>
+                        )}
                 </div>
             </div>
 
@@ -434,26 +469,24 @@ export default function ReturnManagement() {
             </div>
 
             {/* Pagination */}
-            {totalPages > 1 && (
-                <div className="flex justify-end p-4">
-                    <div className="flex gap-2">
-                        <button
-                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                            disabled={currentPage === 1}
-                            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            Trang trước
-                        </button>
-                        <button
-                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                            disabled={currentPage === totalPages}
-                            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            Trang sau
-                        </button>
-                    </div>
+            <div className="flex justify-end p-4">
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={currentPage === 1}
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Trang trước
+                    </button>
+                    <button
+                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                        disabled={currentPage === totalPages}
+                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Trang sau
+                    </button>
                 </div>
-            )}
+            </div>
         </div>
     );
 }

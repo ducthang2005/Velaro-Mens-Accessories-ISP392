@@ -25,7 +25,7 @@ const BrandTable = ({ brands, onEdit, onDelete }) => {
                             <tr key={brand.brandId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
                                 <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{brand.brandId}</td>
                                 <td className={`px-3 py-1 align-middle ${rowHeightClass}`}>
-                                    <img src={brand.logoUrl || "https://via.placeholder.com/50"} alt={brand.brandName} className="w-9 h-9 rounded-full object-cover border border-borderColor" />
+                                    <img src={brand.logoUrl || "https://via.placeholder.com/50"} alt={brand.brandName} className="w-8 h-8 rounded-full object-cover border border-borderColor" />
                                 </td>
                                 <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{brand.brandName}</td>
                                 <td className={`px-3 py-1 align-middle text-textSecondary leading-none truncate ${rowHeightClass}`} title={brand.description}>{brand.description}</td>

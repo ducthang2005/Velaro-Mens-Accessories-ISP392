@@ -11,10 +11,15 @@ export default function BrandListPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 7;
+    const [searchTerm, setSearchTerm] = useState("");
 
     useEffect(() => {
         fetchBrands();
     }, []);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm]);
 
     const fetchBrands = async () => {
         try {
@@ -87,15 +92,21 @@ export default function BrandListPage() {
 
     if (loading) return <div className="p-6 text-textSecondary">Đang tải...</div>;
 
-    const totalPages = Math.ceil(brands.length / itemsPerPage);
-    const currentBrands = brands.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const filteredBrands = brands.filter((b) =>
+        (b.brandName || "")
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase())
+    );
 
+    const totalPages = Math.ceil(filteredBrands.length / itemsPerPage);
+    const currentBrands = filteredBrands.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const rowHeightClass = "h-[44px] min-h-[44px]";
     return (
         <div className="p-6">
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-2xl font-bold text-textPrimary">Quản lý Thương Hiệu</h1>
                 <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-                    Tổng số: <span className="text-textPrimary font-medium">{brands.length}</span> thương hiệu
+                    Tổng số: <span className="text-textPrimary font-medium">{filteredBrands.length}</span> thương hiệu
                 </div>
                 <button
                     onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
@@ -103,6 +114,41 @@ export default function BrandListPage() {
                 >
                     + Thêm thương hiệu
                 </button>
+            </div>
+
+            <div className="mb-4">
+                <div className="relative max-w-sm">
+                    <svg
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
+                        />
+                    </svg>
+
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Tìm theo tên thương hiệu..."
+                        className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+                    />
+
+                    {searchTerm && (
+                        <button
+                            onClick={() => setSearchTerm("")}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Khung bao ngoài bảng với viền border-borderColor mỏng gọn */}

@@ -42,7 +42,7 @@ export default function SecurityLogsTable({ logs }) {
               <th className="py-4 px-6 font-semibold text-sm text-textSecondary uppercase tracking-widest">Thời gian</th>
               <th className="py-4 px-6 font-semibold text-sm text-textSecondary uppercase tracking-widest w-48">Hành động</th>
               <th className="py-4 px-6 font-semibold text-sm text-textSecondary uppercase tracking-widest">Thực hiện bởi (Email)</th>
-              <th className="py-4 px-6 font-semibold text-sm text-textSecondary uppercase tracking-widest">IP Address</th>
+              <th className="py-4 px-6 font-semibold text-sm text-textSecondary uppercase tracking-widest w-48">IP Address</th>
               <th className="py-4 px-6 font-semibold text-sm text-textSecondary uppercase tracking-widest">Chi tiết</th>
             </tr>
           </thead>

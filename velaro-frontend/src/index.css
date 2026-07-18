@@ -1,16 +1,16 @@
     @import "tailwindcss";
 
     @theme {
-      --color-primary: var(--bg-primary);
-      --color-secondary: var(--bg-secondary);
-      --color-tertiary: var(--bg-tertiary);
-      --color-textPrimary: var(--text-primary);
-      --color-textSecondary: var(--text-secondary);
-      --color-textMuted: var(--text-muted);
-      --color-borderColor: var(--border-color);
-      --color-borderHover: var(--border-hover);
-      --color-accentGold: var(--accent-gold);
-      --color-accentHover: var(--accent-hover);
+        --color-primary: var(--bg-primary);
+        --color-secondary: var(--bg-secondary);
+        --color-tertiary: var(--bg-tertiary);
+        --color-textPrimary: var(--text-primary);
+        --color-textSecondary: var(--text-secondary);
+        --color-textMuted: var(--text-muted);
+        --color-borderColor: var(--border-color);
+        --color-borderHover: var(--border-hover);
+        --color-accentGold: var(--accent-gold);
+        --color-accentHover: var(--accent-hover);
     }
 
     @layer base {
@@ -32,13 +32,20 @@
             --bg-secondary: #1a1a1a;
             --bg-tertiary: #161616;
             --text-primary: #ffffff;
-            --text-secondary: #9ca3af; /* tailwind gray-400 */
-            --text-muted: #6b7280; /* tailwind gray-500 */
-            --border-color: #262626; /* neutral-800 equivalent */
+            --text-secondary: #9ca3af;
+            /* tailwind gray-400 */
+            --text-muted: #6b7280;
+            /* tailwind gray-500 */
+            --border-color: #262626;
+            /* neutral-800 equivalent */
             --border-hover: #404040;
             --accent-gold: #cca43b;
             --accent-hover: #b08b30;
         }
+    }
+
+    html {
+        overflow-y: scroll;
     }
 
     body {

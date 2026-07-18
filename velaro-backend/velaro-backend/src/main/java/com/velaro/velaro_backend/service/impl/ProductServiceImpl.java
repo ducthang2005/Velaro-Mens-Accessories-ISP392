@@ -121,7 +121,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<ProductVariantResponse> getVariantsByProductId(int productId) {
         return variantRepository.findByProductProductId(productId)
-                .stream().map(this::toVariantResponse).collect(Collectors.toList());
+                .stream()
+                .filter(v -> !"deleted".equals(v.getStatus()))
+                .map(this::toVariantResponse)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -169,16 +172,23 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public void deleteVariant(int variantId) {
-        variantRepository.findById(variantId)
+        ProductVariant variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new RuntimeException("Variant not found: " + variantId));
-        variantRepository.deleteById(variantId);
+        variant.setStatus("deleted");
+        if (variant.getSku() != null) {
+            String newSku = variant.getSku() + "_del_" + System.currentTimeMillis();
+            if (newSku.length() > 100) newSku = newSku.substring(0, 100);
+            variant.setSku(newSku);
+        }
+        variantRepository.save(variant);
     }
 
     // ===== MAPPERS =====
 
     private ProductResponse toProductResponse(Product p) {
         List<ProductImage> images = productImageRepository.findByProductProductId(p.getProductId());
-        var variants = variantRepository.findByProductProductId(p.getProductId());
+        var variants = variantRepository.findByProductProductId(p.getProductId())
+                .stream().filter(v -> !"deleted".equals(v.getStatus())).collect(Collectors.toList());
         Double avgRating = reviewRepository.getAverageRatingByProductId(p.getProductId());
         Long reviewCount = reviewRepository.countByProductProductId(p.getProductId());
         return buildProductResponse(p, images, variants, avgRating != null ? avgRating : 0.0, reviewCount);

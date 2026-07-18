@@ -5,7 +5,7 @@ const statusInfo = (status) => {
     if (!status) return { label: "Không xác định", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
     const s = status.toLowerCase();
     switch (s) {
-        case "pending": return { label: "Chờ xử lý", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" };
+        case "pending": return { label: "Chờ xác nhận", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" };
         case "processing": return { label: "Đang xử lý", color: "bg-orange-500/10 text-orange-400 border-orange-500/20" };
         case "paid": return { label: "Đã thanh toán", color: "bg-blue-500/10 text-blue-400 border-blue-500/20" };
         case "confirmed": return { label: "Đã xác nhận", color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" };

@@ -136,7 +136,7 @@ export default function ShipmentPage() {
     const statusLabel = (status) => {
         const map = {
             pending: {
-                text: "Chờ xử lý",
+                text: "Chờ xác nhận",
                 cls: "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20"
             },
             paid: {

@@ -114,7 +114,7 @@ export default function OrderList() {
     const getStatusLabel = (status) => {
         switch (status) {
             case "pending":
-                return "Chờ xử lý";
+                return "Chờ xác nhận";
             case "paid":
                 return "Đã thanh toán";
             case "processing":

@@ -5,7 +5,6 @@ import { toast } from 'react-toastify';
 
 export default function InventoryPage() {
   const [inventories, setInventories] = useState([]);
-  const [filtered, setFiltered] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
@@ -22,7 +21,6 @@ export default function InventoryPage() {
       setIsLoading(true);
       const data = await inventoryService.getAllInventories();
       setInventories(data);
-      setFiltered(data);
     } catch (error) {
       toast.error('Lỗi khi tải danh sách kho');
     } finally {
@@ -35,18 +33,35 @@ export default function InventoryPage() {
   }, []);
 
   useEffect(() => {
-    const term = searchTerm.toLowerCase();
-    const result = inventories.filter(inv =>
-      inv.productName?.toLowerCase().includes(term) ||
-      inv.variantSku?.toLowerCase().includes(term)
-    );
-    setFiltered(result);
     setCurrentPage(1);
-  }, [searchTerm, inventories]);
+  }, [searchTerm]);
 
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const filteredInventories = inventories.filter((inv) => {
+    const term = searchTerm.trim().toLowerCase();
+
+    if (!term) return true;
+
+    return (
+      (inv.productName || "")
+        .toLowerCase()
+        .includes(term) ||
+
+      (inv.variantSku || "")
+        .toLowerCase()
+        .includes(term)
+    );
+  });
+
+  const totalPages = Math.ceil(
+    filteredInventories.length / ITEMS_PER_PAGE
+  );
+
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const currentInventories = filtered.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  const currentInventories = filteredInventories.slice(
+    startIndex,
+    startIndex + ITEMS_PER_PAGE
+  );
 
   const handleOpenAdjust = (inv, type = 'add') => {
     setSelectedVariant(inv);
@@ -109,30 +124,49 @@ export default function InventoryPage() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-textPrimary flex items-center">
-            Quản lý Kho
-          </h1>
-          <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-            Tổng số: <span className="text-textPrimary font-medium">{filtered.length}</span> sản phẩm
-          </div>
+        <h1 className="text-2xl font-bold text-textPrimary">
+          Quản lý Kho
+        </h1>
 
-        <div className="flex items-center gap-4 relative">
-          <button
-            onClick={handleBulkFillZeroStock}
-            className="flex items-center gap-2 px-4 h-10 bg-green-600 text-white hover:bg-green-700 rounded-lg text-sm font-bold transition shadow-sm whitespace-nowrap"
-          >
-            ⚡ Nạp nhanh +20
-          </button>
-          <div className="relative">
-            <input
+        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
+          Tổng số:{" "}
+          <span className="text-textPrimary font-medium">
+            {filteredInventories.length}
+          </span>{" "}
+          sản phẩm
+        </div>
+
+        <button
+          onClick={handleBulkFillZeroStock}
+          className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
+        >
+          ⚡ Nạp nhanh +20
+        </button>
+      </div>
+
+      <div className="mb-4">
+        <div className="relative max-w-sm">
+          <input
             type="text"
             placeholder="Tìm theo tên SP hoặc SKU..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-10 w-72 px-4 pl-10 rounded-lg border border-borderColor focus:outline-none focus:border-gray-500"
+            className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
           />
-          <Search size={18} className="absolute left-3 top-2.5 text-textMuted" />
-          </div>
+
+          <Search
+            size={18}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-textMuted"
+          />
+
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+            >
+              ✕
+            </button>
+          )}
         </div>
       </div>
 
@@ -152,7 +186,7 @@ export default function InventoryPage() {
               <tr>
                 <td colSpan={5} className="text-center py-10 text-textSecondary">Đang tải...</td>
               </tr>
-            ) : filtered.length === 0 ? (
+            ) : filteredInventories.length === 0 ? (
               <tr>
                 <td colSpan={5} className="text-center py-10 text-textSecondary">Không tìm thấy dữ liệu kho.</td>
               </tr>
@@ -191,25 +225,25 @@ export default function InventoryPage() {
           </tbody>
         </table>
       </div>
-      
-        <div className="flex justify-end p-4">
-          <div className="flex gap-2">
-            <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Trang trước
-            </button>
-            <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Trang sau
-            </button>
-          </div>
+
+      <div className="flex justify-end p-4">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Trang trước
+          </button>
+          <button
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Trang sau
+          </button>
         </div>
+      </div>
 
       {/* Adjust Modal */}
       {isModalOpen && (

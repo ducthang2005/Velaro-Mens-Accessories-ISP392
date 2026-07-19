@@ -197,14 +197,13 @@ public class OrderServiceImpl implements OrderService {
         payment.setPaymentStatus("pending");
         paymentRepository.save(payment);
 
-        // ĐỔI trạng thái đơn hàng sang "confirmed" để tránh bị OrderScheduler hủy tự động
-        order.setOrderStatus("confirmed");
-        orderRepository.save(order);
+        // Đơn COD cần được staff xác nhận thủ công
+        // (Đã được OrderScheduler bỏ qua nên không lo bị hủy)
 
         notificationService.createNotification(
                 order.getAccount().getAccountId(),
                 "Đặt hàng thành công (COD)",
-                "Đơn hàng " + order.getOrderCode() + " đã được xác nhận. Chúng tôi sẽ liên hệ để giao hàng sớm nhất.",
+                "Đơn hàng " + order.getOrderCode() + " đã được đặt thành công và đang chờ xác nhận từ cửa hàng.",
                 com.velaro.velaro_backend.constant.NotificationType.ORDER_SUCCESS);
 
         try {

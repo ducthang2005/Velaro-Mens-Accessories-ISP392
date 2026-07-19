@@ -2,7 +2,6 @@ package com.velaro.velaro_backend.service;
 
 import com.velaro.velaro_backend.dto.request.AdjustStockRequest;
 import com.velaro.velaro_backend.dto.response.InventoryResponse;
-import com.velaro.velaro_backend.entity.Inventory;
 
 import java.util.List;
 

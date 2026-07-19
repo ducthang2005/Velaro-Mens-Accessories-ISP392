@@ -37,15 +37,27 @@ public class OrderScheduler {
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void cancelExpiredPendingOrders() {
-        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(30);
+        // Lấy tất cả đơn có status "pending"
+        List<Order> pendingOrders = orderRepository.findByOrderStatus("pending");
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.systemDefault());
 
-        // Lấy tất cả đơn có status "pending" được tạo trước cutoff
-        List<Order> expiredOrders = orderRepository
-                .findByOrderStatusAndCreatedAtBefore("pending", cutoff);
+        for (Order order : pendingOrders) {
+            if (order.getCreatedAt() == null) continue;
 
-        for (Order order : expiredOrders) {
-            // Kiểm tra xem đã có payment completed chưa
             List<Payment> payments = paymentRepository.findByOrderOrderId(order.getOrderId());
+            
+            // Bỏ qua đơn COD - thanh toán khi nhận hàng, không tự động hủy (Kiểm tra trước)
+            boolean isCod = payments.stream()
+                    .anyMatch(p -> p.getPaymentMethod() != null && "COD".equalsIgnoreCase(p.getPaymentMethod().getMethodName()));
+            if (isCod) {
+                continue;
+            }
+
+            // Nếu đơn hàng chưa đủ 15 phút tuổi -> Bỏ qua
+            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), now) < 15) {
+                continue;
+            }
+
             boolean hasCompletedPayment = payments.stream()
                     .anyMatch(p -> "completed".equalsIgnoreCase(p.getPaymentStatus()));
 
@@ -54,7 +66,6 @@ public class OrderScheduler {
                 continue;
             }
 
-            // BR-18: Hủy đơn hàng
             order.setOrderStatus("cancelled");
             orderRepository.save(order);
 

@@ -420,7 +420,7 @@ export default function StaffDashboard() {
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
                     {[
                         { label: "Tổng đơn", value: orders.length, color: "text-textPrimary" },
-                        { label: "Chờ xác nhận", value: orders.filter(o => ["pending", "paid"].includes(o.orderStatus?.toLowerCase())).length, color: "text-yellow-500" },
+                        { label: "Cần xử lý", value: orders.filter(o => ["pending", "paid"].includes(o.orderStatus?.toLowerCase())).length, color: "text-yellow-500" },
                         { label: "Đang giao", value: orders.filter(o => o.orderStatus?.toLowerCase() === "shipping").length, color: "text-purple-400" },
                         { label: "Ticket chưa xử lý", value: openTickets, color: "text-red-400" },
                         { label: "Chờ duyệt trả hàng", value: pendingReturns, color: "text-orange-400" },

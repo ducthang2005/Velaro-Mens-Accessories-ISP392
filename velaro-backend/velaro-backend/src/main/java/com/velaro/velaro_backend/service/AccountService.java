@@ -71,7 +71,7 @@ public class AccountService {
         }
 
         String otp = otpService.generateOtp(email, "CHANGE_PASSWORD");
-        emailService.sendOtpEmail(email, otp, "xac nhan thay doi mat khau");
+        emailService.sendOtpEmail(email, otp, "xác nhận thay đổi mật khẩu");
     }
 
     public void changePassword(String email, ChangePasswordRequest request) {

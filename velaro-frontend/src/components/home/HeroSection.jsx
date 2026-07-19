@@ -1,6 +1,6 @@
 import React from 'react';
 import darkHeroImage from "../../assets/images/velaro_dashboard.png";
-import lightHeroImage from "../../assets/images/velaro_light_dasboard.png";
+import lightHeroImage from "../../assets/images/velaro_light_demo.png";
 import { PATHS } from "../../constants/paths";
 import { Link } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";

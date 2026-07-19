@@ -143,6 +143,10 @@ export default function ShipmentPage() {
                 text: "Đã thanh toán",
                 cls: "bg-green-500/10 text-green-400 border border-green-500/20"
             },
+            confirmed: {
+                text: "Đã xác nhận",
+                cls: "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
+            },
             processing: {
                 text: "Đang xử lý",
                 cls: "bg-orange-500/10 text-orange-400 border border-orange-500/20"

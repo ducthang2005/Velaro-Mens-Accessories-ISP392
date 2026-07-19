@@ -28,32 +28,38 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<ProductResponse> getAllProducts() {
-        List<Product> products = productRepository.findAll();
-        if (products.isEmpty()) return List.of();
+        List<Product> products = productRepository.findAll().stream()
+                .filter(p -> !"inactive".equals(p.getStatus()))
+                .collect(Collectors.toList());
+        if (products.isEmpty())
+            return List.of();
 
         List<Integer> productIds = products.stream().map(Product::getProductId).toList();
-        
+
         // Bulk fetch
-        java.util.Map<Integer, List<ProductImage>> imagesMap = productImageRepository.findByProductProductIdIn(productIds)
-            .stream().collect(Collectors.groupingBy(img -> img.getProduct().getProductId()));
-        
-        java.util.Map<Integer, List<ProductVariant>> variantsMap = variantRepository.findByProductProductIdIn(productIds)
-            .stream().collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
+        java.util.Map<Integer, List<ProductImage>> imagesMap = productImageRepository
+                .findByProductProductIdIn(productIds)
+                .stream().collect(Collectors.groupingBy(img -> img.getProduct().getProductId()));
+
+        java.util.Map<Integer, List<ProductVariant>> variantsMap = variantRepository
+                .findByProductProductIdIn(productIds)
+                .stream().collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
 
         java.util.Map<Integer, Object[]> reviewsMap = reviewRepository.getReviewStatsByProductIds(productIds)
-            .stream().collect(Collectors.toMap(
-                row -> (Integer) row[0], 
-                row -> row
-            ));
+                .stream().collect(Collectors.toMap(
+                        row -> (Integer) row[0],
+                        row -> row));
 
         return products.stream().map(p -> {
             int pid = p.getProductId();
             List<ProductImage> images = imagesMap.getOrDefault(pid, List.of());
             List<ProductVariant> variants = variantsMap.getOrDefault(pid, List.of());
             Object[] reviewStats = reviewsMap.get(pid);
-            
-            Double avgRating = reviewStats != null && reviewStats[1] != null ? ((Number) reviewStats[1]).doubleValue() : 0.0;
-            Long reviewCount = reviewStats != null && reviewStats[2] != null ? ((Number) reviewStats[2]).longValue() : 0L;
+
+            Double avgRating = reviewStats != null && reviewStats[1] != null ? ((Number) reviewStats[1]).doubleValue()
+                    : 0.0;
+            Long reviewCount = reviewStats != null && reviewStats[2] != null ? ((Number) reviewStats[2]).longValue()
+                    : 0L;
 
             return buildProductResponse(p, images, variants, avgRating, reviewCount);
         }).collect(Collectors.toList());
@@ -132,7 +138,8 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        if (variantRepository.existsBySku(request.getSku()))
+        if (request.getSku() != null && !request.getSku().trim().isEmpty()
+                && variantRepository.existsBySku(request.getSku()))
             throw new RuntimeException("SKU already exists: " + request.getSku());
 
         ProductVariant variant = new ProductVariant();
@@ -159,6 +166,11 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
         variant.setProduct(product);
+        if (request.getSku() != null && !request.getSku().trim().isEmpty()
+                && !request.getSku().equals(variant.getSku())
+                && variantRepository.existsBySku(request.getSku())) {
+            throw new RuntimeException("SKU already exists: " + request.getSku());
+        }
         variant.setSku(request.getSku());
         variant.setSize(request.getSize());
         variant.setColor(request.getColor());
@@ -177,7 +189,8 @@ public class ProductServiceImpl implements ProductService {
         variant.setStatus("deleted");
         if (variant.getSku() != null) {
             String newSku = variant.getSku() + "_del_" + System.currentTimeMillis();
-            if (newSku.length() > 100) newSku = newSku.substring(0, 100);
+            if (newSku.length() > 100)
+                newSku = newSku.substring(0, 100);
             variant.setSku(newSku);
         }
         variantRepository.save(variant);
@@ -194,7 +207,8 @@ public class ProductServiceImpl implements ProductService {
         return buildProductResponse(p, images, variants, avgRating != null ? avgRating : 0.0, reviewCount);
     }
 
-    private ProductResponse buildProductResponse(Product p, List<ProductImage> images, List<ProductVariant> variants, Double avgRating, Long reviewCount) {
+    private ProductResponse buildProductResponse(Product p, List<ProductImage> images, List<ProductVariant> variants,
+            Double avgRating, Long reviewCount) {
         ProductResponse res = new ProductResponse();
         res.setProductId(p.getProductId());
         res.setCategoryName(p.getCategory().getCategoryName());

@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Random;
 
@@ -24,12 +23,13 @@ public class DeliverySimulationScheduler {
     private final NotificationService notificationService;
     private final Random random = new Random();
 
-    // Chạy mỗi 30 giây
+    // Chạy mỗi 30 giây để kiểm tra và cập nhật
     @Scheduled(fixedRate = 30000)
     @Transactional
     public void simulateDeliveryProcess() {
+        // Lấy các đơn hàng đang giao (shipping)
         List<Order> deliveringOrders = orderRepository.findByOrderStatus("delivering");
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.systemDefault());
 
         for (Order order : deliveringOrders) {
             // Giả lập khoảng cách dựa trên shippingDistrictId (ví dụ: (id % 50) + 10 km)
@@ -50,9 +50,10 @@ public class DeliverySimulationScheduler {
             
             // Mốc thời gian bắt đầu giao (dùng updatedAt hoặc createdAt)
             LocalDateTime startTime = order.getUpdatedAt() != null ? order.getUpdatedAt() : order.getCreatedAt();
+            if (startTime == null) continue;
             
             // Nếu thời gian đã trôi qua lớn hơn thời gian dự kiến -> Cập nhật trạng thái
-            long elapsedSeconds = ChronoUnit.SECONDS.between(startTime, now);
+            long elapsedSeconds = java.time.temporal.ChronoUnit.SECONDS.between(startTime, now);
             
             if (elapsedSeconds >= expectedDeliverySeconds) {
                 // Random 10% xác suất giao thất bại (cancelled), 90% thành công (delivered)

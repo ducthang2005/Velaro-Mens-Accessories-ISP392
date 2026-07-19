@@ -3,40 +3,28 @@ import InternalAccountsTable from '../../components/admin/InternalAccountsTable'
 import CreateAccountModal from '../../components/admin/CreateAccountModal';
 import EditAccountModal from '../../components/admin/EditAccountModal';
 import adminService from '../../services/adminService';
-import { Plus } from 'lucide-react';
+import { Plus, UserCog } from 'lucide-react';
+import { useInternalAccounts } from "../../context/InternalAccountsContext";
 
 export default function InternalAccounts() {
-  const [accounts, setAccounts] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [accountToEdit, setAccountToEdit] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedRole, setSelectedRole] = useState("ALL");
+  const [selectedStatus, setSelectedStatus] = useState("ALL");
 
-  // Fetch từ Backend
-  const fetchAccounts = async () => {
-    try {
-      setIsLoading(true);
-      const data = await adminService.getInternalAccounts();
-      // Backend trả về mảng các Account
-      // Ta cần map lại một chút nếu tên trường khác (ví dụ: fullName -> name)
-      const mappedData = data.map(acc => ({
-        id: acc.accountId,
-        name: acc.fullName,
-        email: acc.email,
-        role: acc.role,
-        status: acc.status
-      }));
-      setAccounts(mappedData);
-    } catch (error) {
-      console.error('Lỗi lấy danh sách:', error);
-      alert('Không thể lấy danh sách tài khoản.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const {
+    accounts,
+    setAccounts,
+    isLoading,
+    fetchAccounts,
+  } = useInternalAccounts();
 
   useEffect(() => {
-    fetchAccounts();
+    if (accounts.length === 0) {
+      fetchAccounts();
+    }
   }, []);
 
   // Hàm xử lý gạt nút trạng thái
@@ -65,7 +53,7 @@ export default function InternalAccounts() {
         password: formData.password,
         role: formData.role
       };
-      
+
       await adminService.createInternalAccount(dataToSend);
       alert('Tạo tài khoản thành công!');
       setIsModalOpen(false);
@@ -112,46 +100,141 @@ export default function InternalAccounts() {
     }
   };
 
-  if (isLoading) {
-    return <div className="text-center py-10">Đang tải dữ liệu...</div>;
-  }
+  const filteredAccounts = accounts.filter((acc) => {
+    const matchSearch =
+      (acc.name || "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      (acc.email || "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
+
+    const matchRole =
+      selectedRole === "ALL" ||
+      acc.role === selectedRole;
+
+    const matchStatus =
+      selectedStatus === "ALL" ||
+      acc.status === selectedStatus;
+
+    return matchSearch && matchRole && matchStatus;
+  });
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-serif text-textPrimary">Admin Dashboard</h1>
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="bg-textPrimary text-primary px-4 py-2 rounded-lg hover:opacity-80 transition-colors flex items-center space-x-2 shadow-md border border-borderColor"
-        >
-          <Plus size={18} />
-          <span>Tạo tài khoản</span>
-        </button>
-      </div>
+      <div className="flex justify-between items-start mb-6">
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6">
-        <p className="text-textSecondary">
-          Danh sách các tài khoản quản lí và nhân viên đang hoạt động trong hệ thống.
-        </p>
-        <div className="bg-secondary px-4 py-2 rounded-lg border border-borderColor mt-4 md:mt-0 flex items-center shadow-inner">
-          <span className="font-medium text-textSecondary mr-2">Tổng nhân sự:</span> 
-          <span className="font-bold text-textPrimary text-lg">{accounts.length}</span>
-          <span className="text-xs text-textMuted ml-3 border-l border-borderColor pl-3">
-            Manager: {accounts.filter(a => a.role === 'manager').length} | Staff: {accounts.filter(a => a.role === 'staff').length}
-          </span>
+        <div>
+          <h1 className="flex items-center gap-2 text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-textPrimary via-textSecondary to-textMuted">
+            <UserCog size={28} className="text-[#d4af37]" />
+            Admin Dashboard
+          </h1>
+
+          <p className="text-gray-500 mt-1">
+            Theo dõi, quản lý và kiểm soát quyền truy cập của các tài khoản nội bộ.
+          </p>
         </div>
+
+
+        <div className="flex items-center gap-4">
+          <div className="bg-secondary px-4 py-2 rounded-lg border border-borderColor flex items-center shadow-inner">
+            <span className="font-medium text-textSecondary mr-2">
+              Tổng nhân sự:
+            </span>
+
+            <span className="font-bold text-textPrimary text-lg">
+              {filteredAccounts.length}
+            </span>
+
+            <span className="text-xs text-textMuted ml-3 border-l border-borderColor pl-3">
+              Manager: {filteredAccounts.filter(a => a.role === "manager").length} |
+              Staff: {filteredAccounts.filter(a => a.role === "staff").length}
+            </span>
+          </div>
+
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="bg-textPrimary text-primary px-4 py-2 rounded-lg hover:opacity-80 transition-colors flex items-center space-x-2 shadow-md border border-borderColor"
+          >
+            <Plus size={18} />
+            <span>Tạo tài khoản</span>
+          </button>
+        </div>
+
+      </div>
+      <div className="mb-4 flex items-center gap-4">
+        <div className="relative max-w-sm">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
+            />
+          </svg>
+
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Tìm theo tên, email, ..."
+            className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+          />
+
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        <select
+          value={selectedRole}
+          onChange={(e) => setSelectedRole(e.target.value)}
+          className="bg-secondary border border-borderColor rounded-lg px-4 py-2 text-sm text-textPrimary focus:outline-none focus:border-gray-500"
+        >
+          <option value="ALL">Tất cả vai trò</option>
+          <option value="manager">Manager</option>
+          <option value="staff">Staff</option>
+        </select>
+
+        <select
+          value={selectedStatus}
+          onChange={(e) => setSelectedStatus(e.target.value)}
+          className="bg-secondary border border-borderColor rounded-lg px-4 py-2 text-sm text-textPrimary focus:outline-none focus:border-gray-500"
+        >
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
       </div>
 
       {/* Truyền State và Hàm xử lý xuống UI Component */}
-      <InternalAccountsTable 
-        accounts={accounts} 
-        onToggleStatus={handleToggleStatus} 
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
+      <div className="min-h-[442px]">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-full text-textSecondary">
+            Đang tải dữ liệu...
+          </div>
+        ) : (
+          <InternalAccountsTable
+            accounts={filteredAccounts}
+            onToggleStatus={handleToggleStatus}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        )}
+      </div>
 
-      <CreateAccountModal 
-        isOpen={isModalOpen} 
+      <CreateAccountModal
+        isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleCreateAccount}
       />

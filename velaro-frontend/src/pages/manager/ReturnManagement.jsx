@@ -206,6 +206,13 @@ export default function ReturnManagement() {
             toast.error("Vui lòng nhập mã giao dịch chuyển khoản hoàn tiền");
             return;
         }
+
+        const confirmRefund = window.confirm(
+            "Bạn có chắc chắn muốn xác nhận đã hoàn tiền? Hành động này không thể hoàn tác."
+        );
+
+        if (!confirmRefund) return;
+
         setProcessing(true);
         try {
             const { toast } = await import("react-toastify");
@@ -253,19 +260,22 @@ export default function ReturnManagement() {
                 <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
                     Tổng số: <span className="text-textPrimary font-medium">{filteredReturns.length}</span> yêu cầu
                 </div>
-                <div className="text-sm text-textSecondary">
-                    {
-                        pendingCount > 0 && (
-                            <span className="ml-3 px-2 py-0.5 rounded-md bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 text-xs font-medium">
-                                {pendingCount} chờ duyệt
-                            </span>
-                        )}
+                <div className="flex items-center gap-2">
+                    <button
+                        className="h-10 px-4 rounded-lg bg-yellow-500/10
+        text-yellow-400 border border-yellow-500/20
+        text-sm font-medium"
+                    >
+                        {pendingCount} chờ duyệt
+                    </button>
                 </div>
             </div>
 
-            {/* Ô tìm kiếm */}
-            <div className="mb-4">
-                <div className="relative max-w-sm">
+            {/* Search + Filter */}
+            <div className="flex items-center justify-between mb-4 gap-4">
+
+                {/* Search */}
+                <div className="relative w-72">
                     <svg
                         className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
                         fill="none"
@@ -279,6 +289,7 @@ export default function ReturnManagement() {
                             d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z"
                         />
                     </svg>
+
                     <input
                         type="text"
                         value={searchTerm}
@@ -286,6 +297,7 @@ export default function ReturnManagement() {
                         placeholder="Tìm theo mã đơn hàng..."
                         className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
                     />
+
                     {searchTerm && (
                         <button
                             onClick={() => setSearchTerm("")}
@@ -295,19 +307,35 @@ export default function ReturnManagement() {
                         </button>
                     )}
                 </div>
-            </div>
 
-            {/* Filter */}
-            <div className="flex gap-2 mb-4 overflow-x-auto">
-                {["all", "pending", "approved", "rejected", "returning", "received", "refunded"].map((s) => (
-                    <button
-                        key={s}
-                        onClick={() => { setStatusFilter(s); setCurrentPage(1); }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${statusFilter === s ? "bg-textPrimary text-primary" : "bg-tertiary text-textSecondary border border-borderColor hover:bg-tertiary"}`}
-                    >
-                        {s === "all" ? "Tất cả" : getReturnStatusLabel(s)}
-                    </button>
-                ))}
+                {/* Filter */}
+                <div className="flex gap-2 overflow-x-auto">
+                    {[
+                        "all",
+                        "pending",
+                        "approved",
+                        "rejected",
+                        "returning",
+                        "received",
+                        "refunded",
+                    ].map((s) => (
+                        <button
+                            key={s}
+                            onClick={() => {
+                                setStatusFilter(s);
+                                setCurrentPage(1);
+                            }}
+                            className={`px-2 py-1 text-[12.5px] rounded-lg font-medium whitespace-nowrap transition ${statusFilter === s
+                                ? "bg-textPrimary text-primary"
+                                : "bg-tertiary text-textSecondary border border-borderColor hover:bg-tertiary"
+                                }`}
+                        >
+                            {s === "all"
+                                ? "Tất cả"
+                                : getReturnStatusLabel(s)}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             <div className="flex gap-4">

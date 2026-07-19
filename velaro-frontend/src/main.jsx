@@ -9,6 +9,9 @@ import ScrollToTop from "./components/common/ScrollToTop";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { ThemeProvider } from "./context/ThemeContext";
 
+import { SecurityLogsProvider } from "./context/SecurityLogsContext";
+import { InternalAccountsProvider } from "./context/InternalAccountsContext";
+
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -17,7 +20,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <AuthProvider>
         <BrowserRouter>
           <ScrollToTop />
-          <App />
+          <SecurityLogsProvider>
+            <InternalAccountsProvider>
+              <App />
+            </InternalAccountsProvider>
+          </SecurityLogsProvider>
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

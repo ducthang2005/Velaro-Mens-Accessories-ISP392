@@ -4,12 +4,15 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import jakarta.annotation.PostConstruct;
+import java.util.TimeZone;
+
 @SpringBootApplication
 @EnableScheduling
 public class VelaroBackendApplication {
-    @jakarta.annotation.PostConstruct
+    @PostConstruct
     public void init() {
-        // Xóa cấu hình ép UTC để tránh lệch múi giờ với server .org và đưa đơn hàng lên đầu danh sách
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
     }
 
     public static void main(String[] args) {

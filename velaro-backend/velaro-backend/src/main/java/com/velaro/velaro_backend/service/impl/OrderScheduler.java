@@ -44,17 +44,17 @@ public class OrderScheduler {
         for (Order order : pendingOrders) {
             if (order.getCreatedAt() == null) continue;
 
-            // Nếu đơn hàng chưa đủ 15 phút tuổi -> Bỏ qua
-            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), now) < 15) {
-                continue;
-            }
-            
             List<Payment> payments = paymentRepository.findByOrderOrderId(order.getOrderId());
             
-            // Bỏ qua đơn COD - thanh toán khi nhận hàng, không tự động hủy
+            // Bỏ qua đơn COD - thanh toán khi nhận hàng, không tự động hủy (Kiểm tra trước)
             boolean isCod = payments.stream()
                     .anyMatch(p -> p.getPaymentMethod() != null && "COD".equalsIgnoreCase(p.getPaymentMethod().getMethodName()));
             if (isCod) {
+                continue;
+            }
+
+            // Nếu đơn hàng chưa đủ 15 phút tuổi -> Bỏ qua
+            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), now) < 15) {
                 continue;
             }
 

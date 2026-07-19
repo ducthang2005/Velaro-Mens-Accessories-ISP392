@@ -1,8 +1,10 @@
 import { useNavigate } from 'react-router-dom'; // 1. Import hook điều hướng
 import LVlogo from '../../assets/images/brands/LVlogo.jpg';
 import CDlogo from '../../assets/images/brands/CDlogo.jpg';
-import Flogo from '../../assets/images/brands/Flogo.jpg';
-import Llogo from '../../assets/images/brands/Llogo.jpg';
+import ChanelLogo from '../../assets/images/brands/chanel.png';
+import BurberryLogo from '../../assets/images/brands/burberry.png';
+import HermesLogo from '../../assets/images/brands/hermes.jpg';
+import LacosteLogo from '../../assets/images/brands/lacoste.jpg';
 
 export default function BrandStory() {
     const navigate = useNavigate(); // 2. Khởi tạo điều hướng
@@ -10,8 +12,10 @@ export default function BrandStory() {
     const partners = [
         { logo: "Louis Vuitton", img: LVlogo },
         { logo: "Christian Dior", img: CDlogo },
-        { logo: "Fossil", img: Flogo },
-        { logo: "Lecos", img: Llogo },
+        { logo: "Chanel", img: ChanelLogo },
+        { logo: "Burberry", img: BurberryLogo },
+        { logo: "Hermes", img: HermesLogo },
+        { logo: "Lacoste", img: LacosteLogo },
     ];
 
     // 3. Hàm xử lý khi click vào ô thương hiệu
@@ -24,25 +28,28 @@ export default function BrandStory() {
         <section className="text-textPrimary">
             <div className="max-w-[1440px] mx-auto px-10">
                 <div className="max-w-[1200px] mx-auto px-6 text-center">
-                    <h4 className="text-[11px] uppercase tracking-[0.3em] text-textSecondary mb-4">
-                        Curated Alliances
-                    </h4>
                     <h2 className="text-4xl font-display mb-8">Đối tác của Chúng tôi</h2>
                     <p className="text-textSecondary max-w-2xl mx-auto mb-16 italic font-light">
                         Chúng tôi chỉ chọn lọc những thương hiệu chia sẻ sự tận tâm tuyệt đối với nghệ thuật chế tác.
                     </p>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
                         {partners.map((item, index) => (
                             <div
                                 key={index}
-                                onClick={() => handleBrandClick(item.logo)} // 4. Thêm sự kiện click
-                                className="h-56 bg-tertiary border border-borderColor flex items-center justify-center group hover:border-textSecondary transition-colors duration-500 overflow-hidden rounded-xl cursor-pointer" // Thêm cursor-pointer
+                                onClick={() => handleBrandClick(item.logo)}
+                                className="h-56 bg-tertiary border border-borderColor flex items-center justify-center group hover:border-textSecondary transition-colors duration-500 overflow-hidden rounded-xl cursor-pointer"
                             >
-                                <img
-                                    src={item.img}
-                                    alt={item.logo}
-                                    className="w-full h-full p-8 object-contain opacity-30 group-hover:opacity-100 transition-all duration-500 grayscale group-hover:grayscale-0"
-                                />
+                                {item.img ? (
+                                    <img
+                                        src={item.img}
+                                        alt={item.logo}
+                                        className="w-full h-full p-8 object-contain opacity-30 group-hover:opacity-100 transition-all duration-500 grayscale group-hover:grayscale-0"
+                                    />
+                                ) : (
+                                    <span className="text-xl md:text-lg font-display uppercase tracking-wider opacity-50 group-hover:opacity-100 transition-all duration-500 text-center px-2">
+                                        {item.logo}
+                                    </span>
+                                )}
                             </div>
                         ))}
                     </div>

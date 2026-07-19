@@ -11,7 +11,7 @@ export default function FeaturedProduct() {
         const fetchProducts = async () => {
             try {
                 const products = await productService.getAll();
-                console.log(products);
+                products.sort((a, b) => (b.minPrice || 0) - (a.minPrice || 0));
                 setProducts(products);
             } catch (error) {
                 console.error("Lỗi lấy sản phẩm:", error);

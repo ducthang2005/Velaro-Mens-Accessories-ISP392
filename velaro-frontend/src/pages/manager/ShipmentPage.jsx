@@ -251,14 +251,13 @@ export default function ShipmentPage() {
                             <th className="px-4 py-3 text-left font-medium">Mã GHN</th>
                             <th className="px-4 py-3 text-left font-medium">Trạng thái</th>
                             <th className="px-4 py-3 text-left font-medium">Tổng tiền</th>
-                            <th className="px-4 py-3 text-center font-medium">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
-                            <tr><td colSpan={6} className="text-center py-10 text-textSecondary">Đang tải...</td></tr>
+                            <tr><td colSpan={5} className="text-center py-10 text-textSecondary">Đang tải...</td></tr>
                         ) : currentOrders.length === 0 ? (
-                            <tr><td colSpan={6} className="text-center py-10 text-textSecondary">{searchTerm ? "Không tìm thấy đơn hàng phù hợp" : "Chưa có đơn hàng nào"}</td></tr>
+                            <tr><td colSpan={5} className="text-center py-10 text-textSecondary">{searchTerm ? "Không tìm thấy đơn hàng phù hợp" : "Chưa có đơn hàng nào"}</td></tr>
                         ) : (
                             currentOrders.map((order) => {
                                 const s = statusLabel(order.orderStatus);
@@ -278,98 +277,6 @@ export default function ShipmentPage() {
                                         </td>
                                         <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
                                             {order.totalAmount?.toLocaleString('vi-VN')}đ
-                                        </td>
-                                        <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
-                                            <div className="flex min-h-[24px] items-center justify-center gap-2">
-                                                {order.orderStatus === 'delivered' ? (
-                                                    <span className="text-xs text-green-500 font-medium">
-                                                        Giao hàng thành công
-                                                    </span>
-                                                ) : (order.orderStatus === 'cancelled' || order.orderStatus === 'failed') ? (
-                                                    <span className="text-xs text-textSecondary font-medium">
-                                                        Không giao
-                                                    </span>
-                                                ) : order.trackingCode ? (
-                                                    <div className="flex min-h-[24px] flex-col items-center justify-center gap-1 w-32">
-                                                        {order.orderStatus === 'shipping' && (
-                                                            <div className="flex flex-col gap-1 p-1.5 border border-purple-200 rounded bg-purple-50">
-                                                                <span className="text-[9px] font-bold text-purple-700 uppercase text-center">Mock Webhook GHN</span>
-                                                                <button
-                                                                    onClick={async () => {
-                                                                        try {
-                                                                            const m = await import('../../services/shipmentService');
-                                                                            await m.shipmentService.mockWebhook(order.trackingCode, 'delivered');
-                                                                            toast.success('Đã gọi Webhook: Giao thành công');
-                                                                            fetchOrders();
-                                                                        } catch (e) {
-                                                                            toast.error('Lỗi khi giả lập webhook');
-                                                                        }
-                                                                    }}
-                                                                    className={`${actionButtonClass} bg-green-500 text-textPrimary border-green-500 hover:bg-green-600 shadow-sm`}
-                                                                >
-                                                                    Giao thành công
-                                                                </button>
-                                                                <button
-                                                                    onClick={async () => {
-                                                                        if (window.confirm('Giả lập GHN báo hủy/rớt đơn?')) {
-                                                                            try {
-                                                                                const m = await import('../../services/shipmentService');
-                                                                                await m.shipmentService.mockWebhook(order.trackingCode, 'cancel');
-                                                                                toast.success('Đã gọi Webhook: Hủy đơn');
-                                                                                fetchOrders();
-                                                                            } catch (e) {
-                                                                                toast.error('Lỗi khi giả lập webhook');
-                                                                            }
-                                                                        }
-                                                                    }}
-                                                                    className={`${actionButtonClass} bg-red-500 text-textPrimary border-red-500 hover:bg-red-600 shadow-sm`}
-                                                                >
-                                                                    Hủy / Rớt đơn
-                                                                </button>
-                                                                <button
-                                                                    onClick={async () => {
-                                                                        try {
-                                                                            const m = await import('../../services/shipmentService');
-                                                                            await m.shipmentService.mockWebhook(order.trackingCode, 'return');
-                                                                            toast.success('Đã gọi Webhook: Hoàn hàng');
-                                                                            fetchOrders();
-                                                                        } catch (e) {
-                                                                            toast.error('Lỗi khi giả lập webhook');
-                                                                        }
-                                                                    }}
-                                                                    className={`${actionButtonClass} bg-orange-500 text-textPrimary border-orange-500 hover:bg-orange-600 shadow-sm`}
-                                                                >
-                                                                    Hoàn hàng
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ) : order.orderStatus === 'pending' || order.orderStatus === 'paid' ? (
-                                                    <button
-                                                        onClick={async () => {
-                                                            try {
-                                                                await api.put(`/orders/${order.orderId}/status`, { status: 'processing' });
-                                                                toast.success('Đã duyệt đơn! Trạng thái: Đang chuẩn bị hàng');
-                                                                fetchOrders();
-                                                            } catch (e) {
-                                                                toast.error('Lỗi khi duyệt đơn');
-                                                            }
-                                                        }}
-                                                        className={`${actionButtonClass} bg-blue-500/10 text-blue-400 border-blue-500/20 hover:bg-blue-500/20`}
-                                                    >
-                                                        Duyệt đơn
-                                                    </button>
-                                                ) : order.orderStatus === 'processing' ? (
-                                                    <button
-                                                        onClick={() => handlePushToGHN(order.orderId)}
-                                                        className={`${actionButtonClass} bg-orange-500/10 text-orange-400 border-orange-500/20 hover:bg-orange-500/20`}
-                                                    >
-                                                        Giao cho GHN
-                                                    </button>
-                                                ) : (
-                                                    <span className="text-xs text-textSecondary">Không có thao tác</span>
-                                                )}
-                                            </div>
                                         </td>
                                     </tr>
                                 );

@@ -44,8 +44,8 @@ public class OrderScheduler {
         for (Order order : pendingOrders) {
             if (order.getCreatedAt() == null) continue;
 
-            // Nếu đơn hàng chưa đủ 30 phút tuổi -> Bỏ qua
-            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), now) < 30) {
+            // Nếu đơn hàng chưa đủ 15 phút tuổi -> Bỏ qua
+            if (java.time.temporal.ChronoUnit.MINUTES.between(order.getCreatedAt(), now) < 15) {
                 continue;
             }
             

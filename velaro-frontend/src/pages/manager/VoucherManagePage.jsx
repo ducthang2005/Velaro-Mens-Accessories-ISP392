@@ -11,6 +11,7 @@ const emptyForm = {
     discountType: 'percentage',
     discountValue: '',
     minOrderValue: '',
+    minItemQuantity: 1,
     maxDiscount: '',
     startDate: '',
     endDate: '',
@@ -62,6 +63,7 @@ const VoucherManagePage = () => {
             discountType: v.discountType || 'percentage',
             discountValue: v.discountValue ?? '',
             minOrderValue: v.minOrderValue ?? '',
+            minItemQuantity: v.minItemQuantity ?? 1,
             maxDiscount: v.maxDiscount ?? '',
             startDate: v.startDate ? v.startDate.substring(0, 16) : '',
             endDate: v.endDate ? v.endDate.substring(0, 16) : '',
@@ -83,6 +85,8 @@ const VoucherManagePage = () => {
             e.discountValue = 'Phần trăm không được vượt quá 100';
         if (form.minOrderValue !== '' && isNaN(form.minOrderValue))
             e.minOrderValue = 'Giá trị không hợp lệ';
+        if (form.minItemQuantity !== '' && (isNaN(form.minItemQuantity) || Number(form.minItemQuantity) < 1))
+            e.minItemQuantity = 'Số lượng tối thiểu phải từ 1';
         if (form.maxDiscount !== '' && isNaN(form.maxDiscount))
             e.maxDiscount = 'Giá trị không hợp lệ';
         if (form.usageLimit !== '' && (isNaN(form.usageLimit) || Number(form.usageLimit) < 1))
@@ -101,6 +105,7 @@ const VoucherManagePage = () => {
             discountType: form.discountType,
             discountValue: Number(form.discountValue),
             minOrderValue: form.minOrderValue !== '' ? Number(form.minOrderValue) : 0,
+            minItemQuantity: form.minItemQuantity !== '' ? Number(form.minItemQuantity) : 1,
             maxDiscount: form.maxDiscount !== '' ? Number(form.maxDiscount) : null,
             startDate: form.startDate || null,
             endDate: form.endDate || null,
@@ -388,6 +393,14 @@ const VoucherManagePage = () => {
                                 <input type="number" min="0" className={inputClass} placeholder="0 = không giới hạn"
                                     value={form.minOrderValue} onChange={e => setForm(p => ({ ...p, minOrderValue: e.target.value }))} />
                                 {errors.minOrderValue && <p className="text-red-500 text-xs mt-1">{errors.minOrderValue}</p>}
+                            </div>
+
+                            {/* Số lượng SP tối thiểu */}
+                            <div>
+                                <label className={labelClass}>Số lượng SP tối thiểu</label>
+                                <input type="number" min="1" className={inputClass} placeholder="Mặc định = 1"
+                                    value={form.minItemQuantity} onChange={e => setForm(p => ({ ...p, minItemQuantity: e.target.value }))} />
+                                {errors.minItemQuantity && <p className="text-red-500 text-xs mt-1">{errors.minItemQuantity}</p>}
                             </div>
 
                             {/* Giảm tối đa (chỉ khi %) */}

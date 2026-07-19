@@ -29,6 +29,9 @@ public class Voucher {
     @Column(name = "minOrderValue", precision = 15, scale = 2)
     private BigDecimal minOrderValue = BigDecimal.ZERO;
 
+    @Column(name = "minItemQuantity")
+    private Integer minItemQuantity = 1;
+
     @Column(name = "maxDiscount", precision = 15, scale = 2)
     private BigDecimal maxDiscount;
 

@@ -65,9 +65,13 @@ public class OrderServiceImpl implements OrderService {
                 .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        int totalCartItems = cartItems.stream()
+                .mapToInt(CartItem::getQuantity)
+                .sum();
+
         Voucher appliedVoucher = null;
         if (voucherCode != null && !voucherCode.trim().isEmpty()) {
-            voucherService.calculateDiscountAndValidate(voucherCode, email, totalCartValue);
+            voucherService.calculateDiscountAndValidate(voucherCode, email, totalCartValue, totalCartItems);
             appliedVoucher = voucherRepository.findByVoucherCode(voucherCode)
                     .orElseThrow(() -> new RuntimeException("MSG10: Voucher is invalid or expired."));
         }

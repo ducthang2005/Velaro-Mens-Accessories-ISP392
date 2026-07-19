@@ -23,8 +23,10 @@ public class ReturnService {
     private final OrderItemRepository orderItemRepository;
     private final AccountRepository accountRepository;
     private final PaymentRepository paymentRepository;
+    private final ShipmentRepository shipmentRepository;
 
     private static final List<String> ACTIVE_STATUSES = List.of("pending", "approved", "returning", "received");
+    private static final int RETURN_WINDOW_DAYS = 5;
 
     @Transactional
     public ReturnResponse createReturnRequest(String email, ReturnRequestDto dto) {
@@ -40,6 +42,14 @@ public class ReturnService {
 
         if (!"delivered".equalsIgnoreCase(order.getOrderStatus())) {
             throw new RuntimeException("Chỉ có thể trả hàng khi đơn đã giao thành công");
+        }
+
+        Shipment shipment = shipmentRepository.findByOrderOrderId(order.getOrderId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giao hàng cho đơn này"));
+
+        if (shipment.getDeliveredAt() != null &&
+                shipment.getDeliveredAt().isBefore(LocalDateTime.now().minusDays(RETURN_WINDOW_DAYS))) {
+            throw new RuntimeException("Đơn hàng đã nhận quá " + RETURN_WINDOW_DAYS + " ngày, không thể yêu cầu trả hàng");
         }
 
         if (returnRequestRepository.existsByOrderOrderIdAndReturnStatusIn(dto.getOrderId(), ACTIVE_STATUSES)) {

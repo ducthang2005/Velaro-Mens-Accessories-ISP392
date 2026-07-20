@@ -88,6 +88,24 @@ export default function MySupportTickets() {
         }
     }, [detail?.messages]);
 
+    // Tự động load lại tin nhắn của ticket đang mở (polling mỗi 5s)
+    useEffect(() => {
+        if (!selectedId) return;
+        const interval = setInterval(() => {
+            fetch(`/api/support/tickets/${selectedId}/detail`, { headers })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => {
+                    if (!data) return;
+                    setDetail((prev) =>
+                        JSON.stringify(prev) === JSON.stringify(data) ? prev : data
+                    );
+                })
+                .catch(() => {});
+        }, 5000);
+        return () => clearInterval(interval);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedId]);
+
     const handleReplyImageSelect = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;

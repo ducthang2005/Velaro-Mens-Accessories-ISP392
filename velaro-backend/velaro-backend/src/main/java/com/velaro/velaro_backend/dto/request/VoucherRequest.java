@@ -11,6 +11,7 @@ public class VoucherRequest {
     private String discountType;
     private BigDecimal discountValue;
     private BigDecimal minOrderValue;
+    private Integer minItemQuantity;
     private BigDecimal maxDiscount;
     private LocalDateTime startDate;
     private LocalDateTime endDate;

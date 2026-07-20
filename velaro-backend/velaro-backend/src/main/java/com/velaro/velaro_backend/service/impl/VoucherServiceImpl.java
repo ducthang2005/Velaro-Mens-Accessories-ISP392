@@ -99,7 +99,7 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
-    public BigDecimal calculateDiscountAndValidate(String voucherCode, String email, BigDecimal totalCartValue) {
+    public BigDecimal calculateDiscountAndValidate(String voucherCode, String email, BigDecimal totalCartValue, int totalCartItems) {
         if (voucherCode == null || voucherCode.trim().isEmpty()) {
             return BigDecimal.ZERO;
         }
@@ -130,6 +130,11 @@ public class VoucherServiceImpl implements VoucherService {
         if (voucher.getMinOrderValue() != null && totalCartValue.compareTo(voucher.getMinOrderValue()) < 0) {
             throw new RuntimeException(
                     "Đơn hàng chưa đạt giá trị tối thiểu (" + voucher.getMinOrderValue() + "đ) để áp dụng mã này.");
+        }
+
+        if (voucher.getMinItemQuantity() != null && voucher.getMinItemQuantity() > 1 && totalCartItems < voucher.getMinItemQuantity()) {
+            throw new RuntimeException(
+                    "Đơn hàng cần có ít nhất " + voucher.getMinItemQuantity() + " sản phẩm để áp dụng mã này.");
         }
 
         // Check if user has already used this voucher
@@ -163,6 +168,7 @@ public class VoucherServiceImpl implements VoucherService {
         entity.setDiscountType(dto.getDiscountType());
         entity.setDiscountValue(dto.getDiscountValue());
         entity.setMinOrderValue(dto.getMinOrderValue());
+        entity.setMinItemQuantity(dto.getMinItemQuantity() != null ? dto.getMinItemQuantity() : 1);
         entity.setMaxDiscount(dto.getMaxDiscount());
         entity.setStartDate(dto.getStartDate());
         entity.setEndDate(dto.getEndDate());
@@ -184,6 +190,7 @@ public class VoucherServiceImpl implements VoucherService {
         res.setDiscountType(entity.getDiscountType());
         res.setDiscountValue(entity.getDiscountValue());
         res.setMinOrderValue(entity.getMinOrderValue());
+        res.setMinItemQuantity(entity.getMinItemQuantity());
         res.setMaxDiscount(entity.getMaxDiscount());
         res.setStartDate(entity.getStartDate());
         res.setEndDate(entity.getEndDate());

@@ -16,9 +16,9 @@ const voucherService = {
     deleteVoucher: (id) =>
         api.delete(`/vouchers/${id}`).then(r => r.data),
 
-    // Check voucher info (không apply, chỉ preview)
-    checkVoucher: (code) =>
-        api.get(`/vouchers/check/${code}`).then(r => r.data),
+    // Preview voucher cho checkout - có validate theo account (scope/targeted, ngày, đơn tối thiểu...)
+    previewVoucher: (code, amount, itemCount = 1) =>
+        api.get(`/vouchers/preview`, { params: { code, amount, itemCount } }).then(r => r.data),
 
     // Lấy voucher khả dụng cho user hiện tại
     getAvailableVouchers: () =>

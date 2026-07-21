@@ -19,4 +19,5 @@ public class VoucherResponse {
     private Integer usageLimit;
     private Integer usedCount;
     private String status;
+    private String scope;
 }

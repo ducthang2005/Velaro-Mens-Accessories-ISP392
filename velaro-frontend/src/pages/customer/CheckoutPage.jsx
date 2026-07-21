@@ -75,7 +75,7 @@ const CheckoutPage = () => {
                         address: user.address || "",
                     }));
                 }
-            } catch (error) {}
+            } catch (error) { }
 
             try {
                 const cart = await cartService.getCart();
@@ -83,7 +83,7 @@ const CheckoutPage = () => {
                     setAmount(cart.totalAmount || 0);
                     setCartItems(cart.items || []);
                 }
-            } catch (error) {}
+            } catch (error) { }
         };
 
         fetchData();
@@ -95,11 +95,11 @@ const CheckoutPage = () => {
     };
 
     const handleProvinceChange = async (selectedOption) => {
-        setShippingInfo(prev => ({ 
-            ...prev, 
-            province: selectedOption ? selectedOption.original : null, 
-            district: null, 
-            ward: null 
+        setShippingInfo(prev => ({
+            ...prev,
+            province: selectedOption ? selectedOption.original : null,
+            district: null,
+            ward: null
         }));
         setDistricts([]);
         setWards([]);
@@ -116,8 +116,8 @@ const CheckoutPage = () => {
     };
 
     const handleDistrictChange = async (selectedOption) => {
-        setShippingInfo(prev => ({ 
-            ...prev, 
+        setShippingInfo(prev => ({
+            ...prev,
             district: selectedOption ? selectedOption.original : null,
             ward: null
         }));
@@ -146,7 +146,7 @@ const CheckoutPage = () => {
                     weight: 500,
                     insuranceValue: amount
                 });
-                
+
                 if (feeData && feeData.data && feeData.data.total) {
                     setShippingFee(feeData.data.total);
                 } else if (feeData && feeData.data && feeData.data.MONEY_TOTAL) {
@@ -174,58 +174,18 @@ const CheckoutPage = () => {
         setVoucherLoading(true);
         setVoucherError('');
         try {
-            // Lấy info voucher để preview discount
-            const info = await voucherService.checkVoucher(code);
-            // Tính discount phía client để hiển thị (validate thật sự xảy ra ở backend khi tạo order)
-            let discount = 0;
-            if (info.discountType === 'percentage') {
-                discount = Math.round(amount * (info.discountValue / 100));
-                if (info.maxDiscount && discount > info.maxDiscount) {
-                    discount = info.maxDiscount;
-                }
-            } else {
-                discount = info.discountValue;
-            }
-            discount = Math.min(discount, amount);
-
-            if (info.minOrderValue && amount < info.minOrderValue) {
-                setVoucherError(`Đơn hàng tối thiểu ${Number(info.minOrderValue).toLocaleString('vi-VN')}₫ để áp dụng voucher này.`);
-                setVoucherDiscount(0);
-                setVoucherInfo(null);
-                return;
-            }
-
-            if (info.status !== 'active') {
-                setVoucherError('Voucher đã hết hạn hoặc không hợp lệ.');
-                setVoucherDiscount(0);
-                setVoucherInfo(null);
-                return;
-            }
-
-            if (info.usageLimit && info.usedCount >= info.usageLimit) {
-                setVoucherError('Voucher đã hết lượt sử dụng.');
-                setVoucherDiscount(0);
-                setVoucherInfo(null);
-                return;
-            }
-
-            setVoucherDiscount(discount);
-            setVoucherInfo(info);
-            toast.success(`Áp dụng voucher thành công! Giảm ${discount.toLocaleString('vi-VN')}₫`);
-        } catch {
-            setVoucherError('Mã voucher không hợp lệ hoặc đã hết hạn.');
+            const result = await voucherService.previewVoucher(code, amount, cartItems.length || 1);
+            setVoucherDiscount(Number(result.discount));
+            setVoucherInfo(result);
+            toast.success(`Áp dụng voucher thành công! Giảm ${Number(result.discount).toLocaleString('vi-VN')}₫`);
+        } catch (err) {
+            const msg = err?.response?.data?.message || 'Mã voucher không hợp lệ hoặc đã hết hạn.';
+            setVoucherError(msg);
             setVoucherDiscount(0);
             setVoucherInfo(null);
         } finally {
             setVoucherLoading(false);
         }
-    };
-
-    const handleRemoveVoucher = () => {
-        setVoucherCode('');
-        setVoucherDiscount(0);
-        setVoucherInfo(null);
-        setVoucherError('');
     };
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -249,9 +209,9 @@ const CheckoutPage = () => {
         indicatorSeparator: () => ({ display: 'none' }),
         menu: (provided) => ({ ...provided, zIndex: 50, backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-color)' }),
         option: (provided, state) => ({
-            ...provided, 
-            color: 'var(--text-primary)', 
-            backgroundColor: state.isFocused ? 'var(--bg-secondary)' : 'transparent', 
+            ...provided,
+            color: 'var(--text-primary)',
+            backgroundColor: state.isFocused ? 'var(--bg-secondary)' : 'transparent',
             cursor: 'pointer'
         })
     };
@@ -276,9 +236,9 @@ const CheckoutPage = () => {
 
         try {
             const totalPayment = Math.max(0, amount - voucherDiscount + shippingFee);
-            
+
             const addressString = `${shippingInfo.address}, ${shippingInfo.ward ? shippingInfo.ward.WardName : ''}, ${shippingInfo.district ? shippingInfo.district.DistrictName : ''}, ${shippingInfo.province ? shippingInfo.province.ProvinceName : ''}`;
-            
+
             const payload = {
                 amount: totalPayment,
                 shippingFee: shippingFee,
@@ -355,7 +315,7 @@ const CheckoutPage = () => {
                                     <input type="email" name="email" value={shippingInfo.email} onChange={handleInputChange} className={inputClass} placeholder="Nhập email" />
                                     {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
                                 </div>
-                                
+
                                 <div className="md:col-span-2">
                                     <label className={labelClass}>Thành phố / Tỉnh <span className="text-red-500">*</span></label>
                                     <Select
@@ -494,7 +454,7 @@ const CheckoutPage = () => {
                                             <div className="mb-3 space-y-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
                                                 {availableVouchers.filter(v => amount >= (v.minOrderValue || 0)).length > 0 ? (
                                                     availableVouchers.filter(v => amount >= (v.minOrderValue || 0)).map(v => (
-                                                        <div key={v.voucherCode} onClick={() => {setVoucherCode(v.voucherCode); setShowVouchers(false);}} className="p-2 border border-blue-100 bg-blue-50/50 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors flex justify-between items-center">
+                                                        <div key={v.voucherCode} onClick={() => { setVoucherCode(v.voucherCode); setShowVouchers(false); }} className="p-2 border border-blue-100 bg-blue-50/50 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors flex justify-between items-center">
                                                             <div>
                                                                 <p className="text-xs font-bold text-blue-700">{v.voucherCode}</p>
                                                                 <p className="text-[10px] text-blue-600">{v.voucherName}</p>

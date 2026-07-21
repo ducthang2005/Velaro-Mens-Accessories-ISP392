@@ -2,7 +2,10 @@ package com.velaro.velaro_backend.service;
 
 import com.velaro.velaro_backend.dto.request.VoucherRequest;
 import com.velaro.velaro_backend.entity.Account;
+import com.velaro.velaro_backend.entity.UserVoucher;
+import com.velaro.velaro_backend.entity.Voucher;
 import com.velaro.velaro_backend.repository.AccountRepository;
+import com.velaro.velaro_backend.repository.UserVoucherRepository;
 import com.velaro.velaro_backend.repository.VoucherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,6 +24,7 @@ public class BirthdayVoucherScheduler {
     private final AccountRepository accountRepository;
     private final VoucherService voucherService;
     private final VoucherRepository voucherRepository;
+    private final UserVoucherRepository userVoucherRepository;
     private final EmailService emailService;
 
     private static final int DISCOUNT_PERCENT = 5;
@@ -61,8 +65,19 @@ public class BirthdayVoucherScheduler {
                 request.setEndDate(LocalDateTime.now().plusDays(VALID_DAYS));
                 request.setUsageLimit(1);
                 request.setStatus("active");
+                request.setScope("targeted"); // chỉ định riêng cho đúng account sinh nhật
 
                 voucherService.createVoucher(request);
+
+                // Lấy lại voucher vừa tạo để gắn UserVoucher (đảm bảo chỉ account này dùng được)
+                Voucher createdVoucher = voucherRepository.findByVoucherCode(voucherCode)
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy voucher vừa tạo: " + voucherCode));
+
+                UserVoucher userVoucher = new UserVoucher();
+                userVoucher.setAccount(account);
+                userVoucher.setVoucher(createdVoucher);
+                userVoucher.setStatus("available");
+                userVoucherRepository.save(userVoucher);
 
                 String expireDateStr = LocalDateTime.now().plusDays(VALID_DAYS)
                         .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));

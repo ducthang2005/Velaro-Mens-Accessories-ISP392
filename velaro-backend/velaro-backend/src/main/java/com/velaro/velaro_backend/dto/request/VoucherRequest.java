@@ -17,4 +17,5 @@ public class VoucherRequest {
     private LocalDateTime endDate;
     private Integer usageLimit;
     private String status;
+    private String scope;
 }

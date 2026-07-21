@@ -51,7 +51,8 @@ public class VoucherServiceImpl implements VoucherService {
             userVoucherRepository.deleteByVoucherVoucherId(voucherId);
             voucherRepository.deleteById(voucherId);
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            throw new RuntimeException("Voucher đã được áp dụng trong đơn hàng, không thể xoá. Vui lòng chuyển trạng thái sang Ngưng dùng.");
+            throw new RuntimeException(
+                    "Voucher đã được áp dụng trong đơn hàng, không thể xoá. Vui lòng chuyển trạng thái sang Ngưng dùng.");
         }
     }
 
@@ -84,9 +85,21 @@ public class VoucherServiceImpl implements VoucherService {
                 .filter(v -> v.getStartDate() == null || !now.isBefore(v.getStartDate()))
                 .filter(v -> v.getEndDate() == null || !now.isAfter(v.getEndDate()))
                 .filter(v -> v.getUsageLimit() == null || v.getUsedCount() < v.getUsageLimit())
-                .filter(v -> userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), v.getVoucherId())
-                        .map(uv -> !"used".equalsIgnoreCase(uv.getStatus()))
-                        .orElse(true)) // Include if not present or not used
+                .filter(v -> {
+                    if ("targeted".equalsIgnoreCase(v.getScope())) {
+                        // Voucher chỉ định riêng: chỉ hiện nếu user có UserVoucher status = "available"
+                        return userVoucherRepository
+                                .findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), v.getVoucherId())
+                                .map(uv -> "available".equalsIgnoreCase(uv.getStatus()))
+                                .orElse(false);
+                    } else {
+                        // Voucher công khai: loại nếu user đã dùng rồi
+                        return userVoucherRepository
+                                .findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), v.getVoucherId())
+                                .map(uv -> !"used".equalsIgnoreCase(uv.getStatus()))
+                                .orElse(true);
+                    }
+                })
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -99,7 +112,8 @@ public class VoucherServiceImpl implements VoucherService {
     }
 
     @Override
-    public BigDecimal calculateDiscountAndValidate(String voucherCode, String email, BigDecimal totalCartValue, int totalCartItems) {
+    public BigDecimal calculateDiscountAndValidate(String voucherCode, String email, BigDecimal totalCartValue,
+            int totalCartItems) {
         if (voucherCode == null || voucherCode.trim().isEmpty()) {
             return BigDecimal.ZERO;
         }
@@ -132,9 +146,22 @@ public class VoucherServiceImpl implements VoucherService {
                     "Đơn hàng chưa đạt giá trị tối thiểu (" + voucher.getMinOrderValue() + "đ) để áp dụng mã này.");
         }
 
-        if (voucher.getMinItemQuantity() != null && voucher.getMinItemQuantity() > 1 && totalCartItems < voucher.getMinItemQuantity()) {
+        if (voucher.getMinItemQuantity() != null && voucher.getMinItemQuantity() > 1
+                && totalCartItems < voucher.getMinItemQuantity()) {
             throw new RuntimeException(
                     "Đơn hàng cần có ít nhất " + voucher.getMinItemQuantity() + " sản phẩm để áp dụng mã này.");
+        }
+
+        // Nếu voucher là targeted, bắt buộc phải có UserVoucher available cho account
+        // này
+        if ("targeted".equalsIgnoreCase(voucher.getScope())) {
+            boolean eligible = userVoucherRepository
+                    .findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), voucher.getVoucherId())
+                    .map(uv -> "available".equalsIgnoreCase(uv.getStatus()))
+                    .orElse(false);
+            if (!eligible) {
+                throw new RuntimeException("Mã giảm giá này không áp dụng cho tài khoản của bạn.");
+            }
         }
 
         // Check if user has already used this voucher
@@ -173,11 +200,13 @@ public class VoucherServiceImpl implements VoucherService {
         entity.setStartDate(dto.getStartDate());
         entity.setEndDate(dto.getEndDate());
         entity.setUsageLimit(dto.getUsageLimit());
+        entity.setScope(dto.getScope() != null ? dto.getScope() : "public");
         if (dto.getStatus() != null) {
             entity.setStatus(dto.getStatus());
         }
 
-        if ("Expired".equalsIgnoreCase(entity.getStatus()) && entity.getEndDate() != null && LocalDateTime.now().isBefore(entity.getEndDate())) {
+        if ("Expired".equalsIgnoreCase(entity.getStatus()) && entity.getEndDate() != null
+                && LocalDateTime.now().isBefore(entity.getEndDate())) {
             entity.setStatus("active");
         }
     }
@@ -197,6 +226,21 @@ public class VoucherServiceImpl implements VoucherService {
         res.setUsageLimit(entity.getUsageLimit());
         res.setUsedCount(entity.getUsedCount());
         res.setStatus(entity.getStatus());
+        res.setScope(entity.getScope());
         return res;
+    }
+
+    @Override
+    public java.util.Map<String, Object> previewVoucher(String voucherCode, String email, BigDecimal totalCartValue,
+            int totalCartItems) {
+        BigDecimal discount = calculateDiscountAndValidate(voucherCode, email, totalCartValue, totalCartItems);
+        Voucher voucher = voucherRepository.findByVoucherCode(voucherCode.trim().toUpperCase())
+                .orElseThrow(() -> new RuntimeException("Voucher is invalid or expired."));
+
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        result.put("voucherCode", voucher.getVoucherCode());
+        result.put("voucherName", voucher.getVoucherName());
+        result.put("discount", discount);
+        return result;
     }
 }

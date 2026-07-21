@@ -49,5 +49,7 @@ public class Voucher {
 
     @Column(name = "status", length = 50)
     private String status = "active";
+    
+    @Column(name = "scope", length = 20)
+    private String scope = "public"; // "public" hoặc "targeted"
 }
-

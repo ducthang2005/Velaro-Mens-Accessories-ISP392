@@ -17,6 +17,7 @@ const emptyForm = {
     endDate: '',
     usageLimit: '',
     status: 'active',
+    scope: 'public',
 };
 
 const VoucherManagePage = () => {
@@ -69,6 +70,7 @@ const VoucherManagePage = () => {
             endDate: v.endDate ? v.endDate.substring(0, 16) : '',
             usageLimit: v.usageLimit ?? '',
             status: v.status || 'active',
+            scope: v.scope || 'public',
         });
         setErrors({});
         setEditId(v.voucherId);
@@ -111,6 +113,7 @@ const VoucherManagePage = () => {
             endDate: form.endDate || null,
             usageLimit: form.usageLimit !== '' ? Number(form.usageLimit) : null,
             status: form.status,
+            scope: form.scope,
         };
         try {
             if (editId) {
@@ -156,6 +159,15 @@ const VoucherManagePage = () => {
         return (
             <span className={`px-2 py-1 rounded text-xs font-medium border whitespace-nowrap ${map[status] || 'bg-tertiary text-textSecondary border-borderColor'}`}>
                 {textMap[status] || status}
+            </span>
+        );
+    };
+
+    const scopeBadge = (scope) => {
+        const isTargeted = scope === 'targeted';
+        return (
+            <span className={`px-2 py-1 rounded text-xs font-medium border whitespace-nowrap ${isTargeted ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' : 'bg-blue-500/10 text-blue-400 border-blue-500/20'}`}>
+                {isTargeted ? 'Chỉ định riêng' : 'Công khai'}
             </span>
         );
     };
@@ -267,13 +279,14 @@ const VoucherManagePage = () => {
                             <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                                 <tr>
                                     <th className="w-14 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">ID</th>
-                                    <th className="w-[12%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
-                                    <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Loại</th>
-                                    <th className="w-[13%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Giá trị</th>
-                                    <th className="w-[11%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tối thiểu</th>
-                                    <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Hạn dùng</th>
-                                    <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Đã dùng</th>
-                                    <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Trạng thái</th>
+                                    <th className="w-[11%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
+                                    <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Loại</th>
+                                    <th className="w-[12%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Giá trị</th>
+                                    <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tối thiểu</th>
+                                    <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Hạn dùng</th>
+                                    <th className="w-[8%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Đã dùng</th>
+                                    <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Trạng thái</th>
+                                    <th className="w-[11%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Phạm vi</th>
                                     <th className="w-20 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap"></th>
                                 </tr>
                             </thead>
@@ -302,6 +315,7 @@ const VoucherManagePage = () => {
                                             {v.usedCount} / {v.usageLimit ?? '∞'}
                                         </td>
                                         <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>{statusBadge(v.status)}</td>
+                                        <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>{scopeBadge(v.scope)}</td>
                                         <td className={`px-3 py-1 align-middle text-right leading-none ${rowHeightClass}`}>
                                             <div className="flex gap-2 justify-end items-center min-h-[24px]">
                                                 <button onClick={() => openEdit(v)} className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors" title="Sửa">
@@ -444,6 +458,21 @@ const VoucherManagePage = () => {
                                     <option value="active">Hoạt động</option>
                                     <option value="inactive">Ngưng dùng</option>
                                 </select>
+                            </div>
+
+                            {/* Phạm vi áp dụng */}
+                            <div>
+                                <label className={labelClass}>Phạm vi áp dụng</label>
+                                <select className={inputClass} value={form.scope}
+                                    onChange={e => setForm(p => ({ ...p, scope: e.target.value }))}>
+                                    <option value="public">Công khai (ai cũng dùng được)</option>
+                                    <option value="targeted">Chỉ định riêng (theo từng khách hàng)</option>
+                                </select>
+                                {form.scope === 'targeted' && (
+                                    <p className="text-xs text-orange-400 mt-1">
+                                        Lưu ý: voucher chỉ định riêng cần được gán cho khách hàng cụ thể (qua hệ thống tự động, VD: voucher sinh nhật) thì mới sử dụng được.
+                                    </p>
+                                )}
                             </div>
                         </div>
 

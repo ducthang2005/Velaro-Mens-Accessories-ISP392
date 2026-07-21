@@ -8,13 +8,23 @@ import java.util.List;
 
 public interface VoucherService {
     VoucherResponse createVoucher(VoucherRequest request);
+
     VoucherResponse updateVoucher(int voucherId, VoucherRequest request);
+
     void deleteVoucher(int voucherId);
+
     VoucherResponse getVoucherById(int voucherId);
+
     List<VoucherResponse> getAllVouchers();
+
     VoucherResponse getVoucherByCode(String code);
+
     List<VoucherResponse> getAvailableVouchersForUser(String email);
-    
-    // Method to calculate discount and validate voucher for checkout
-    BigDecimal calculateDiscountAndValidate(String voucherCode, String email, BigDecimal totalCartValue, int totalCartItems);
+
+    BigDecimal calculateDiscountAndValidate(String voucherCode, String email, BigDecimal totalCartValue,
+            int totalCartItems);
+
+    // Preview voucher cho checkout - có check account (scope/targeted)
+    java.util.Map<String, Object> previewVoucher(String voucherCode, String email, BigDecimal totalCartValue,
+            int totalCartItems);
 }

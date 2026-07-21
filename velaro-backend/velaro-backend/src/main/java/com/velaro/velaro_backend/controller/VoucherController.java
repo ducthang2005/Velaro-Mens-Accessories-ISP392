@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -55,9 +56,26 @@ public class VoucherController {
         return ResponseEntity.ok(voucherService.getAvailableVouchersForUser(principal.getName()));
     }
 
-    // Customer endpoint (optional, e.g. for checking voucher status without applying)
+    // Customer endpoint (optional, e.g. for checking voucher status without
+    // applying)
     @GetMapping("/check/{code}")
     public ResponseEntity<VoucherResponse> checkVoucher(@PathVariable String code) {
         return ResponseEntity.ok(voucherService.getVoucherByCode(code));
+    }
+
+    @GetMapping("/preview")
+    public ResponseEntity<?> previewVoucher(
+            @RequestParam String code,
+            @RequestParam BigDecimal amount,
+            @RequestParam(defaultValue = "1") int itemCount,
+            java.security.Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).body(java.util.Map.of("message", "Vui lòng đăng nhập."));
+        }
+        try {
+            return ResponseEntity.ok(voucherService.previewVoucher(code, principal.getName(), amount, itemCount));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
     }
 }

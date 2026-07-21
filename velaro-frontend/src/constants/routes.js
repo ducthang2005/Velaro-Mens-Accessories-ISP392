@@ -6,6 +6,7 @@ export const ROUTES = {
     // Product
     PRODUCTS: "/products",
     PRODUCT_DETAIL: "/products/:id",
+    COMBOS: "/combos",
 
     // Auth
     LOGIN: "/login",
@@ -31,6 +32,7 @@ export const ROUTES = {
     MANAGER_CUSTOMERS: "/manager/customers",
     MANAGER_CATEGORIES: "/manager/categories",
     MANAGER_ORDERS: "/manager/orders",
+    MANAGER_VOUCHERS: "/manager/vouchers",
 
     // Staff
     STAFF_DASHBOARD: "/staff/dashboard",

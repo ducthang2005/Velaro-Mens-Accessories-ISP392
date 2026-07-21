@@ -6,7 +6,9 @@ import java.math.BigDecimal;
 
 @Data
 @Entity
-@Table(name = "ProductVariant")
+@Table(name = "ProductVariant", indexes = {
+    @Index(name = "idx_variant_productid", columnList = "productId")
+})
 public class ProductVariant {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

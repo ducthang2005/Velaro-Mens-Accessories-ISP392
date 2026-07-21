@@ -5,7 +5,7 @@ import productService from "../../services/productService";
 import {
     LayoutDashboard, Package, FolderTree,
     ShoppingCart, Users, Tags,
-    TrendingUp, Activity, DollarSign, Box, Truck, RotateCcw
+    TrendingUp, Activity, DollarSign, Box, Truck, RotateCcw, Layers
 } from "lucide-react";
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -21,6 +21,7 @@ import OrderList from './OrderList';
 import ShipmentPage from './ShipmentPage';
 import InventoryPage from './InventoryPage';
 import ReturnManagement from './ReturnManagement';
+import ComboManagePage from './ComboManagePage';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -179,6 +180,7 @@ export default function Dashboard() {
         { id: "dashboard", label: "Tổng quan", icon: LayoutDashboard },
         { id: "products", label: "Sản phẩm", icon: Package },
         { id: "categories", label: "Danh mục", icon: FolderTree },
+        { id: "combos", label: "Combo / Bộ sưu tập", icon: Layers },
         { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
         { id: "returns", label: "Trả hàng / Hoàn tiền", icon: RotateCcw },
         { id: "shipments", label: "Vận chuyển", icon: Truck },
@@ -387,13 +389,19 @@ export default function Dashboard() {
 
                     <div className={activeTab === 'products' ? "block" : "hidden"}>
                         <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
-                            <ProductList />
+                            <ProductList isActive={activeTab === 'products'} />
                         </div>
                     </div>
 
                     <div className={activeTab === 'categories' ? "block" : "hidden"}>
                         <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
                             <CategoryList />
+                        </div>
+                    </div>
+
+                    <div className={activeTab === 'combos' ? "block" : "hidden"}>
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
+                            <ComboManagePage isActive={activeTab === 'combos'} />
                         </div>
                     </div>
 
@@ -434,7 +442,7 @@ export default function Dashboard() {
 
                     <div className={activeTab === 'inventory' ? "block" : "hidden"}>
                         <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-borderColor p-2">
-                            <InventoryPage />
+                            <InventoryPage isActive={activeTab === 'inventory'} />
                         </div>
                     </div>
                 </div>

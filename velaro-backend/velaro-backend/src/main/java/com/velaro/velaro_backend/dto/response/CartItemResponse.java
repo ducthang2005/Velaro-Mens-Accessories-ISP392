@@ -6,9 +6,14 @@ import java.math.BigDecimal;
 @Data
 public class CartItemResponse {
     private int cartItemId;
-    private int variantId;
-    private int productId;
+    private Integer variantId;
+    private Integer productId;
     private String productName;
+    
+    private Integer comboId;
+    private String comboName;
+    private String comboSelections;
+
     private String imageUrl;
     private String sku;
     private String size;

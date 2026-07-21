@@ -79,7 +79,7 @@ public class OrderScheduler {
                         .findByAccountAccountIdAndVoucherVoucherId(
                                 order.getAccount().getAccountId(),
                                 voucher.getVoucherId())
-                        .ifPresent(uv -> {
+                        .forEach(uv -> {
                             uv.setStatus("available");
                             userVoucherRepository.save(uv);
                         });

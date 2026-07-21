@@ -188,6 +188,34 @@ const CheckoutPage = () => {
         }
     };
 
+    const handleRemoveVoucher = () => {
+        setVoucherCode('');
+        setVoucherDiscount(0);
+        setVoucherInfo(null);
+        setVoucherError('');
+        toast.info("Đã gỡ voucher.");
+    };
+
+    const handleSelectSuggestedVoucher = async (code) => {
+        setVoucherCode(code);
+        setShowVouchers(false);
+        setVoucherLoading(true);
+        setVoucherError('');
+        try {
+            const result = await voucherService.previewVoucher(code, amount, cartItems.length || 1);
+            setVoucherDiscount(Number(result.discount));
+            setVoucherInfo(result);
+            toast.success(`Áp dụng voucher ${code} thành công! Giảm ${Number(result.discount).toLocaleString('vi-VN')}₫`);
+        } catch (err) {
+            const msg = err?.response?.data?.message || 'Mã voucher không hợp lệ hoặc đã hết hạn.';
+            setVoucherError(msg);
+            setVoucherDiscount(0);
+            setVoucherInfo(null);
+        } finally {
+            setVoucherLoading(false);
+        }
+    };
+
     // ─────────────────────────────────────────────────────────────────────────
 
     const customStyles = {
@@ -422,7 +450,19 @@ const CheckoutPage = () => {
                                         </div>
                                         <div className="flex-1">
                                             <h3 className="text-sm font-bold text-textPrimary line-clamp-2">{item.productName}</h3>
-                                            <p className="text-xs text-textSecondary mt-1">{item.color} / {item.size}</p>
+                                            {item.comboId ? (
+                                                item.comboSelections && (
+                                                    <div className="text-xs text-textSecondary mt-1 space-y-0.5">
+                                                        {item.comboSelections.split(' | ').map((sel, idx) => (
+                                                            <p key={idx}>• {sel}</p>
+                                                        ))}
+                                                    </div>
+                                                )
+                                            ) : (
+                                                <p className="text-xs text-textSecondary mt-1">
+                                                    {[item.color, item.size].filter(Boolean).join(' / ')}
+                                                </p>
+                                            )}
                                             <p className="text-sm font-semibold text-yellow-600 mt-1">{((item.price || item.unitPrice || 0) * item.quantity).toLocaleString('vi-VN')}₫</p>
                                         </div>
                                     </div>
@@ -450,27 +490,45 @@ const CheckoutPage = () => {
                                                 {showVouchers ? 'Ẩn danh sách Voucher' : 'Xem Voucher khả dụng'}
                                             </button>
                                         </div>
-                                        {showVouchers && availableVouchers.length > 0 && (
-                                            <div className="mb-3 space-y-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
-                                                {availableVouchers.filter(v => amount >= (v.minOrderValue || 0)).length > 0 ? (
-                                                    availableVouchers.filter(v => amount >= (v.minOrderValue || 0)).map(v => (
-                                                        <div key={v.voucherCode} onClick={() => { setVoucherCode(v.voucherCode); setShowVouchers(false); }} className="p-2 border border-blue-100 bg-blue-50/50 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors flex justify-between items-center">
-                                                            <div>
-                                                                <p className="text-xs font-bold text-blue-700">{v.voucherCode}</p>
-                                                                <p className="text-[10px] text-blue-600">{v.voucherName}</p>
-                                                                <p className="text-[10px] text-textSecondary italic mt-0.5">Đơn tối thiểu: {(v.minOrderValue || 0).toLocaleString('vi-VN')}₫</p>
+                                        {showVouchers && (() => {
+                                            const itemCount = cartItems.length || 1;
+                                            const eligibleVouchers = availableVouchers.filter(v =>
+                                                amount >= (v.minOrderValue || 0) &&
+                                                itemCount >= (v.minItemQuantity || 1)
+                                            );
+                                            if (eligibleVouchers.length === 0) {
+                                                return <p className="text-xs text-textSecondary mb-3 italic">Không có voucher nào phù hợp với đơn hàng hiện tại.</p>;
+                                            }
+                                            return (
+                                                <div className="mb-3 space-y-2 max-h-52 overflow-y-auto pr-1 custom-scrollbar">
+                                                    {eligibleVouchers.map(v => {
+                                                        const discountText = v.discountType === 'percentage'
+                                                            ? `Giảm ${v.discountValue}%${v.maxDiscount ? ` (tối đa ${Number(v.maxDiscount).toLocaleString('vi-VN')}₫)` : ''}`
+                                                            : `Giảm ${Number(v.discountValue).toLocaleString('vi-VN')}₫`;
+                                                        return (
+                                                            <div
+                                                                key={v.voucherCode}
+                                                                onClick={() => handleSelectSuggestedVoucher(v.voucherCode)}
+                                                                className="p-3 border border-blue-200 bg-blue-50/60 rounded-lg flex justify-between items-center cursor-pointer hover:bg-blue-100 hover:border-blue-400 transition-all"
+                                                            >
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className="text-base">🎟️</span>
+                                                                    <div>
+                                                                        <p className="text-xs font-bold text-blue-700">{v.voucherCode}</p>
+                                                                        <p className="text-[10px] text-blue-600">{discountText}</p>
+                                                                        {v.minOrderValue > 0 && (
+                                                                            <p className="text-[10px] text-gray-400 italic">Đơn tối thiểu: {Number(v.minOrderValue).toLocaleString('vi-VN')}₫</p>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                                <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-semibold whitespace-nowrap">Áp dụng</span>
                                                             </div>
-                                                            <span className="text-[10px] bg-blue-200 text-blue-800 px-2 py-0.5 rounded-full">Sử dụng</span>
-                                                        </div>
-                                                    ))
-                                                ) : (
-                                                    <p className="text-xs text-textSecondary mb-3 italic">Chưa có voucher nào đủ điều kiện cho đơn hàng {amount.toLocaleString('vi-VN')}₫.</p>
-                                                )}
-                                            </div>
-                                        )}
-                                        {showVouchers && availableVouchers.length === 0 && (
-                                            <p className="text-xs text-textSecondary mb-3 italic">Hiện tại không có voucher nào trên hệ thống.</p>
-                                        )}
+                                                        );
+                                                    })}
+                                                </div>
+                                            );
+                                        })()}
+
                                         <div className="flex gap-2">
                                             <input
                                                 type="text"

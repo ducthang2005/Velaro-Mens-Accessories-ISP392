@@ -17,8 +17,8 @@ export default function Navbar() {
             <div className="max-w-[1440px] mx-auto flex justify-between items-center px-10 py-6">
 
                 {/* Logo sang trọng hơn với tracking lớn */}
-                <a 
-                    href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : user.role?.toLowerCase() === ROLES.MANAGER ? ROUTES.MANAGER_DASHBOARD : ROUTES.STAFF_DASHBOARD) : ROUTES.HOME} 
+                <a
+                    href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : user.role?.toLowerCase() === ROLES.MANAGER ? ROUTES.MANAGER_DASHBOARD : ROUTES.STAFF_DASHBOARD) : ROUTES.HOME}
                     className="cursor-pointer flex items-center gap-4"
                 >
                     <img src={logoImg} alt="Velaro Logo" className="h-10 w-auto object-contain" />
@@ -32,6 +32,7 @@ export default function Navbar() {
                         <>
                             <a href={ROUTES.HOME} className={navLinkClass}>TRANG CHỦ</a>
                             <a href={ROUTES.PRODUCTS} className={navLinkClass}>SẢN PHẨM</a>
+                            <a href={ROUTES.COMBOS} className={navLinkClass}>COMBO</a>
                         </>
                     )}
 
@@ -54,10 +55,10 @@ export default function Navbar() {
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                                         </svg>
                                     </a>
-                                    <NotificationBell/>
+                                    <NotificationBell />
                                 </>
                             )}
-                            
+
                             {[ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) && (
                                 <button onClick={logout} className="flex items-center gap-2 text-sm text-textPrimary/80 hover:text-textPrimary transition-colors">
                                     <LogOut className="w-4 h-4" />

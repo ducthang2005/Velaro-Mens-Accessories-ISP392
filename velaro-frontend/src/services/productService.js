@@ -43,17 +43,25 @@ const productService = {
   },
 
   uploadImage: async (productId, formData) => {
-    const { data } = await api.post(
-      API_ENDPOINTS.PRODUCT_UPLOAD_IMAGE(productId),
-      formData,
-      {
+    const token = localStorage.getItem("token");
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+    const response = await fetch(baseUrl + API_ENDPOINTS.PRODUCT_UPLOAD_IMAGE(productId), {
+        method: "POST",
         headers: {
-          "Content-Type": "multipart/form-data",
+            "Authorization": `Bearer ${token}`
         },
-      }
-    );
-
-    return data;
+        body: formData
+    });
+    
+    if (!response.ok) {
+        let errorMsg = "Upload failed with status " + response.status;
+        try {
+            const errData = await response.json();
+            errorMsg = errData.error || errData.message || errorMsg;
+        } catch (e) {}
+        throw new Error(errorMsg);
+    }
+    return await response.json();
   },
 
   // Variants

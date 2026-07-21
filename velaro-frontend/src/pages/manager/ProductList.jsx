@@ -4,7 +4,7 @@ import categoryService from "../../services/categoryService";
 import brandService from "../../services/brandService";
 import { toast } from "react-toastify";
 
-export default function ProductList() {
+export default function ProductList({ isActive }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -84,25 +84,35 @@ export default function ProductList() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [products, categories, brands] = await Promise.all([
-          productService.getAll(),
-          categoryService.getAll(),
-          brandService.getAll(),
-        ]);
-
-        setProducts(products);
-        setCategories(categories);
-        setBrands(brands);
+        setLoading(true);
+        const productsData = await productService.getAll();
+        setProducts(productsData);
       } catch (error) {
         setError("Không thể tải dữ liệu");
         console.error(error);
       } finally {
         setLoading(false);
       }
+      
+      // Load categories and brands in background
+      if (categories.length === 0 || brands.length === 0) {
+          try {
+              const [cats, brnds] = await Promise.all([
+                  categoryService.getAll(),
+                  brandService.getAll()
+              ]);
+              setCategories(cats);
+              setBrands(brnds);
+          } catch(err) {
+              console.error("Failed to fetch dependencies in background:", err);
+          }
+      }
     };
 
-    fetchData();
-  }, []);
+    if (isActive !== false) {
+      fetchData();
+    }
+  }, [isActive]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -122,14 +132,37 @@ export default function ProductList() {
     setDeletedVariants([]);
   };
 
-  const handleAddNew = () => {
+  const loadDependenciesIfNeeded = async () => {
+      if (categories.length === 0 || brands.length === 0) {
+          toast.info("Đang tải dữ liệu danh mục & thương hiệu...", { autoClose: 1000 });
+          try {
+              const [cats, brnds] = await Promise.all([
+                  categoryService.getAll(),
+                  brandService.getAll()
+              ]);
+              setCategories(cats);
+              setBrands(brnds);
+          } catch(err) {
+              toast.error("Lỗi tải danh mục/thương hiệu");
+          }
+      }
+  };
+
+  const handleAddNew = async () => {
+    await loadDependenciesIfNeeded();
     resetModal();
     setShowModal(true);
   };
 
   const handleEdit = async (product) => {
-    const cat = categories.find(c => c.categoryName === product.categoryName);
-    const brand = brands.find(b => b.brandName === product.brandName);
+    await loadDependenciesIfNeeded();
+    
+    // Ensure we use the latest state directly for categories/brands if it was just loaded
+    const currentCats = categories.length > 0 ? categories : await categoryService.getAll();
+    const currentBrands = brands.length > 0 ? brands : await brandService.getAll();
+    
+    const cat = currentCats.find(c => c.categoryName === product.categoryName);
+    const brand = currentBrands.find(b => b.brandName === product.brandName);
     setEditingId(product.productId);
     setForm({
       productName: product.productName,

@@ -18,8 +18,17 @@ public class CartItem {
     private Cart cart;
 
     @ManyToOne
-    @JoinColumn(name = "variantId", nullable = false)
+    @JoinColumn(name = "variantId", nullable = true) // Now nullable to support combo
     private ProductVariant variant;
+
+    @Column(name = "comboId", nullable = true)
+    private Integer comboId;
+
+    @Column(name = "comboSelections", columnDefinition = "text")
+    private String comboSelections;
+
+    @Column(name = "comboVariantIds")
+    private String comboVariantIds;
 
     @Column(name = "quantity", nullable = false)
     private int quantity = 1;

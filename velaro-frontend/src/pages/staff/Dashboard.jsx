@@ -80,8 +80,10 @@ export default function StaffDashboard() {
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
+    const [loadingDashboard, setLoadingDashboard] = useState(true);
+
     const loadOrders = () => {
-        fetch(`${API_BASE_URL}/orders/manager/all`, { headers })
+        return fetch(`${API_BASE_URL}/orders/manager/all`, { headers })
             .then((r) => {
                 if (r.status === 401 || r.status === 403) {
                     localStorage.clear();
@@ -91,48 +93,61 @@ export default function StaffDashboard() {
                 return r.json();
             })
             .then(data => {
-                if (Array.isArray(data)) setOrders(data);
-                else setOrders([]);
+                const list = Array.isArray(data) ? data : [];
+                setOrders(list);
+                return list;
             })
-            .catch(console.error);
+            .catch((e) => {
+                console.error(e);
+                return [];
+            });
     };
 
-    useEffect(() => {
-        loadOrders();
-    }, []);
-
     const loadTickets = () => {
-        fetch(`${API_BASE_URL}/support/tickets`, { headers })
+        return fetch(`${API_BASE_URL}/support/tickets`, { headers })
             .then((r) => {
-                if (r.status === 401 || r.status === 403) {
-                    return [];
-                }
+                if (r.status === 401 || r.status === 403) return [];
                 return r.json();
             })
             .then(data => {
-                if (Array.isArray(data)) setTickets(data);
-                else setTickets([]);
+                const list = Array.isArray(data) ? data : [];
+                setTickets(list);
+                return list;
             })
-            .catch(console.error);
+            .catch((e) => {
+                console.error(e);
+                return [];
+            });
     };
-
-    useEffect(() => {
-        loadTickets();
-    }, []);
 
     const loadReturns = () => {
         const url = returnStatusFilter === "all"
             ? `${API_BASE_URL}/staff/returns`
             : `${API_BASE_URL}/staff/returns?status=${returnStatusFilter}`;
-        fetch(url, { headers })
+        return fetch(url, { headers })
             .then((r) => {
                 if (r.status === 401 || r.status === 403) return [];
                 return r.json();
             })
-            .then((data) => setReturns(Array.isArray(data) ? data : []))
-            .catch(console.error);
+            .then((data) => {
+                const list = Array.isArray(data) ? data : [];
+                setReturns(list);
+                return list;
+            })
+            .catch((e) => {
+                console.error(e);
+                return [];
+            });
     };
 
+    // Load initial data concurrently using Promise.all for maximum speed
+    useEffect(() => {
+        setLoadingDashboard(true);
+        Promise.all([loadOrders(), loadTickets(), loadReturns()])
+            .finally(() => setLoadingDashboard(false));
+    }, []);
+
+    // Reload returns when status filter changes
     useEffect(() => {
         loadReturns();
     }, [returnStatusFilter]);
@@ -427,7 +442,11 @@ export default function StaffDashboard() {
                     ].map((s) => (
                         <div key={s.label} className="bg-secondary rounded-xl border border-borderColor p-4">
                             <p className="text-xs text-textSecondary">{s.label}</p>
-                            <p className={`text-2xl font-bold mt-1 ${s.color}`}>{s.value}</p>
+                            {loadingDashboard ? (
+                                <div className="h-8 w-12 bg-primary/40 rounded animate-pulse mt-1" />
+                            ) : (
+                                <p className={`text-2xl font-bold mt-1 ${s.color}`}>{s.value}</p>
+                            )}
                         </div>
                     ))}
                 </div>

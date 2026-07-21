@@ -86,18 +86,15 @@ public class VoucherServiceImpl implements VoucherService {
                 .filter(v -> v.getEndDate() == null || !now.isAfter(v.getEndDate()))
                 .filter(v -> v.getUsageLimit() == null || v.getUsedCount() < v.getUsageLimit())
                 .filter(v -> {
+                    java.util.List<com.velaro.velaro_backend.entity.UserVoucher> uvList =
+                            userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), v.getVoucherId());
                     if ("targeted".equalsIgnoreCase(v.getScope())) {
                         // Voucher chỉ định riêng: chỉ hiện nếu user có UserVoucher status = "available"
-                        return userVoucherRepository
-                                .findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), v.getVoucherId())
-                                .map(uv -> "available".equalsIgnoreCase(uv.getStatus()))
-                                .orElse(false);
+                        return uvList.stream().anyMatch(uv -> "available".equalsIgnoreCase(uv.getStatus()));
                     } else {
-                        // Voucher công khai: loại nếu user đã dùng rồi
-                        return userVoucherRepository
-                                .findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), v.getVoucherId())
-                                .map(uv -> !"used".equalsIgnoreCase(uv.getStatus()))
-                                .orElse(true);
+                        // Voucher công khai: loại nếu user đã dùng rồi (tất cả records đều "used")
+                        if (uvList.isEmpty()) return true;
+                        return uvList.stream().noneMatch(uv -> "used".equalsIgnoreCase(uv.getStatus()));
                     }
                 })
                 .map(this::mapToResponse)
@@ -152,38 +149,39 @@ public class VoucherServiceImpl implements VoucherService {
                     "Đơn hàng cần có ít nhất " + voucher.getMinItemQuantity() + " sản phẩm để áp dụng mã này.");
         }
 
-        // Nếu voucher là targeted, bắt buộc phải có UserVoucher available cho account
-        // này
+        // Nếu voucher là targeted, bắt buộc phải có UserVoucher available cho account này
+        java.util.List<com.velaro.velaro_backend.entity.UserVoucher> uvList =
+                userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), voucher.getVoucherId());
         if ("targeted".equalsIgnoreCase(voucher.getScope())) {
-            boolean eligible = userVoucherRepository
-                    .findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), voucher.getVoucherId())
-                    .map(uv -> "available".equalsIgnoreCase(uv.getStatus()))
-                    .orElse(false);
+            boolean eligible = uvList.stream().anyMatch(uv -> "available".equalsIgnoreCase(uv.getStatus()));
             if (!eligible) {
                 throw new RuntimeException("Mã giảm giá này không áp dụng cho tài khoản của bạn.");
             }
         }
 
         // Check if user has already used this voucher
-        userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(account.getAccountId(), voucher.getVoucherId())
-                .ifPresent(uv -> {
-                    if ("used".equalsIgnoreCase(uv.getStatus())) {
-                        throw new RuntimeException("Bạn đã sử dụng mã giảm giá này rồi.");
-                    }
-                });
+        boolean alreadyUsed = uvList.stream().anyMatch(uv -> "used".equalsIgnoreCase(uv.getStatus()));
+        if (alreadyUsed) {
+            throw new RuntimeException("Bạn đã sử dụng mã giảm giá này rồi.");
+        }
 
         // calculate discount
         BigDecimal discount = BigDecimal.ZERO;
-        if ("percentage".equalsIgnoreCase(voucher.getDiscountType())) {
-            // e.g., discountValue = 10 for 10%
-            BigDecimal percentage = voucher.getDiscountValue().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-            discount = totalCartValue.multiply(percentage);
-            if (voucher.getMaxDiscount() != null && discount.compareTo(voucher.getMaxDiscount()) > 0) {
-                discount = voucher.getMaxDiscount();
+        String type = voucher.getDiscountType() != null ? voucher.getDiscountType().trim().toLowerCase() : "";
+
+        if (type.contains("percent") || type.contains("%") || type.contains("phần trăm") || type.contains("phan tram")) {
+            if (voucher.getDiscountValue() != null) {
+                BigDecimal percentage = voucher.getDiscountValue().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+                discount = totalCartValue.multiply(percentage);
+                if (voucher.getMaxDiscount() != null && discount.compareTo(voucher.getMaxDiscount()) > 0) {
+                    discount = voucher.getMaxDiscount();
+                }
             }
-        } else if ("fixed".equalsIgnoreCase(voucher.getDiscountType())
-                || "amount".equalsIgnoreCase(voucher.getDiscountType())) {
-            discount = voucher.getDiscountValue();
+        } else {
+            // Fixed / Cố định / Amount or any fixed value
+            if (voucher.getDiscountValue() != null) {
+                discount = voucher.getDiscountValue();
+            }
         }
 
         return discount.min(totalCartValue); // Discount cannot exceed total cart value

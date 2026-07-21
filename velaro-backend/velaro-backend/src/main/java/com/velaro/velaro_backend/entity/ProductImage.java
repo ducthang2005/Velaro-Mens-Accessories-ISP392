@@ -5,7 +5,9 @@ import lombok.Data;
 
 @Data
 @Entity
-@Table(name = "ProductImage")
+@Table(name = "ProductImage", indexes = {
+    @Index(name = "idx_productimage_productid", columnList = "productId")
+})
 public class ProductImage {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

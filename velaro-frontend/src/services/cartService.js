@@ -7,10 +7,12 @@ const cartService = {
         return data;
     },
 
-    addItem: async (variantId, quantity = 1) => {
+    addItem: async (payload, quantity = 1) => {
+        // If payload is a number/string, it's a variantId. If it's an object, it's the full request.
+        const requestBody = typeof payload === 'object' ? payload : { variantId: payload, quantity };
         const { data } = await api.post(
             API_ENDPOINTS.CART_ITEMS,
-            { variantId, quantity }
+            requestBody
         );
         return data;
     },

@@ -44,6 +44,8 @@ public class OrderServiceImpl implements OrderService {
     private final ShipmentRepository shipmentRepository;
     private final InventoryService inventoryService;
     private final EmailService emailService;
+    private final ComboRepository comboRepository;
+    private final ProductImageRepository productImageRepository;
 
     @Override
     @Transactional
@@ -62,7 +64,16 @@ public class OrderServiceImpl implements OrderService {
         }
 
         BigDecimal totalCartValue = cartItems.stream()
-                .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .map(i -> {
+                    BigDecimal price = BigDecimal.ZERO;
+                    if (i.getComboId() != null) {
+                        Combo c = comboRepository.findById(i.getComboId()).orElse(null);
+                        if (c != null) price = BigDecimal.valueOf(c.getPrice());
+                    } else if (i.getVariant() != null) {
+                        price = i.getVariant().getPrice();
+                    }
+                    return price.multiply(BigDecimal.valueOf(i.getQuantity()));
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         int totalCartItems = cartItems.stream()
@@ -106,11 +117,23 @@ public class OrderServiceImpl implements OrderService {
         Order savedOrder = orderRepository.save(order);
 
         for (CartItem item : cartItems) {
-            inventoryService.checkAndReduceStock(item.getVariant().getVariantId(), item.getQuantity());
+            if (item.getVariant() != null) {
+                inventoryService.checkAndReduceStock(item.getVariant().getVariantId(), item.getQuantity());
+            } else if (item.getComboId() != null && item.getComboVariantIds() != null) {
+                String[] vIds = item.getComboVariantIds().split(",");
+                for (String vIdStr : vIds) {
+                    if (!vIdStr.trim().isEmpty()) {
+                        inventoryService.checkAndReduceStock(Integer.parseInt(vIdStr.trim()), item.getQuantity());
+                    }
+                }
+            }
 
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(savedOrder);
             orderItem.setVariant(item.getVariant());
+            orderItem.setComboId(item.getComboId());
+            orderItem.setComboSelections(item.getComboSelections());
+            orderItem.setComboVariantIds(item.getComboVariantIds());
             orderItem.setQuantity(item.getQuantity());
             orderItem.setAddedAt(LocalDateTime.now());
             orderItemRepository.save(orderItem);
@@ -150,7 +173,7 @@ public class OrderServiceImpl implements OrderService {
                 voucherRepository.save(v);
 
                 userVoucherRepository.findByAccountAccountIdAndVoucherVoucherId(
-                        order.getAccount().getAccountId(), v.getVoucherId()).ifPresent(uv -> {
+                        order.getAccount().getAccountId(), v.getVoucherId()).forEach(uv -> {
                             uv.setStatus("available");
                             userVoucherRepository.save(uv);
                         });
@@ -238,8 +261,7 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
         List<Order> orders = orderRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId());
-        if (orders.isEmpty())
-            return List.of();
+        if (orders.isEmpty()) return List.of();
 
         List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
 
@@ -249,25 +271,24 @@ public class OrderServiceImpl implements OrderService {
         java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdIn(orderIds)
                 .stream().collect(Collectors.groupingBy(p -> p.getOrder().getOrderId()));
 
+        // Pre-fetch combos and product images in batch to eliminate N+1 queries
+        List<OrderItem> allItems = itemsMap.values().stream().flatMap(java.util.Collection::stream).toList();
+        java.util.Map<Integer, Combo> comboCache = buildComboCache(allItems);
+        java.util.Map<Integer, String> imageCache = buildImageCache(allItems);
+
         return orders.stream().map(order -> {
             int oid = order.getOrderId();
             List<OrderItem> items = itemsMap.getOrDefault(oid, List.of());
             List<Payment> payments = paymentsMap.getOrDefault(oid, List.of());
-
-            String paymentMethodName = null;
-            if (!payments.isEmpty()) {
-                paymentMethodName = payments.get(0).getPaymentMethod().getMethodName();
-            }
-
-            return buildOrderResponse(order, items, paymentMethodName);
+            String paymentMethodName = payments.isEmpty() ? null : payments.get(0).getPaymentMethod().getMethodName();
+            return buildOrderResponse(order, items, paymentMethodName, comboCache, imageCache);
         }).collect(Collectors.toList());
     }
 
     @Override
     public List<OrderResponse> getAllOrders() {
         List<Order> orders = orderRepository.findAllByOrderByCreatedAtDesc();
-        if (orders.isEmpty())
-            return List.of();
+        if (orders.isEmpty()) return List.of();
 
         List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
 
@@ -277,21 +298,52 @@ public class OrderServiceImpl implements OrderService {
         java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdIn(orderIds)
                 .stream().collect(Collectors.groupingBy(p -> p.getOrder().getOrderId()));
 
+        // Pre-fetch combos and product images in batch to eliminate N+1 queries
+        List<OrderItem> allItems = itemsMap.values().stream().flatMap(java.util.Collection::stream).toList();
+        java.util.Map<Integer, Combo> comboCache = buildComboCache(allItems);
+        java.util.Map<Integer, String> imageCache = buildImageCache(allItems);
+
         return orders.stream().map(order -> {
             int oid = order.getOrderId();
             List<OrderItem> items = itemsMap.getOrDefault(oid, List.of());
             List<Payment> payments = paymentsMap.getOrDefault(oid, List.of());
-
-            String paymentMethodName = null;
-            if (!payments.isEmpty()) {
-                paymentMethodName = payments.get(0).getPaymentMethod().getMethodName();
-            }
-
-            return buildOrderResponse(order, items, paymentMethodName);
+            String paymentMethodName = payments.isEmpty() ? null : payments.get(0).getPaymentMethod().getMethodName();
+            return buildOrderResponse(order, items, paymentMethodName, comboCache, imageCache);
         }).collect(Collectors.toList());
     }
 
+    /** Pre-fetch all Combos needed by items in one batch query */
+    private java.util.Map<Integer, Combo> buildComboCache(List<OrderItem> items) {
+        List<Integer> comboIds = items.stream()
+                .filter(i -> i.getComboId() != null)
+                .map(OrderItem::getComboId)
+                .distinct().toList();
+        if (comboIds.isEmpty()) return java.util.Collections.emptyMap();
+        return comboRepository.findAllById(comboIds).stream()
+                .collect(Collectors.toMap(Combo::getComboId, c -> c));
+    }
+
+    /** Pre-fetch thumbnail image URLs for all products in one batch query */
+    private java.util.Map<Integer, String> buildImageCache(List<OrderItem> items) {
+        List<Integer> productIds = items.stream()
+                .filter(i -> i.getVariant() != null && i.getVariant().getProduct() != null)
+                .map(i -> i.getVariant().getProduct().getProductId())
+                .distinct().toList();
+        if (productIds.isEmpty()) return java.util.Collections.emptyMap();
+        java.util.Map<Integer, String> cache = new java.util.HashMap<>();
+        productImageRepository.findByProductProductIdIn(productIds).stream()
+                .filter(ProductImage::isThumbnail)
+                .forEach(img -> cache.putIfAbsent(img.getProduct().getProductId(), img.getImageUrl()));
+        return cache;
+    }
+
+
     private OrderResponse buildOrderResponse(Order order, List<OrderItem> items, String paymentMethodName) {
+        return buildOrderResponse(order, items, paymentMethodName, java.util.Collections.emptyMap(), java.util.Collections.emptyMap());
+    }
+
+    private OrderResponse buildOrderResponse(Order order, List<OrderItem> items, String paymentMethodName,
+            java.util.Map<Integer, Combo> comboCache, java.util.Map<Integer, String> imageCache) {
         OrderResponse res = new OrderResponse();
         res.setOrderId(order.getOrderId());
         res.setOrderCode(order.getOrderCode());
@@ -301,7 +353,16 @@ public class OrderServiceImpl implements OrderService {
         res.setShippingFee(order.getShippingFee());
 
         BigDecimal subtotal = items.stream()
-                .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .map(i -> {
+                    if (i.getComboId() != null) {
+                        Combo c = comboCache.get(i.getComboId());
+                        if (c == null) c = comboRepository.findById(i.getComboId()).orElse(null);
+                        return c != null ? BigDecimal.valueOf(c.getPrice()).multiply(BigDecimal.valueOf(i.getQuantity())) : BigDecimal.ZERO;
+                    } else if (i.getVariant() != null) {
+                        return i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity()));
+                    }
+                    return BigDecimal.ZERO;
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal discount = BigDecimal.ZERO;
@@ -317,18 +378,40 @@ public class OrderServiceImpl implements OrderService {
         res.setItems(items.stream().map(item -> {
             OrderItemDto itemDto = new OrderItemDto();
             itemDto.setOrderItemId(item.getOrderItemId());
-            itemDto.setProductId(item.getVariant().getProduct().getProductId());
-            itemDto.setProductName(item.getVariant().getProduct().getProductName());
-            itemDto.setColor(item.getVariant().getColor());
-            itemDto.setSize(item.getVariant().getSize());
             itemDto.setQuantity(item.getQuantity());
-            itemDto.setUnitPrice(item.getVariant().getPrice());
-            itemDto.setSubtotal(item.getVariant().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+
+            if (item.getComboId() != null) {
+                Combo combo = comboCache.get(item.getComboId());
+                if (combo == null) combo = comboRepository.findById(item.getComboId()).orElse(null);
+                if (combo != null) {
+                    itemDto.setComboId(combo.getComboId());
+                    itemDto.setProductName(combo.getComboName());
+                    itemDto.setImageUrl(combo.getImageUrl());
+                    itemDto.setComboSelections(item.getComboSelections());
+                    itemDto.setUnitPrice(BigDecimal.valueOf(combo.getPrice()));
+                    itemDto.setSubtotal(BigDecimal.valueOf(combo.getPrice()).multiply(BigDecimal.valueOf(item.getQuantity())));
+                }
+            } else if (item.getVariant() != null) {
+                ProductVariant variant = item.getVariant();
+                Product product = variant.getProduct();
+                String imageUrl = imageCache.get(product.getProductId());
+                if (imageUrl == null) {
+                    imageUrl = productImageRepository.findByProductProductId(product.getProductId())
+                            .stream().filter(ProductImage::isThumbnail)
+                            .map(ProductImage::getImageUrl).findFirst().orElse(null);
+                }
+                itemDto.setProductId(product.getProductId());
+                itemDto.setProductName(product.getProductName());
+                itemDto.setImageUrl(imageUrl);
+                itemDto.setColor(variant.getColor());
+                itemDto.setSize(variant.getSize());
+                itemDto.setUnitPrice(variant.getPrice());
+                itemDto.setSubtotal(variant.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+            }
             return itemDto;
         }).collect(Collectors.toList()));
 
         res.setPaymentMethod(paymentMethodName);
-
         return res;
     }
 
@@ -350,14 +433,18 @@ public class OrderServiceImpl implements OrderService {
         List<OrderItem> items = orderItemRepository.findByOrderOrderId(orderId);
         List<Payment> payments = paymentRepository.findByOrderOrderId(orderId);
 
+        // Pre-fetch combos and images in batch
+        java.util.Map<Integer, Combo> comboCache = buildComboCache(items);
+        java.util.Map<Integer, String> imageCache = buildImageCache(items);
+
         OrderDetailResponse res = new OrderDetailResponse();
         res.setOrderId(order.getOrderId());
         res.setOrderCode(order.getOrderCode());
         res.setOrderStatus(order.getOrderStatus());
         res.setShippingFee(order.getShippingFee());
         res.setCreatedAt(order.getCreatedAt());
-        res.setTrackingCode(order.getTrackingCode()); // <-- THÊM
-        res.setShippingService(order.getShippingService()); // <-- THÊM
+        res.setTrackingCode(order.getTrackingCode());
+        res.setShippingService(order.getShippingService());
 
         res.setCustomerName(order.getShippingName() != null ? order.getShippingName() : account.getFullName());
         res.setCustomerPhone(order.getShippingPhone() != null ? order.getShippingPhone() : account.getPhone());
@@ -366,7 +453,15 @@ public class OrderServiceImpl implements OrderService {
         res.setShippingDistrictId(order.getShippingDistrictId());
 
         BigDecimal subtotal = items.stream()
-                .map(i -> i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .map(i -> {
+                    if (i.getComboId() != null) {
+                        Combo c = comboCache.get(i.getComboId());
+                        return c != null ? BigDecimal.valueOf(c.getPrice()).multiply(BigDecimal.valueOf(i.getQuantity())) : BigDecimal.ZERO;
+                    } else if (i.getVariant() != null) {
+                        return i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity()));
+                    }
+                    return BigDecimal.ZERO;
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal discount = BigDecimal.ZERO;
@@ -388,18 +483,34 @@ public class OrderServiceImpl implements OrderService {
         List<OrderItemDto> itemDtos = items.stream().map(i -> {
             OrderItemDto dto = new OrderItemDto();
             dto.setOrderItemId(i.getOrderItemId());
-            dto.setProductId(i.getVariant().getProduct().getProductId());
-            dto.setProductName(i.getVariant().getProduct().getProductName());
-            dto.setColor(i.getVariant().getColor());
-            dto.setSize(i.getVariant().getSize());
             dto.setQuantity(i.getQuantity());
-            dto.setUnitPrice(i.getVariant().getPrice());
-            dto.setSubtotal(i.getVariant().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())));
+
+            if (i.getComboId() != null) {
+                Combo combo = comboCache.get(i.getComboId());
+                if (combo != null) {
+                    dto.setComboId(combo.getComboId());
+                    dto.setProductName(combo.getComboName());
+                    dto.setImageUrl(combo.getImageUrl());
+                    dto.setComboSelections(i.getComboSelections());
+                    dto.setUnitPrice(BigDecimal.valueOf(combo.getPrice()));
+                    dto.setSubtotal(BigDecimal.valueOf(combo.getPrice()).multiply(BigDecimal.valueOf(i.getQuantity())));
+                }
+            } else if (i.getVariant() != null) {
+                ProductVariant variant = i.getVariant();
+                Product product = variant.getProduct();
+                String imageUrl = imageCache.get(product.getProductId());
+                dto.setProductId(product.getProductId());
+                dto.setProductName(product.getProductName());
+                dto.setImageUrl(imageUrl);
+                dto.setColor(variant.getColor());
+                dto.setSize(variant.getSize());
+                dto.setUnitPrice(variant.getPrice());
+                dto.setSubtotal(variant.getPrice().multiply(BigDecimal.valueOf(i.getQuantity())));
+            }
             return dto;
         }).collect(Collectors.toList());
 
         res.setItems(itemDtos);
-
         return res;
     }
 
@@ -526,7 +637,7 @@ public class OrderServiceImpl implements OrderService {
                         .findByAccountAccountIdAndVoucherVoucherId(
                                 order.getAccount().getAccountId(),
                                 voucher.getVoucherId())
-                        .ifPresent(uv -> {
+                        .forEach(uv -> {
                             uv.setStatus("available");
                             userVoucherRepository.save(uv);
                         });
@@ -535,7 +646,16 @@ public class OrderServiceImpl implements OrderService {
             // Hoàn lại kho
             List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
             for (OrderItem item : items) {
-                inventoryService.restoreStock(item.getVariant().getVariantId(), item.getQuantity());
+                if (item.getVariant() != null) {
+                    inventoryService.restoreStock(item.getVariant().getVariantId(), item.getQuantity());
+                } else if (item.getComboId() != null && item.getComboVariantIds() != null) {
+                    String[] vIds = item.getComboVariantIds().split(",");
+                    for (String vIdStr : vIds) {
+                        if (!vIdStr.trim().isEmpty()) {
+                            inventoryService.restoreStock(Integer.parseInt(vIdStr.trim()), item.getQuantity());
+                        }
+                    }
+                }
             }
 
             notificationService.createNotification(

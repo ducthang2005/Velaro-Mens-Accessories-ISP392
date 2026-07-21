@@ -73,7 +73,9 @@ export default function BrandListPage() {
             setIsModalOpen(false);
             setEditingBrand(null);
         } catch (error) {
-            alert("Có lỗi xảy ra khi lưu!");
+            console.error(error);
+            const errorMsg = error.response?.data?.error || error.response?.data?.message || error.message;
+            alert("Có lỗi xảy ra khi lưu: " + errorMsg);
         } finally {
             setIsSubmitting(false);
         }

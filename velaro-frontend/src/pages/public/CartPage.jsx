@@ -73,10 +73,16 @@ export default function CartPage() {
                                         className="w-20 h-20 object-cover rounded bg-secondary"
                                     />
                                     <div className="flex-1">
-                                        <p className="font-medium text-sm">{item.productName}</p>
+                                        <p className="font-medium text-sm">{item.comboName ? item.comboName : item.productName}</p>
                                         <p className="text-xs text-textSecondary mt-1">
-                                            {item.size && <>Size: {item.size} </>}
-                                            {item.color && <>· Màu: {item.color}</>}
+                                            {item.comboId ? (
+                                                <span className="whitespace-pre-wrap">{item.comboSelections?.replace(/ \| /g, '\n')}</span>
+                                            ) : (
+                                                <>
+                                                    {item.size && <span>Size: {item.size} </span>}
+                                                    {item.color && <span>· Màu: {item.color}</span>}
+                                                </>
+                                            )}
                                         </p>
                                         <p className="text-sm font-semibold mt-1">{formatVND(item.price)}</p>
                                     </div>

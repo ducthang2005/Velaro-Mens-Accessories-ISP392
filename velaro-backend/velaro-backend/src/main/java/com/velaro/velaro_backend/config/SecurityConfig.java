@@ -99,7 +99,8 @@ public class SecurityConfig {
                                                                 "/api/products/**",
                                                                 "/api/categories/**",
                                                                 "/api/brands/**",
-                                                                "/api/vouchers/**")
+                                                                "/api/vouchers/**",
+                                                                "/api/combos/**")
                                                 .hasAnyRole("ADMIN", "MANAGER")
 
                                                 // Admin & Manager update
@@ -107,7 +108,8 @@ public class SecurityConfig {
                                                                 "/api/products/**",
                                                                 "/api/categories/**",
                                                                 "/api/brands/**",
-                                                                "/api/vouchers/**")
+                                                                "/api/vouchers/**",
+                                                                "/api/combos/**")
                                                 .hasAnyRole("ADMIN", "MANAGER")
 
                                                 // Admin & Manager delete
@@ -115,7 +117,8 @@ public class SecurityConfig {
                                                                 "/api/products/**",
                                                                 "/api/categories/**",
                                                                 "/api/brands/**",
-                                                                "/api/vouchers/**")
+                                                                "/api/vouchers/**",
+                                                                "/api/combos/**")
                                                 .hasAnyRole("ADMIN", "MANAGER")
 
                                                 // Admin, Manager & Staff support operations

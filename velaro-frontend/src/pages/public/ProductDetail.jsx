@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 import { useLocation } from "react-router-dom";
+import ImageZoomModal from "../../components/common/ImageZoomModal";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -21,6 +22,7 @@ export default function ProductDetail() {
     const [selectedSize, setSelectedSize] = useState(null);
     const [selectedColor, setSelectedColor] = useState(null);
     const [quantity, setQuantity] = useState(1);
+    const [isZoomOpen, setIsZoomOpen] = useState(false);
 
     const { user } = useAuth();
     const location = useLocation();
@@ -182,13 +184,23 @@ export default function ProductDetail() {
                         )}
 
                         {/* Khung Ảnh Chính */}
-                        <div className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative md:h-[580px] w-full bg-secondary overflow-hidden`}>
-                            <span className="absolute top-4 right-4 bg-accentGold text-black font-semibold text-[10px] tracking-widest uppercase px-2 py-0.5 z-10">MỚI</span>
+                        <div
+                            onClick={() => setIsZoomOpen(true)}
+                            className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative md:h-[580px] w-full bg-secondary overflow-hidden cursor-zoom-in group`}
+                            title="Click để phóng to ảnh"
+                        >
+                            <span className="absolute top-4 right-4 bg-accentGold text-black font-semibold text-[10px] tracking-widest uppercase px-2 py-0.5 z-10 shadow-md">MỚI</span>
                             <img
                                 src={mainImage}
                                 alt={product.productName}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
+                            {/* Hover overlay hint */}
+                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
+                                <span className="bg-black/80 border border-accentGold/60 text-accentGold text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-2 shadow-xl backdrop-blur-sm transform translate-y-2 group-hover:translate-y-0 transition-transform">
+                                    🔍 Nhấn để xem ảnh phóng to
+                                </span>
+                            </div>
                         </div>
                     </div>
 
@@ -335,6 +347,15 @@ export default function ProductDetail() {
 
                 <ProductReviewSection productId={id} user={user} />
             </div>
+
+            {/* Modal Phóng To Ảnh */}
+            <ImageZoomModal
+                isOpen={isZoomOpen}
+                onClose={() => setIsZoomOpen(false)}
+                imageSrc={mainImage}
+                gallery={gallery}
+                title={product.productName}
+            />
         </div>
     );
 }

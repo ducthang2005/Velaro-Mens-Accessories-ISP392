@@ -10,6 +10,8 @@ import ProductsPage from '../pages/public/ProductsPage'
 // PUBLIC
 import HomePage from '../pages/public/HomePage'
 import ProductDetail from '../pages/public/ProductDetail';
+import ComboDetail from '../pages/public/ComboDetail';
+import ComboPage from '../pages/public/ComboPage';
 import CartPage from '../pages/public/CartPage'
 
 // CUSTOMER
@@ -40,6 +42,7 @@ import BrandListPage from '../pages/manager/BrandListPage' // Đã chuyển sang
 import CustomerList from '../pages/manager/CustomerList'
 import ShipmentPage from '../pages/manager/ShipmentPage'
 import ReturnManagement from '../pages/manager/ReturnManagement'
+import VoucherManagePage from '../pages/manager/VoucherManagePage'
 
 // ADMIN PAGES
 import InternalAccounts from '../pages/admin/InternalAccounts'
@@ -79,6 +82,24 @@ export default function AppRoutes() {
         element={
           <MainLayout>
             <ProductDetail />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/combos"
+        element={
+          <MainLayout>
+            <ComboPage />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/combo/:id"
+        element={
+          <MainLayout>
+            <ComboDetail />
           </MainLayout>
         }
       />
@@ -154,13 +175,10 @@ export default function AppRoutes() {
         path="/manager/products"
         element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ProductList /></MainLayout></ProtectedRoute>}
       />
-
-      {/* ROUTE DÀNH CHO QUẢN LÝ THƯƠNG HIỆU */}
       <Route
         path="/manager/brands"
         element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><BrandListPage /></MainLayout></ProtectedRoute>}
       />
-
       <Route
         path="/manager/customers"
         element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><CustomerList /></MainLayout></ProtectedRoute>}
@@ -180,6 +198,11 @@ export default function AppRoutes() {
       <Route
         path="/manager/returns"
         element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ReturnManagement /></MainLayout></ProtectedRoute>}
+      />
+      {/* VOUCHERS */}
+      <Route
+        path="/manager/vouchers"
+        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><VoucherManagePage /></MainLayout></ProtectedRoute>}
       />
 
       {/* ================= STAFF ================= */}

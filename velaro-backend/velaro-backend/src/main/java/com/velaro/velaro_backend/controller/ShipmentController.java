@@ -5,8 +5,10 @@ import com.velaro.velaro_backend.dto.request.GhnCreateOrderRequest;
 import com.velaro.velaro_backend.dto.request.GhnFeeRequest;
 import com.velaro.velaro_backend.entity.Order;
 import com.velaro.velaro_backend.entity.OrderItem;
+import com.velaro.velaro_backend.entity.Combo;
 import com.velaro.velaro_backend.repository.OrderItemRepository;
 import com.velaro.velaro_backend.repository.OrderRepository;
+import com.velaro.velaro_backend.repository.ComboRepository;
 import com.velaro.velaro_backend.service.GhnService;
 import com.velaro.velaro_backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ public class ShipmentController {
     private final OrderService orderService;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final ComboRepository comboRepository;
 
     // Tính phí vận chuyển (public - dùng ở checkout)
     @PostMapping("/calculate-fee")
@@ -46,7 +49,16 @@ public class ShipmentController {
 
         // Calculate total from items
         long totalAmount = items.stream()
-                .mapToLong(item -> item.getVariant().getPrice().longValue() * item.getQuantity())
+                .mapToLong(item -> {
+                    long price = 0;
+                    if (item.getComboId() != null) {
+                        Combo c = comboRepository.findById(item.getComboId()).orElse(null);
+                        if (c != null) price = c.getPrice().longValue();
+                    } else if (item.getVariant() != null) {
+                        price = item.getVariant().getPrice().longValue();
+                    }
+                    return price * item.getQuantity();
+                })
                 .sum();
         if (order.getShippingFee() != null) {
             totalAmount += order.getShippingFee().longValue();
@@ -104,9 +116,16 @@ public class ShipmentController {
         payload.setFromProvinceName("Ho Chi Minh");
         payload.setItems(items.stream().map(item -> {
             GhnCreateOrderRequest.GhnOrderItem gi = new GhnCreateOrderRequest.GhnOrderItem();
-            gi.setName(item.getVariant().getProduct().getProductName());
             gi.setQuantity(item.getQuantity());
-            gi.setPrice(item.getVariant().getPrice().longValue());
+            
+            if (item.getComboId() != null) {
+                Combo c = comboRepository.findById(item.getComboId()).orElse(null);
+                gi.setName(c != null ? c.getComboName() : "Combo Velaro");
+                gi.setPrice(c != null ? c.getPrice().longValue() : 0L);
+            } else if (item.getVariant() != null) {
+                gi.setName(item.getVariant().getProduct().getProductName());
+                gi.setPrice(item.getVariant().getPrice().longValue());
+            }
             return gi;
         }).collect(java.util.stream.Collectors.toList()));
 

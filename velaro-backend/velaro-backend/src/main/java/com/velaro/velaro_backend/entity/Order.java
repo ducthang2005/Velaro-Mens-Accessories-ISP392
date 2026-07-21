@@ -7,7 +7,12 @@ import java.time.LocalDateTime;
 
 @Data
 @Entity
-@Table(name = "[Order]")
+@Table(name = "[Order]", indexes = {
+    @Index(name = "idx_order_account", columnList = "accountId"),
+    @Index(name = "idx_order_status", columnList = "orderStatus"),
+    @Index(name = "idx_order_created", columnList = "createdAt"),
+    @Index(name = "idx_order_voucher", columnList = "voucherId")
+})
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

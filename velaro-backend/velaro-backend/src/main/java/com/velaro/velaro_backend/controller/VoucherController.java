@@ -25,13 +25,13 @@ public class VoucherController {
         return ResponseEntity.ok(voucherService.createVoucher(request));
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/{id:\\d+}")
     @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<VoucherResponse> updateVoucher(@PathVariable int id, @RequestBody VoucherRequest request) {
         return ResponseEntity.ok(voucherService.updateVoucher(id, request));
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/{id:\\d+}")
     @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<Void> deleteVoucher(@PathVariable int id) {
         voucherService.deleteVoucher(id);
@@ -43,7 +43,7 @@ public class VoucherController {
         return ResponseEntity.ok(voucherService.getAllVouchers());
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:\\d+}")
     public ResponseEntity<VoucherResponse> getVoucherById(@PathVariable int id) {
         return ResponseEntity.ok(voucherService.getVoucherById(id));
     }

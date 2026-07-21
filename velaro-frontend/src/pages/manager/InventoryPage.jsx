@@ -3,7 +3,7 @@ import inventoryService from '../../services/inventoryService';
 import { Package, Search, Plus, Minus, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 
-export default function InventoryPage() {
+export default function InventoryPage({ isActive }) {
   const [inventories, setInventories] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -29,8 +29,10 @@ export default function InventoryPage() {
   };
 
   useEffect(() => {
-    fetchInventories();
-  }, []);
+    if (isActive !== false) {
+      fetchInventories();
+    }
+  }, [isActive]);
 
   useEffect(() => {
     setCurrentPage(1);

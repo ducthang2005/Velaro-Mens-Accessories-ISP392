@@ -11,6 +11,8 @@ public class OrderItemDto {
     private String imageUrl;
     private String color;
     private String size;
+    private Integer comboId;
+    private String comboSelections;
     private int quantity;
     private BigDecimal unitPrice;
     private BigDecimal subtotal;

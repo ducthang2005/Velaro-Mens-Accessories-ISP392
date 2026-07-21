@@ -26,6 +26,7 @@ public class CartServiceImpl implements CartService {
     private final ProductVariantRepository variantRepository;
     private final ProductImageRepository productImageRepository;
     private final InventoryService inventoryService;
+    private final ComboRepository comboRepository;
 
     @Override
     public CartResponse getCart(String email) {
@@ -39,32 +40,62 @@ public class CartServiceImpl implements CartService {
         Account account = getAccount(email);
         Cart cart = getOrCreateCart(account);
 
-        ProductVariant variant = variantRepository.findById(request.getVariantId())
-                .orElseThrow(() -> new RuntimeException("Variant not found: " + request.getVariantId()));
-
         int qty = Math.max(1, request.getQuantity());
 
-        Optional<CartItem> existing = cartItemRepository
-                .findByCartCartIdAndVariantVariantId(cart.getCartId(), variant.getVariantId());
+        if (request.getComboId() != null) {
+            // Handle Combo
+            Combo combo = comboRepository.findById(request.getComboId())
+                    .orElseThrow(() -> new RuntimeException("Combo not found"));
 
-        int requestedQty = existing.isPresent() ? existing.get().getQuantity() + qty : qty;
-        int availableStock = inventoryService.getInventoryByVariantId(variant.getVariantId()).getQuantity();
+            Optional<CartItem> existing = cartItemRepository.findByCartCartId(cart.getCartId())
+                    .stream()
+                    .filter(item -> item.getComboId() != null && item.getComboId().equals(request.getComboId()) 
+                                    && request.getComboSelections().equals(item.getComboSelections()))
+                    .findFirst();
 
-        if (requestedQty > availableStock) {
-            throw new RuntimeException("Sản phẩm không đủ số lượng tồn kho. (Còn " + availableStock + " sản phẩm)");
-        }
-
-        if (existing.isPresent()) {
-            CartItem item = existing.get();
-            item.setQuantity(requestedQty);
-            cartItemRepository.save(item);
+            if (existing.isPresent()) {
+                CartItem item = existing.get();
+                item.setQuantity(item.getQuantity() + qty);
+                cartItemRepository.save(item);
+            } else {
+                CartItem item = new CartItem();
+                item.setCart(cart);
+                item.setComboId(combo.getComboId());
+                item.setComboSelections(request.getComboSelections());
+                if (request.getComboVariantIds() != null && !request.getComboVariantIds().isEmpty()) {
+                    item.setComboVariantIds(request.getComboVariantIds().stream().map(String::valueOf).collect(Collectors.joining(",")));
+                }
+                item.setQuantity(qty);
+                item.setAddedAt(LocalDateTime.now());
+                cartItemRepository.save(item);
+            }
         } else {
-            CartItem item = new CartItem();
-            item.setCart(cart);
-            item.setVariant(variant);
-            item.setQuantity(requestedQty);
-            item.setAddedAt(LocalDateTime.now());
-            cartItemRepository.save(item);
+            // Handle Single Variant
+            ProductVariant variant = variantRepository.findById(request.getVariantId())
+                    .orElseThrow(() -> new RuntimeException("Variant not found: " + request.getVariantId()));
+
+            Optional<CartItem> existing = cartItemRepository
+                    .findByCartCartIdAndVariantVariantId(cart.getCartId(), variant.getVariantId());
+
+            int requestedQty = existing.isPresent() ? existing.get().getQuantity() + qty : qty;
+            int availableStock = inventoryService.getInventoryByVariantId(variant.getVariantId()).getQuantity();
+
+            if (requestedQty > availableStock) {
+                throw new RuntimeException("Sản phẩm không đủ số lượng tồn kho. (Còn " + availableStock + " sản phẩm)");
+            }
+
+            if (existing.isPresent()) {
+                CartItem item = existing.get();
+                item.setQuantity(requestedQty);
+                cartItemRepository.save(item);
+            } else {
+                CartItem item = new CartItem();
+                item.setCart(cart);
+                item.setVariant(variant);
+                item.setQuantity(requestedQty);
+                item.setAddedAt(LocalDateTime.now());
+                cartItemRepository.save(item);
+            }
         }
 
         return toCartResponse(cart);
@@ -82,9 +113,11 @@ public class CartServiceImpl implements CartService {
         if (quantity <= 0) {
             cartItemRepository.delete(item);
         } else {
-            int availableStock = inventoryService.getInventoryByVariantId(item.getVariant().getVariantId()).getQuantity();
-            if (quantity > availableStock) {
-                throw new RuntimeException("Sản phẩm không đủ số lượng tồn kho. (Còn " + availableStock + " sản phẩm)");
+            if (item.getVariant() != null) {
+                int availableStock = inventoryService.getInventoryByVariantId(item.getVariant().getVariantId()).getQuantity();
+                if (quantity > availableStock) {
+                    throw new RuntimeException("Sản phẩm không đủ số lượng tồn kho. (Còn " + availableStock + " sản phẩm)");
+                }
             }
             item.setQuantity(quantity);
             cartItemRepository.save(item);
@@ -149,28 +182,43 @@ public class CartServiceImpl implements CartService {
     }
 
     private CartItemResponse toCartItemResponse(CartItem item) {
-        ProductVariant variant = item.getVariant();
-        Product product = variant.getProduct();
-
-        String imageUrl = productImageRepository.findByProductProductId(product.getProductId())
-                .stream()
-                .filter(ProductImage::isThumbnail)
-                .map(ProductImage::getImageUrl)
-                .findFirst()
-                .orElse(null);
-
         CartItemResponse res = new CartItemResponse();
         res.setCartItemId(item.getCartItemId());
-        res.setVariantId(variant.getVariantId());
-        res.setProductId(product.getProductId());
-        res.setProductName(product.getProductName());
-        res.setImageUrl(imageUrl);
-        res.setSku(variant.getSku());
-        res.setSize(variant.getSize());
-        res.setColor(variant.getColor());
-        res.setPrice(variant.getPrice());
         res.setQuantity(item.getQuantity());
-        res.setSubtotal(variant.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+
+        if (item.getComboId() != null) {
+            Combo combo = comboRepository.findById(item.getComboId()).orElse(null);
+            if (combo != null) {
+                res.setComboId(combo.getComboId());
+                res.setComboName(combo.getComboName());
+                res.setProductName(combo.getComboName());
+                res.setComboSelections(item.getComboSelections());
+                res.setImageUrl(combo.getImageUrl());
+                res.setPrice(BigDecimal.valueOf(combo.getPrice()));
+                res.setSubtotal(BigDecimal.valueOf(combo.getPrice()).multiply(BigDecimal.valueOf(item.getQuantity())));
+            }
+        } else if (item.getVariant() != null) {
+            ProductVariant variant = item.getVariant();
+            Product product = variant.getProduct();
+
+            String imageUrl = productImageRepository.findByProductProductId(product.getProductId())
+                    .stream()
+                    .filter(ProductImage::isThumbnail)
+                    .map(ProductImage::getImageUrl)
+                    .findFirst()
+                    .orElse(null);
+
+            res.setVariantId(variant.getVariantId());
+            res.setProductId(product.getProductId());
+            res.setProductName(product.getProductName());
+            res.setImageUrl(imageUrl);
+            res.setSku(variant.getSku());
+            res.setSize(variant.getSize());
+            res.setColor(variant.getColor());
+            res.setPrice(variant.getPrice());
+            res.setSubtotal(variant.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+        }
+        
         return res;
     }
 }

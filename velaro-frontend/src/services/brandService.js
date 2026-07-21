@@ -9,16 +9,25 @@ const brandService = {
     },
 
     uploadLogo: async (formData) => {
-        const { data } = await api.post(
-            API_ENDPOINTS.BRAND_UPLOAD_LOGO,
-            formData,
-            {
-                headers: {
-                    "Content-Type": "multipart/form-data",
-                },
-            }
-        );
-        return data;
+        const token = localStorage.getItem("token");
+        const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+        const response = await fetch(baseUrl + API_ENDPOINTS.BRAND_UPLOAD_LOGO, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            },
+            body: formData
+        });
+        
+        if (!response.ok) {
+            let errorMsg = "Upload failed with status " + response.status;
+            try {
+                const errData = await response.json();
+                errorMsg = errData.error || errData.message || errorMsg;
+            } catch (e) {}
+            throw new Error(errorMsg);
+        }
+        return await response.json();
     },
 
     create: async (brandData) => {

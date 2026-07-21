@@ -24,6 +24,7 @@ public class ReturnService {
     private final AccountRepository accountRepository;
     private final PaymentRepository paymentRepository;
     private final ShipmentRepository shipmentRepository;
+    private final ComboRepository comboRepository;
 
     private static final List<String> ACTIVE_STATUSES = List.of("pending", "approved", "returning", "received");
     private static final int RETURN_WINDOW_DAYS = 5;
@@ -200,8 +201,16 @@ public class ReturnService {
         List<OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
 
         BigDecimal itemsTotal = items.stream()
-                .map(item -> item.getVariant().getPrice()
-                        .multiply(BigDecimal.valueOf(item.getQuantity())))
+                .map(item -> {
+                    BigDecimal price = BigDecimal.ZERO;
+                    if (item.getComboId() != null) {
+                        Combo c = comboRepository.findById(item.getComboId()).orElse(null);
+                        if (c != null) price = BigDecimal.valueOf(c.getPrice());
+                    } else if (item.getVariant() != null) {
+                        price = item.getVariant().getPrice();
+                    }
+                    return price.multiply(BigDecimal.valueOf(item.getQuantity()));
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal shippingFee = order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO;

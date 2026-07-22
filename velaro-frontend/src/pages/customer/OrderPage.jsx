@@ -3,12 +3,15 @@ import orderService from "../../services/orderService";
 import { Link } from 'react-router-dom';
 import { PATHS } from "../../constants/paths";
 import ReturnRequestModal from '../../components/order/ReturnRequestModal';
+import ConfirmModal from '../../components/common/ConfirmModal';
+import { toast } from 'react-toastify';
 
 const OrderPage = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentTime, setCurrentTime] = useState(new Date().getTime());
     const [returnModalOrder, setReturnModalOrder] = useState(null);
+    const [cancelModalData, setCancelModalData] = useState({ isOpen: false, orderId: null, orderCode: '' });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
@@ -42,6 +45,25 @@ const OrderPage = () => {
         const interval = setInterval(fetchOrders, 5000);
         return () => clearInterval(interval);
     }, []);
+
+    const handleCancelOrder = async () => {
+        if (!cancelModalData.orderId) return;
+        
+        try {
+            await orderService.cancelOrder(cancelModalData.orderId);
+            toast.success(`Đơn hàng ${cancelModalData.orderCode} đã được hủy thành công.`);
+            fetchOrders();
+        } catch (err) {
+            const msg = err.response?.data?.message || err.response?.data || 'Hủy đơn hàng thất bại.';
+            toast.error(msg);
+        } finally {
+            setCancelModalData({ isOpen: false, orderId: null, orderCode: '' });
+        }
+    };
+
+    const openCancelModal = (orderId, orderCode) => {
+        setCancelModalData({ isOpen: true, orderId, orderCode });
+    };
 
     const renderTimer = (order) => {
         if (order.orderStatus !== 'pending' || order.paymentMethod === 'COD') return null;
@@ -102,6 +124,7 @@ const OrderPage = () => {
                                         const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
                                         const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
                                         const canReturn = normalizedStatus === 'delivered';
+                                        const canCancel = normalizedStatus === 'pending' || normalizedStatus === 'paid';
 
                                         return (
                                             <tr key={order.orderId} className="hover:bg-textPrimary/5 transition-colors">
@@ -165,10 +188,18 @@ const OrderPage = () => {
                                                         <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
                                                             Xem Chi Tiết
                                                         </Link>
+                                                        {canCancel && (
+                                                            <button
+                                                                onClick={() => openCancelModal(order.orderId, order.orderCode)}
+                                                                className="text-red-400 hover:text-red-300 text-[13px] font-medium transition-colors"
+                                                            >
+                                                                Hủy đơn hàng
+                                                            </button>
+                                                        )}
                                                         {canReturn && (
                                                             <button
                                                                 onClick={() => setReturnModalOrder(order)}
-                                                                className="text-red-400 hover:text-red-300 text-[13px] font-medium transition-colors"
+                                                                className="text-orange-400 hover:text-orange-300 text-[13px] font-medium transition-colors"
                                                             >
                                                                 Yêu cầu trả hàng
                                                             </button>
@@ -231,10 +262,21 @@ const OrderPage = () => {
                     order={returnModalOrder}
                     onClose={() => setReturnModalOrder(null)}
                     onSuccess={() => {
+                        setReturnModalOrder(null);
                         fetchOrders();
                     }}
                 />
             )}
+
+            <ConfirmModal 
+                isOpen={cancelModalData.isOpen}
+                title="Xác nhận hủy đơn hàng"
+                message={`Bạn có chắc chắn muốn hủy đơn hàng ${cancelModalData.orderCode} không? Hành động này không thể hoàn tác.`}
+                confirmText="Hủy đơn hàng"
+                cancelText="Đóng"
+                onConfirm={handleCancelOrder}
+                onCancel={() => setCancelModalData({ isOpen: false, orderId: null, orderCode: '' })}
+            />
         </div>
     );
 };

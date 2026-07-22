@@ -610,6 +610,69 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    public void cancelByCustomer(String email, int orderId) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Account not found: " + email));
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+
+        // Kiểm tra đơn hàng thuộc về customer này
+        if (!order.getAccount().getAccountId().equals(account.getAccountId())) {
+            throw new RuntimeException("Bạn không có quyền hủy đơn hàng này.");
+        }
+
+        String status = order.getOrderStatus();
+        // Chỉ được hủy khi ở trạng thái "pending" hoặc "paid"
+        if (!"pending".equals(status) && !"paid".equals(status)) {
+            throw new RuntimeException(
+                "Không thể hủy đơn hàng ở trạng thái hiện tại. Chỉ được hủy khi đơn đang 'Chờ xử lý' hoặc 'Đã thanh toán'.");
+        }
+
+        order.setOrderStatus("cancelled");
+        orderRepository.save(order);
+
+        // Hoàn voucher nếu có
+        if (order.getVoucher() != null) {
+            Voucher voucher = order.getVoucher();
+            voucher.setUsedCount(Math.max(0, voucher.getUsedCount() - 1));
+            voucherRepository.save(voucher);
+
+            userVoucherRepository
+                    .findByAccountAccountIdAndVoucherVoucherId(
+                            account.getAccountId(),
+                            voucher.getVoucherId())
+                    .forEach(uv -> {
+                        uv.setStatus("available");
+                        userVoucherRepository.save(uv);
+                    });
+        }
+
+        // Hoàn lại kho
+        List<OrderItem> items = orderItemRepository.findByOrderOrderId(orderId);
+        for (OrderItem item : items) {
+            if (item.getVariant() != null) {
+                inventoryService.restoreStock(item.getVariant().getVariantId(), item.getQuantity());
+            } else if (item.getComboId() != null && item.getComboVariantIds() != null) {
+                String[] vIds = item.getComboVariantIds().split(",");
+                for (String vIdStr : vIds) {
+                    if (!vIdStr.trim().isEmpty()) {
+                        inventoryService.restoreStock(Integer.parseInt(vIdStr.trim()), item.getQuantity());
+                    }
+                }
+            }
+        }
+
+        // Gửi thông báo cho customer
+        notificationService.createNotification(
+                account.getAccountId(),
+                "Đơn hàng đã bị hủy",
+                "Đơn hàng " + order.getOrderCode() + " đã được hủy theo yêu cầu của bạn.",
+                NotificationType.ORDER_CANCELLED);
+    }
+
+    @Override
+    @Transactional
     public void processGhnWebhook(String trackingCode, String status) {
         Order order = orderRepository.findByTrackingCode(trackingCode)
                 .orElse(null);

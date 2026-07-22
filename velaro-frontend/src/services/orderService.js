@@ -17,6 +17,10 @@ const orderService = {
         return data;
     },
 
+    cancelOrder: async (id) => {
+        await api.delete(`/orders/${id}/cancel`);
+    },
+
 };
 
 export default orderService;

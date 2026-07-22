@@ -62,4 +62,13 @@ public class OrderController {
         orderService.completeOrder(authentication.getName(), id);
         return ResponseEntity.ok().build();
     }
+
+    // Customer hủy đơn hàng (chỉ được phép khi ở trạng thái pending hoặc paid)
+    @DeleteMapping("/{id}/cancel")
+    public ResponseEntity<Void> cancelByCustomer(
+            Authentication authentication,
+            @PathVariable int id) {
+        orderService.cancelByCustomer(authentication.getName(), id);
+        return ResponseEntity.ok().build();
+    }
 }

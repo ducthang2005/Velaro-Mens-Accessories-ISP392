@@ -28,4 +28,6 @@ public interface OrderService {
     void updateOrderStatus(int orderId, String status);
 
     void processGhnWebhook(String trackingCode, String status);
+
+    void cancelByCustomer(String email, int orderId);
 }

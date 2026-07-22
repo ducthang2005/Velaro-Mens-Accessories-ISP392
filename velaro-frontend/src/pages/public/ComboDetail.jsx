@@ -194,8 +194,8 @@ export default function ComboDetail() {
                     </div>
 
                     {/* VÙNG THÔNG TIN SẢN PHẨM (Chiếm 5/12 cột) */}
-                    <div className="lg:col-span-5 flex flex-col border border-transparent">
-                        <div className="pr-2 mb-4">
+                    <div className="lg:col-span-5 h-[627.5px] flex flex-col justify-between border border-transparent">
+                        <div className="overflow-y-auto pr-2 custom-scrollbar flex-1 mb-4 overscroll-contain">
                             <p className="text-textSecondary uppercase tracking-[0.2em] text-xs mb-2">
                                 VELARO COMBO
                             </p>
@@ -213,7 +213,7 @@ export default function ComboDetail() {
 
                             <hr className="border-borderColor mt-6 mb-6" />
 
-                            <div className="mb-6">
+                            <div className="mt-4">
                                 <p className="text-sm font-semibold text-[#cca43b] mb-3">Mô tả Combo</p>
                                 <p className="text-xs md:text-sm text-textPrimary leading-relaxed font-normal whitespace-pre-wrap">
                                     {combo.description || "Chưa có thông tin mô tả chi tiết."}

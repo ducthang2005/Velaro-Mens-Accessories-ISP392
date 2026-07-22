@@ -6,8 +6,10 @@ import com.velaro.velaro_backend.entity.Payment;
 import com.velaro.velaro_backend.entity.Voucher;
 import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.repository.PaymentRepository;
+import com.velaro.velaro_backend.repository.OrderItemRepository;
 import com.velaro.velaro_backend.repository.UserVoucherRepository;
 import com.velaro.velaro_backend.repository.VoucherRepository;
+import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +33,8 @@ public class OrderScheduler {
     private final PaymentRepository paymentRepository;
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final InventoryService inventoryService;
     private final NotificationService notificationService;
 
     // Chạy mỗi phút
@@ -94,6 +98,21 @@ public class OrderScheduler {
                     "Đơn hàng " + order.getOrderCode()
                             + " đã bị tự động hủy do không hoàn tất thanh toán trong 15 phút.",
                     NotificationType.ORDER_CANCELLED);
+
+            // Hoàn lại kho
+            List<com.velaro.velaro_backend.entity.OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());
+            for (com.velaro.velaro_backend.entity.OrderItem item : items) {
+                if (item.getVariant() != null) {
+                    inventoryService.restoreStock(item.getVariant().getVariantId(), item.getQuantity());
+                } else if (item.getComboId() != null && item.getComboVariantIds() != null) {
+                    String[] vIds = item.getComboVariantIds().split(",");
+                    for (String vIdStr : vIds) {
+                        if (!vIdStr.trim().isEmpty()) {
+                            inventoryService.restoreStock(Integer.parseInt(vIdStr.trim()), item.getQuantity());
+                        }
+                    }
+                }
+            }
 
             log.info("BR-18: Đã hủy đơn hàng {} (tạo lúc {})", order.getOrderCode(), order.getCreatedAt());
         }

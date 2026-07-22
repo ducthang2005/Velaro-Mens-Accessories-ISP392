@@ -23,8 +23,14 @@ api.interceptors.response.use(
     (error) => {
         // Chỉ logout nếu thực sự bị 401 (Hết hạn hoặc chưa đăng nhập)
         if (error.response?.status === 401) {
-            localStorage.clear(); // Xóa sạch thông tin cũ
-            window.location.href = "/login";
+            const token = localStorage.getItem("token");
+            const currentPath = window.location.pathname;
+
+            // Chỉ redirect sang /login nếu đã từng đăng nhập hoặc đang ở trang bắt buộc bảo mật
+            if (token || currentPath.startsWith("/customer") || currentPath.startsWith("/admin") || currentPath.startsWith("/manager")) {
+                localStorage.clear(); // Xóa sạch thông tin cũ
+                window.location.href = "/login";
+            }
         }
         return Promise.reject(error);
     }

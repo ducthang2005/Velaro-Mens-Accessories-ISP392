@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import cartService from "../../services/cartService";
 import { ROUTES } from '../../constants/routes';
 import { toast } from "react-toastify";
@@ -11,6 +12,8 @@ export default function CartPage() {
     const [cart, setCart] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const { user } = useAuth();
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchCart = async () => {
@@ -45,6 +48,15 @@ export default function CartPage() {
         } catch {
             toast.error("Xóa sản phẩm thất bại.");
         }
+    };
+
+    const handleCheckout = () => {
+        if (!user) {
+            toast.info("Vui lòng đăng nhập để tiến hành đặt hàng");
+            navigate(ROUTES.LOGIN);
+            return;
+        }
+        navigate(ROUTES.CHECKOUT);
     };
 
     if (loading) return <div className="p-20 text-center opacity-40 uppercase tracking-widest text-sm">Loading...</div>;
@@ -125,12 +137,12 @@ export default function CartPage() {
                                     <span>Tổng tiền</span>
                                     <span>{formatVND(cart.totalAmount)}</span>
                                 </div>
-                                <Link
-                                    to={ROUTES.CHECKOUT}
+                                <button
+                                    onClick={handleCheckout}
                                     className="block w-full text-center rounded-lg bg-accentGold text-white font-bold uppercase tracking-widest py-4 hover:bg-accentHover transition-colors shadow-md"
                                 >
                                     Tiến hành đặt hàng
-                                </Link>
+                                </button>
                             </div>
                         </div>
                     </>

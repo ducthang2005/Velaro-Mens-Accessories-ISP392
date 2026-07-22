@@ -118,14 +118,17 @@ export default function ProductDetail() {
         }
 
         try {
-            await cartService.addItem(selectedVariant.variantId, quantity);
+            await cartService.addItem(selectedVariant.variantId, quantity, {
+                productId: product.productId,
+                productName: product.productName,
+                imageUrl: mainImage,
+                size: selectedVariant.size,
+                color: selectedVariant.color,
+                price: selectedVariant.price
+            });
             toast.success("Đã thêm vào giỏ hàng!");
         } catch (err) {
-            if (err.response?.status === 401) {
-                toast.info("Vui lòng đăng nhập để thêm vào giỏ hàng.");
-            } else {
-                toast.error("Thêm vào giỏ hàng thất bại.");
-            }
+            toast.error(err.response?.data?.message || "Thêm vào giỏ hàng thất bại.");
         }
     };
 

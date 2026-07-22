@@ -5,6 +5,7 @@ import { login, loginWithGoogle } from '../../services/authService';
 import { useAuth } from '../../context/AuthContext';
 import LoginForm from '../../components/auth/LoginForm';
 import { redirectByRole } from '../../utils/redirectByRole';
+import cartService from '../../services/cartService';
 import loginImg from "../../assets/images/login-bg.jpg";
 
 export default function Login() {
@@ -26,6 +27,14 @@ export default function Login() {
       localStorage.setItem("user", JSON.stringify(data));
 
       authLogin(data);
+      
+      // Sync guest cart before redirect
+      try {
+        await cartService.syncGuestCart();
+      } catch (syncErr) {
+        console.error("Failed to sync guest cart:", syncErr);
+      }
+
       redirectByRole(data.role, navigate);
 
     } catch (err) {
@@ -50,6 +59,14 @@ export default function Login() {
         localStorage.setItem("user", JSON.stringify(data));
 
         authLogin(data);
+
+        // Sync guest cart before redirect
+        try {
+          await cartService.syncGuestCart();
+        } catch (syncErr) {
+          console.error("Failed to sync guest cart:", syncErr);
+        }
+
         redirectByRole(data.role, navigate);
       } catch (err) {
         setError(err.response?.data?.message || 'Đăng nhập Google thất bại');

@@ -8,4 +8,5 @@ public interface CartService {
     CartResponse addItem(String email, CartItemRequest request);
     CartResponse updateItem(String email, int cartItemId, int quantity);
     CartResponse removeItem(String email, int cartItemId);
+    CartResponse syncCart(String email, java.util.List<CartItemRequest> items);
 }

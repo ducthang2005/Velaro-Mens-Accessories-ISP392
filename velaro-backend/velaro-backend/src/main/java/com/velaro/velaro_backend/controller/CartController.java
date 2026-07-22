@@ -36,4 +36,9 @@ public class CartController {
     public ResponseEntity<CartResponse> removeItem(Authentication authentication, @PathVariable int cartItemId) {
         return ResponseEntity.ok(cartService.removeItem(authentication.getName(), cartItemId));
     }
+
+    @PostMapping("/sync")
+    public ResponseEntity<CartResponse> syncCart(Authentication authentication, @RequestBody java.util.List<CartItemRequest> requests) {
+        return ResponseEntity.ok(cartService.syncCart(authentication.getName(), requests));
+    }
 }

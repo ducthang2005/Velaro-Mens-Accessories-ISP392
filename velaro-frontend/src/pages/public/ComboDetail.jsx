@@ -79,12 +79,6 @@ export default function ComboDetail() {
     };
 
     const handleAddToCart = async () => {
-        if (!user) {
-            toast.info("Vui lòng đăng nhập để mua hàng");
-            navigate(ROUTES.LOGIN);
-            return;
-        }
-
         // Validate all products have a variant selected
         const unselectedItem = comboItems.find(item => !selections[item.product.productId]);
         if (unselectedItem) {
@@ -113,7 +107,12 @@ export default function ComboDetail() {
                 comboVariantIds: comboVariantIds
             };
 
-            await cartService.addItem(payload);
+            await cartService.addItem(payload, quantity, {
+                comboId: combo.comboId,
+                comboName: combo.comboName,
+                price: combo.price,
+                imageUrl: mainImage,
+            });
             toast.success("Đã thêm Combo vào giỏ hàng");
             
             // Dispatch event to update cart count in navbar

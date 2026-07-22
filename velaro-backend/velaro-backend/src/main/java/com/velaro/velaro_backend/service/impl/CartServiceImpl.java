@@ -140,6 +140,20 @@ public class CartServiceImpl implements CartService {
         return toCartResponse(cart);
     }
 
+    @Override
+    public CartResponse syncCart(String email, List<CartItemRequest> items) {
+        if (items != null) {
+            for (CartItemRequest request : items) {
+                try {
+                    addItem(email, request);
+                } catch (Exception e) {
+                    System.out.println("Failed to sync cart item: " + e.getMessage());
+                }
+            }
+        }
+        return getCart(email);
+    }
+
     // ===== HELPERS =====
 
     private Account getAccount(String email) {

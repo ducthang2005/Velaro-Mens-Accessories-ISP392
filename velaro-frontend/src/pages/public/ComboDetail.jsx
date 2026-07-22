@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
 import { ROUTES } from "../../constants/routes";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
+import ProductReviewSection from "../../components/product/ProductReviewSection";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -242,8 +243,8 @@ export default function ComboDetail() {
                                                                     onClick={() => handleSelectVariant(item.product.productId, v.variantId)}
                                                                     className={`px-3 py-1.5 text-xs border transition-all ${
                                                                         isSelected
-                                                                            ? "border-accentGold text-accentGold bg-accentGold/10"
-                                                                            : "border-borderColor text-textSecondary hover:border-gray-400 hover:text-white"
+                                                                            ? "border-accentGold text-accentGold bg-accentGold/10 font-medium"
+                                                                            : "border-borderColor text-textSecondary hover:border-accentGold hover:text-accentGold"
                                                                     }`}
                                                                 >
                                                                     {[v.color, v.size].filter(Boolean).join(" - ") || "Mặc định"}
@@ -295,6 +296,8 @@ export default function ComboDetail() {
                     </div>
                 </div>
 
+                {/* Đánh giá cho Combo / Sản phẩm */}
+                <ProductReviewSection comboId={id} comboItems={comboItems} user={user} />
             </div>
 
             {/* Modal Phóng To Ảnh */}

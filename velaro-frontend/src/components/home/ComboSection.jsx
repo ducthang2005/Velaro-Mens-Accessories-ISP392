@@ -34,22 +34,22 @@ export default function ComboSection() {
     }
 
     return (
-        <section id="combo-section" className="text-textPrimary bg-neutral-50 py-16 -mx-6 md:-mx-20 px-6 md:px-20">
+        <section id="combo-section" className="text-textPrimary bg-primary py-16 -mx-6 md:-mx-20 px-6 md:px-20 transition-colors duration-300">
             <div className="max-w-[1440px] mx-auto">
                 <div className="mb-12 flex flex-col items-center text-center">
-                    <h2 className="text-4xl font-luxury text-textPrimary mb-4 leading-tight tracking-normal">
+                    <h2 className="text-4xl font-luxury text-textPrimary mb-4 leading-tight tracking-wide">
                         Combo Thời Trang Velaro
                     </h2>
-                    <p className="text-gray-500 mb-6 max-w-2xl">
+                    <p className="text-textSecondary mb-6 max-w-2xl text-sm md:text-base">
                         Khám phá các bộ sưu tập phụ kiện được phối sẵn với mức giá ưu đãi, giúp quý ông dễ dàng định hình phong cách.
                     </p>
-                    <div className="w-24 h-[1px] bg-textPrimary"></div>
+                    <div className="w-24 h-[1px] bg-accentGold"></div>
                 </div>
 
                 {combos.length === 0 ? (
-                    <div className="text-center py-12 text-gray-500">
-                        <p className="text-lg">Hiện chưa có Combo nào được tạo.</p>
-                        <p className="text-sm mt-2">Dữ liệu Combo sẽ được quản lý và cập nhật sớm.</p>
+                    <div className="text-center py-12 text-textSecondary">
+                        <p className="text-lg font-medium">Hiện chưa có Combo nào được tạo.</p>
+                        <p className="text-sm mt-2 text-textMuted">Dữ liệu Combo sẽ được quản lý và cập nhật sớm.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -57,42 +57,42 @@ export default function ComboSection() {
                             <Link
                                 key={combo.comboId}
                                 to={`/combo/${combo.comboId}`}
-                                className="group cursor-pointer flex flex-col border border-neutral-200 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 bg-white"
+                                className="group cursor-pointer flex flex-col border border-borderColor rounded-xl overflow-hidden hover:border-accentGold/60 hover:shadow-xl transition-all duration-300 bg-secondary"
                             >
-                                <div className="relative h-[250px] w-full overflow-hidden bg-secondary">
+                                <div className="relative h-[250px] w-full overflow-hidden bg-tertiary">
                                     <img
                                         src={combo.imageUrl || "https://placehold.co/600x400?text=Combo+Image"}
                                         alt={combo.comboName}
                                         className="w-full h-full object-cover transition-all duration-500 group-hover:scale-105"
                                     />
                                     {combo.status === 'active' && (
-                                        <div className="absolute top-4 left-4 bg-accentGold text-white text-xs px-3 py-1 font-semibold uppercase tracking-wider">
+                                        <div className="absolute top-4 left-4 bg-accentGold text-black text-xs px-3 py-1 font-semibold uppercase tracking-wider shadow-md">
                                             Ưu đãi
                                         </div>
                                     )}
                                 </div>
 
                                 <div className="p-6 flex-1 flex flex-col">
-                                    <h4 className="text-xl font-semibold mb-2 group-hover:text-accentGold transition-colors duration-300">
+                                    <h3 className="text-xl font-semibold mb-2 text-textPrimary group-hover:text-accentGold transition-colors duration-300">
                                         {combo.comboName}
-                                    </h4>
-                                    <p className="text-gray-600 text-sm mb-4 line-clamp-2 flex-1">
+                                    </h3>
+                                    <p className="text-textSecondary text-sm mb-4 line-clamp-2 flex-1">
                                         {combo.description}
                                     </p>
-                                    <div className="flex items-center justify-between mt-auto">
-                                        <div className="space-y-1">
+                                    <div className="flex items-center justify-between mt-auto pt-2 border-t border-borderColor/40">
+                                        <div className="space-y-0.5">
                                             {combo.originalPrice && combo.originalPrice > combo.price && (
-                                                <p className="text-sm text-gray-400 line-through">
+                                                <p className="text-xs text-textMuted line-through">
                                                     {combo.originalPrice.toLocaleString("vi-VN")}₫
                                                 </p>
                                             )}
-                                            <p className="text-lg font-bold text-textPrimary">
+                                            <p className="text-lg font-bold text-accentGold">
                                                 {combo.price?.toLocaleString("vi-VN")}₫
                                             </p>
                                         </div>
-                                        <button className="text-sm border border-textPrimary px-4 py-2 hover:bg-textPrimary hover:text-white transition-colors duration-300">
+                                        <span className="text-xs font-semibold border border-borderColor text-textPrimary px-4 py-2 rounded group-hover:bg-accentGold group-hover:text-black group-hover:border-accentGold transition-all duration-300 uppercase tracking-wider">
                                             Xem chi tiết
-                                        </button>
+                                        </span>
                                     </div>
                                 </div>
                             </Link>

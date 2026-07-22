@@ -84,10 +84,15 @@ export default function AiChatBox() {
     ]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
-    const bottomRef = useRef(null);
+    const chatMessagesRef = useRef(null);
 
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+        if (chatMessagesRef.current) {
+            chatMessagesRef.current.scrollTo({
+                top: chatMessagesRef.current.scrollHeight,
+                behavior: "smooth"
+            });
+        }
     }, [messages, isOpen]);
 
     const goToLogin = () => {
@@ -225,7 +230,7 @@ export default function AiChatBox() {
                     </div>
 
                     {/* Messages */}
-                    <div className="flex-1 space-y-3 overflow-y-auto bg-neutral-50 px-3 py-4">
+                    <div ref={chatMessagesRef} className="flex-1 space-y-3 overflow-y-auto bg-neutral-50 px-3 py-4">
                         {messages.map((m, i) => (
                             <MessageBubble key={i} message={m} onLoginClick={goToLogin} />
                         ))}
@@ -236,7 +241,6 @@ export default function AiChatBox() {
                                 </div>
                             </div>
                         )}
-                        <div ref={bottomRef} />
                     </div>
 
                     {/* Input */}

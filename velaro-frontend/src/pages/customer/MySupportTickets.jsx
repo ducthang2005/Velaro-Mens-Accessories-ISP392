@@ -82,6 +82,18 @@ export default function MySupportTickets() {
         }
     };
 
+    const refreshDetailSilently = async (id) => {
+        try {
+            const r = await fetch(`/api/support/tickets/${id}/detail`, { headers });
+            if (r.ok) {
+                const data = await r.json();
+                setDetail(data);
+            }
+        } catch (e) {
+            console.error("Lỗi khi refresh ngầm:", e);
+        }
+    };
+
     useEffect(() => {
         if (chatContainerRef.current) {
             chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -150,7 +162,7 @@ export default function MySupportTickets() {
             }
             setReplyText("");
             removeReplyImage();
-            await openDetail(detail.ticketId);
+            refreshDetailSilently(detail.ticketId);
             await loadTickets();
         } catch (e) {
             alert(e.message);
@@ -170,7 +182,7 @@ export default function MySupportTickets() {
                 headers,
             });
             if (!r.ok) throw new Error("Đóng yêu cầu thất bại");
-            await openDetail(detail.ticketId);
+            refreshDetailSilently(detail.ticketId);
             await loadTickets();
         } catch (e) {
             alert(e.message);

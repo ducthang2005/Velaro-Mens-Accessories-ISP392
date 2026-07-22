@@ -7,10 +7,13 @@ import orderService from "../../services/orderService";
 // Đưa mảng tĩnh ra ngoài để tránh khởi tạo lại mỗi lần render
 const STARS = [1, 2, 3, 4, 5];
 
-export default function ProductReviewSection({ productId, user }) {
+export default function ProductReviewSection({ productId, comboId, comboItems = [], user }) {
     const [reviews, setReviews] = useState([]);
     const [reviewLoading, setReviewLoading] = useState(true);
     const [reviewSubmitting, setReviewSubmitting] = useState(false);
+
+    // Xử lý ID sản phẩm thực tế (nếu là Combo thì lấy sản phẩm chính trong Combo)
+    const effectiveProductId = productId || (comboItems && comboItems.length > 0 ? comboItems[0]?.product?.productId : null);
 
     // Form viết mới
     const [newRating, setNewRating] = useState(5);
@@ -25,42 +28,56 @@ export default function ProductReviewSection({ productId, user }) {
 
     // 1. Tải danh sách đánh giá
     const loadReviews = async () => {
+        if (!effectiveProductId) {
+            setReviews([]);
+            setReviewLoading(false);
+            return;
+        }
         setReviewLoading(true);
         try {
-            const { data } = await reviewService.getReviewsByProduct(productId);
+            const { data } = await reviewService.getReviewsByProduct(effectiveProductId);
             setReviews(data || []);
         } catch (error) {
-            toast.error("Không tải được đánh giá.");
+            console.error("Không tải được đánh giá:", error);
+            setReviews([]);
         } finally {
             setReviewLoading(false);
         }
     };
 
     useEffect(() => {
-        if (productId) loadReviews();
-    }, [productId]);
+        loadReviews();
+    }, [effectiveProductId]);
 
-    // 2. Kiểm tra điều kiện viết đánh giá
+    // 2. Kiểm tra điều kiện viết đánh giá (cho cả Sản phẩm & Combo)
     useEffect(() => {
-        let isMounted = true; // Tránh memory leak nếu component unmount giữa chừng
+        let isMounted = true;
 
         const checkReviewEligibility = async () => {
-            if (!user?.email || !productId) {
+            if (!user?.email || (!effectiveProductId && !comboId)) {
                 setCanWriteReview(false);
                 return;
             }
 
             setCheckingEligibility(true);
             try {
-                // TỐI ƯU Backend khuyến nghị: const eligible = await orderService.checkEligibility(productId);
                 const orders = await orderService.getAll();
 
                 if (isMounted) {
-                    const productIdStr = String(productId);
+                    const productIdStr = effectiveProductId ? String(effectiveProductId) : null;
+                    const comboIdStr = comboId ? String(comboId) : null;
+                    const comboProductIdsStr = (comboItems || []).map(item => item.product?.productId ? String(item.product.productId) : null).filter(Boolean);
+
                     const eligible = (orders || []).some((order) => {
-                        if ((order.orderStatus || "").toLowerCase() !== "delivered") return false;
+                        const status = (order.orderStatus || "").toLowerCase();
+                        if (["cancelled", "failed"].includes(status)) return false;
                         const items = Array.isArray(order.items) ? order.items : [];
-                        return items.some((item) => String(item.productId) === productIdStr);
+                        return items.some((item) => {
+                            if (productIdStr && String(item.productId) === productIdStr) return true;
+                            if (comboIdStr && String(item.comboId) === comboIdStr) return true;
+                            if (comboProductIdsStr.includes(String(item.productId))) return true;
+                            return false;
+                        });
                     });
                     setCanWriteReview(eligible);
                 }
@@ -74,16 +91,16 @@ export default function ProductReviewSection({ productId, user }) {
         checkReviewEligibility();
 
         return () => { isMounted = false; };
-    }, [productId, user?.email]);
+    }, [effectiveProductId, comboId, user?.email]);
 
-    // 3. Tính toán số sao trung bình bằng useMemo (Chỉ tính lại khi reviews thay đổi)
+    // 3. Tính toán số sao trung bình bằng useMemo
     const averageRating = useMemo(() => {
         if (!reviews.length) return 0;
         const total = reviews.reduce((acc, item) => acc + item.rating, 0);
         return (total / reviews.length).toFixed(1);
     }, [reviews]);
 
-    // 4. Kiểm tra tài khoản đã đánh giá chưa bằng useMemo
+    // 4. Kiểm tra tài khoản đã đánh giá chưa
     const hasReviewed = useMemo(() => {
         if (!user || !reviews.length) return false;
         return reviews.some(
@@ -98,11 +115,15 @@ export default function ProductReviewSection({ productId, user }) {
             toast.warning("Vui lòng chọn số sao đánh giá!");
             return;
         }
+        if (!effectiveProductId) {
+            toast.error("Không tìm thấy sản phẩm để đánh giá.");
+            return;
+        }
 
         setReviewSubmitting(true);
         try {
             await reviewService.createReview({
-                productId,
+                productId: effectiveProductId,
                 rating: newRating,
                 comment: newComment
             });
@@ -188,7 +209,7 @@ export default function ProductReviewSection({ productId, user }) {
                                         </span>
                                     ))}
                                 </div>
-                                <p className="text-[11px] text-neutral-400 mt-0.5">{reviews.length} đánh giá</p>
+                                <p className="text-[11px] text-textSecondary mt-0.5">{reviews.length} đánh giá</p>
                             </div>
                         </div>
                     )}
@@ -215,8 +236,8 @@ export default function ProductReviewSection({ productId, user }) {
                                             onMouseEnter={() => setHoveredStar(star)}
                                             onMouseLeave={() => setHoveredStar(0)}
                                             className={`text-2xl transition-all transform hover:scale-115 dynamic-star ${star <= (hoveredStar || newRating)
-                                                    ? "text-[#cca43b] drop-shadow-[0_0_6px_rgba(204,164,59,0.3)]"
-                                                    : "text-neutral-700 hover:text-[#cca43b]"
+                                                    ? "text-accentGold drop-shadow-[0_0_6px_rgba(204,164,59,0.3)]"
+                                                    : "text-textMuted hover:text-accentGold"
                                                 }`}
                                         >
                                             ★
@@ -250,8 +271,8 @@ export default function ProductReviewSection({ productId, user }) {
                 )}
 
                 {shouldShowEligibilityMessage && (
-                    <div className="mb-10 rounded-2xl border border-dashed border-neutral-800 bg-neutral-900/10 p-4 text-sm text-neutral-500">
-                        Hãy mua hàng để được đánh giá.
+                    <div className="mb-10 rounded-2xl border border-dashed border-borderColor bg-tertiary/40 p-4 text-sm text-textSecondary text-center">
+                        Hãy mua hàng để được gửi đánh giá cho sản phẩm/combo này.
                     </div>
                 )}
 

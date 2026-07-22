@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import com.velaro.velaro_backend.dto.response.OrderItemDto;
+import com.velaro.velaro_backend.dto.request.ContactRequest;
 
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
@@ -291,6 +292,34 @@ public class EmailService {
             mailSender.send(message);
         } catch (MessagingException e) {
             System.err.println("Failed to send birthday voucher email: " + e.getMessage());
+        }
+    }
+
+    public void sendContactEmail(ContactRequest request) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo("velaro.fpt@gmail.com");
+            helper.setFrom("velaro.fpt@gmail.com", request.getName() + " (Liên hệ từ Web)");
+            helper.setReplyTo(request.getEmail());
+            helper.setSubject("[Velaro - Liên hệ từ khách hàng] " + request.getSubject());
+
+            String htmlContent = "<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;\">"
+                    + "<h2 style=\"color: #c2a45a; border-bottom: 2px solid #eaeaea; padding-bottom: 10px;\">Liên hệ mới từ khách hàng</h2>"
+                    + "<p><strong>Họ và tên:</strong> " + request.getName() + "</p>"
+                    + "<p><strong>Email:</strong> " + request.getEmail() + "</p>"
+                    + "<p><strong>Chủ đề:</strong> " + request.getSubject() + "</p>"
+                    + "<div style=\"background-color: #f9f9f9; padding: 15px; border-left: 4px solid #c2a45a; margin-top: 20px;\">"
+                    + "<p style=\"margin: 0; white-space: pre-wrap;\">" + request.getMessage() + "</p>"
+                    + "</div>"
+                    + "</div>";
+
+            helper.setText(htmlContent, true);
+            mailSender.send(message);
+        } catch (Exception e) {
+            System.err.println("Failed to send contact email: " + e.getMessage());
+            throw new RuntimeException("Lỗi khi gửi email liên hệ");
         }
     }
 }

@@ -65,7 +65,7 @@ export default function StaffDashboard() {
     const [replyImage, setReplyImage] = useState(null);
     const [replyImagePreview, setReplyImagePreview] = useState(null);
     const [uploadingImage, setUploadingImage] = useState(false);
-    const threadEndRef = useRef(null);
+    const threadContainerRef = useRef(null);
     const replyFileInputRef = useRef(null);
 
     // Return request state
@@ -111,7 +111,7 @@ export default function StaffDashboard() {
             })
             .then(data => {
                 const list = Array.isArray(data) ? data : [];
-                setTickets(list);
+                setTickets(prev => JSON.stringify(prev) === JSON.stringify(list) ? prev : list);
                 return list;
             })
             .catch((e) => {
@@ -234,7 +234,8 @@ export default function StaffDashboard() {
                 const err = await r.json().catch(() => ({}));
                 throw new Error(err.message || `Lỗi ${r.status} khi tải chi tiết yêu cầu`);
             }
-            setTicketDetail(await r.json());
+            const data = await r.json();
+            setTicketDetail(data || null);
         } catch (e) {
             console.error(e);
             alert(e.message || "Không tải được chi tiết yêu cầu hỗ trợ");
@@ -243,8 +244,39 @@ export default function StaffDashboard() {
         }
     };
 
+    const refreshTicketDetailSilently = async (ticketId) => {
+        try {
+            const r = await fetch(`${API_BASE_URL}/support/tickets/${ticketId}/detail`, { headers });
+            if (r.ok) {
+                const data = await r.json();
+                setTicketDetail(prev => JSON.stringify(prev) === JSON.stringify(data || null) ? prev : (data || null));
+            }
+        } catch (e) {
+            console.error("Lỗi khi tải lại tin nhắn ngầm:", e);
+        }
+    };
+
+    // Tự động load lại danh sách ticket và tin nhắn của ticket đang mở (polling mỗi 5s)
     useEffect(() => {
-        threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const interval = setInterval(() => {
+            loadTickets();
+            if (selectedTicketId) {
+                refreshTicketDetailSilently(selectedTicketId);
+            }
+        }, 5000);
+        return () => clearInterval(interval);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedTicketId]);
+
+    useEffect(() => {
+        if (ticketDetail?.messages && threadContainerRef.current) {
+            const timer = setTimeout(() => {
+                if (threadContainerRef.current) {
+                    threadContainerRef.current.scrollTop = threadContainerRef.current.scrollHeight;
+                }
+            }, 50);
+            return () => clearTimeout(timer);
+        }
     }, [ticketDetail?.messages]);
 
     const updateTicketStatus = async (ticketId, status) => {
@@ -303,7 +335,7 @@ export default function StaffDashboard() {
             }
             setReplyText("");
             removeReplyImage();
-            await openTicketDetail(ticketDetail.ticketId);
+            refreshTicketDetailSilently(ticketDetail.ticketId);
             loadTickets();
         } catch (e) {
             alert(e.message);
@@ -798,9 +830,9 @@ export default function StaffDashboard() {
                                     )}
 
                                     {/* Thread */}
-                                    <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                                        {ticketDetail.messages?.map((m) => (
-                                            <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
+                                    <div ref={threadContainerRef} className="flex-1 overflow-y-auto p-4 space-y-3">
+                                        {Array.isArray(ticketDetail?.messages) && ticketDetail.messages.map((m) => (
+                                            <div key={m.messageId || Math.random()} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
                                                 <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
                                                     ? "bg-tertiary border border-[#d4af37]/30 text-textPrimary"
                                                     : "bg-tertiary border border-borderColor text-textPrimary"
@@ -824,7 +856,6 @@ export default function StaffDashboard() {
                                                 </div>
                                             </div>
                                         ))}
-                                        <div ref={threadEndRef} />
                                     </div>
 
                                     {/* Ô trả lời */}

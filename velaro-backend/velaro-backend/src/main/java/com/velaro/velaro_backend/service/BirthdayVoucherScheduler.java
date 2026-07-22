@@ -29,7 +29,9 @@ public class BirthdayVoucherScheduler {
 
     private static final int DISCOUNT_PERCENT = 5;
     private static final int VALID_DAYS = 7;
-    private static final String FRONTEND_URL = "http://localhost:5173"; // TODO: đổi theo domain thật
+    
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
+    private String frontendUrl;
 
     // Chạy mỗi ngày lúc 8:00 sáng
     @Scheduled(cron = "0 0 8 * * *")
@@ -88,7 +90,7 @@ public class BirthdayVoucherScheduler {
                         voucherCode,
                         DISCOUNT_PERCENT,
                         expireDateStr,
-                        FRONTEND_URL
+                        frontendUrl
                 );
             } catch (Exception e) {
                 System.err.println("Lỗi khi gửi voucher sinh nhật cho account " + account.getAccountId() + ": " + e.getMessage());

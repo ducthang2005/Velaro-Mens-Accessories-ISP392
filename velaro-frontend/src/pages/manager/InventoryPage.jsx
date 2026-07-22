@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import inventoryService from '../../services/inventoryService';
-import { Package, Search, Plus, Minus, X } from 'lucide-react';
+import { Package, Search, Plus, Minus, X, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export default function InventoryPage({ isActive }) {
@@ -126,9 +126,18 @@ export default function InventoryPage({ isActive }) {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-textPrimary">
-          Quản lý Kho
-        </h1>
+        <div className="flex items-center gap-4">
+          <h1 className="text-2xl font-bold text-textPrimary">
+            Quản lý Kho
+          </h1>
+          <button
+            onClick={fetchInventories}
+            className="flex items-center gap-2 bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
+          >
+            <RefreshCw size={18} className={isLoading ? "animate-spin" : ""} />
+            Làm mới
+          </button>
+        </div>
 
         <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
           Tổng số:{" "}

@@ -28,6 +28,17 @@ const formatVND = (n) =>
 
 export default function Dashboard() {
     const [activeTab, setActiveTab] = useState("dashboard");
+
+    useEffect(() => {
+        const savedTab = sessionStorage.getItem("managerActiveTab");
+        if (savedTab) {
+            setActiveTab(savedTab);
+        }
+    }, []);
+
+    useEffect(() => {
+        sessionStorage.setItem("managerActiveTab", activeTab);
+    }, [activeTab]);
     const [stats, setStats] = useState({
         totalProducts: 0,
         totalUsers: 0,

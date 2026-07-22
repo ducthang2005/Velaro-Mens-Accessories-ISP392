@@ -106,34 +106,23 @@ export default function AiChatBox() {
 
         const token = localStorage.getItem("token");
 
-        // Chưa đăng nhập: không gọi API, báo ngay
-        if (!token) {
-            setMessages((prev) => [
-                ...prev,
-                { role: "user", content: text, products: [] },
-                {
-                    role: "model",
-                    content: "Bạn cần đăng nhập để sử dụng tư vấn AI với Velaro nhé!",
-                    products: [],
-                    needsLogin: true,
-                },
-            ]);
-            setInput("");
-            return;
-        }
-
         const history = messages.map(({ role, content }) => ({ role, content }));
         setMessages((prev) => [...prev, { role: "user", content: text, products: [] }]);
         setInput("");
         setLoading(true);
 
         try {
+            const headers = {
+                "Content-Type": "application/json",
+            };
+            
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
             const res = await fetch(CHAT_ENDPOINT, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: headers,
                 body: JSON.stringify({ message: text, history }),
             });
 

@@ -28,9 +28,14 @@ public class AiRecommendationController {
 
     @PostMapping("/chat")
     public ChatResponse chat(@RequestBody ChatRequest request, Authentication authentication) {
-        Account account = accountRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Account not found"));
-        return aiRecommendationService.chat(request, account.getAccountId());
+        Integer accountId = null;
+        if (authentication != null && authentication.getName() != null) {
+            Account account = accountRepository.findByEmail(authentication.getName()).orElse(null);
+            if (account != null) {
+                accountId = account.getAccountId();
+            }
+        }
+        return aiRecommendationService.chat(request, accountId);
     }
 
     @PostMapping("/request-support")

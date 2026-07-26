@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ConfirmModal from "../../components/common/ConfirmModal";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
@@ -61,6 +62,10 @@ export default function ReturnManagement() {
     const [returnDetail, setReturnDetail] = useState(null);
     const [processing, setProcessing] = useState(false);
     const [refundCode, setRefundCode] = useState("");
+    
+    // Modal states
+    const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+    const [targetRefundId, setTargetRefundId] = useState(null);
 
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
@@ -207,11 +212,14 @@ export default function ReturnManagement() {
             return;
         }
 
-        const confirmRefund = window.confirm(
-            "Bạn có chắc chắn muốn xác nhận đã hoàn tiền? Hành động này không thể hoàn tác."
-        );
+        setTargetRefundId(id);
+        setConfirmModalOpen(true);
+    };
 
-        if (!confirmRefund) return;
+    const executeConfirmRefund = async () => {
+        setConfirmModalOpen(false);
+        if (!targetRefundId) return;
+        const id = targetRefundId;
 
         setProcessing(true);
         try {
@@ -515,6 +523,16 @@ export default function ReturnManagement() {
                     </button>
                 </div>
             </div>
+
+            {/* Modals */}
+            <ConfirmModal
+                isOpen={confirmModalOpen}
+                title="Xác nhận hoàn tiền"
+                message="Bạn có chắc chắn đã hoàn tiền cho đơn hàng này? Hành động này sẽ gửi email thông báo cho khách hàng và không thể hoàn tác."
+                onConfirm={executeConfirmRefund}
+                onCancel={() => setConfirmModalOpen(false)}
+                confirmText="Đồng ý, hoàn tiền"
+            />
         </div>
     );
 }

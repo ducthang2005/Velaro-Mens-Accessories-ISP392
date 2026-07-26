@@ -226,6 +226,49 @@ public class EmailService {
         }
     }
 
+    public void sendRefundSuccessEmail(String toEmail, String customerName, String orderCode, java.math.BigDecimal refundAmount, String frontendUrl) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(toEmail);
+            helper.setSubject("[Velaro] Hoàn tiền thành công cho đơn hàng #" + orderCode);
+
+            NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
+            String amountFormatted = currencyFormat.format(refundAmount);
+
+            String htmlContent = "<div style=\"font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #fff; padding: 20px; color: #333;\">"
+                    + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px;\">"
+                    + "<tr><td align=\"left\"><h1 style=\"margin: 0; color: #000; font-size: 26px; font-weight: bold; letter-spacing: 2px;\">VELARO</h1></td>"
+                    + "<td align=\"right\" style=\"font-size: 14px; color: #666;\">Mã đơn hàng<br><strong style=\"color: #000; font-size: 16px;\">#"
+                    + orderCode + "</strong></td></tr>"
+                    + "</table>"
+                    + "<div style=\"text-align: center; margin-bottom: 30px;\">"
+                    + "<div style=\"background-color: #4CAF50; color: white; width: 60px; height: 60px; border-radius: 50%; line-height: 60px; font-size: 30px; margin: 0 auto 15px auto;\">&#36;</div>"
+                    + "<h2 style=\"margin: 0 0 10px 0; font-size: 24px; color: #1a1a1a;\">Hoàn tiền thành công!</h2>"
+                    + "<p style=\"margin: 5px 0; font-size: 15px; color: #666;\">Xin chào " + customerName + ",</p>"
+                    + "<p style=\"margin: 5px 0; font-size: 14px; color: #666; line-height: 1.6;\">Yêu cầu trả hàng của bạn đã được xử lý thành công. Chúng tôi đã hoàn lại số tiền <strong>" + amountFormatted + "</strong> vào tài khoản của bạn.</p>"
+                    + "</div>"
+                    + "<div style=\"text-align: center; margin-bottom: 30px;\">"
+                    + "<a href=\"" + frontendUrl
+                    + "/customer/orders\" style=\"background-color: #c2a45a; color: #ffffff; text-decoration: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 4px; display: inline-block;\">XEM ĐƠN HÀNG</a>"
+                    + "</div>"
+                    + "<div style=\"text-align: center; padding-top: 20px; border-top: 1px solid #eee; font-size: 13px; color: #999; line-height: 1.6;\">"
+                    + "<strong style=\"color: #000; font-size: 16px; letter-spacing: 2px;\">VELARO</strong><br>"
+                    + "Thương hiệu phụ kiện nam cao cấp<br>"
+                    + "Email: <a href=\"mailto:velaro.fpt@gmail.com\" style=\"color: #c2a45a; text-decoration: none;\">velaro.fpt@gmail.com</a><br>"
+                    + "Hotline: <strong style=\"color: #000;\">0393 702 857</strong><br><br>"
+                    + "&copy; 2026 Velaro Men's Accessories. All rights reserved.<br>"
+                    + "Email này được gửi tự động, vui lòng không trả lời."
+                    + "</div></div>";
+
+            helper.setText(htmlContent, true);
+            mailSender.send(message);
+        } catch (MessagingException e) {
+            System.err.println("Failed to send refund success email: " + e.getMessage());
+        }
+    }
+
     private String translateStatus(String status) {
         if (status == null)
             return "Chưa xác định";

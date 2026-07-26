@@ -152,6 +152,22 @@ export default function StaffDashboard() {
         loadReturns();
     }, [returnStatusFilter]);
 
+    // Đồng bộ trạng thái đơn hàng và phương thức thanh toán vào chi tiết khi danh sách cập nhật
+    useEffect(() => {
+        setOrderDetail(prev => {
+            if (!prev || !selectedOrder) return prev;
+            const updatedOrder = orders.find(o => o.orderId === selectedOrder);
+            if (updatedOrder && (updatedOrder.orderStatus !== prev.orderStatus || updatedOrder.paymentMethod !== prev.paymentMethod)) {
+                return {
+                    ...prev,
+                    orderStatus: updatedOrder.orderStatus,
+                    paymentMethod: updatedOrder.paymentMethod
+                };
+            }
+            return prev;
+        });
+    }, [orders, selectedOrder]);
+
     const openDetail = async (orderId) => {
         setSelectedOrder(orderId);
         setLoadingDetail(true);

@@ -4,12 +4,12 @@ const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
     const [theme, setTheme] = useState(() => {
-        // Initial theme from localStorage or default to dark since that was original
+        // Initial theme from localStorage or default to light as requested
         const storedTheme = localStorage.getItem("theme");
         if (storedTheme) {
             return storedTheme;
         }
-        return "dark"; // Defaulting to dark as the app was originally entirely dark
+        return "light"; // Defaulting to light mode now
     });
 
     useEffect(() => {

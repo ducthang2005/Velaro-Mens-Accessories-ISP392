@@ -111,9 +111,11 @@ public class ShipmentController {
         payload.setFromName("Velaro Shop");
         payload.setFromPhone("0909000111");
         payload.setFromAddress("101 Nguyen Chi Thanh, Phuong 3");
-        payload.setFromWardName("Phuong 3");
-        payload.setFromDistrictName("Quan 10");
-        payload.setFromProvinceName("Ho Chi Minh");
+        payload.setFromDistrictId(1452);
+        String fromWard = ghnService.getFirstWardCode(1452);
+        if (fromWard != null) {
+            payload.setFromWardCode(fromWard);
+        }
         payload.setItems(items.stream().map(item -> {
             GhnCreateOrderRequest.GhnOrderItem gi = new GhnCreateOrderRequest.GhnOrderItem();
             gi.setQuantity(item.getQuantity());

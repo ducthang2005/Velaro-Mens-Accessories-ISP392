@@ -16,7 +16,7 @@ const paymentMethodLabel = (method) => {
     switch (m) {
         case "COD": return "Tiền mặt (COD)";
         case "MOMO": return "MoMo";
-        case "SEPAY": return "Chuyển khoản (SePay)";
+        case "SEPAY": return "Chuyển khoản QR";
         default: return method;
     }
 };
@@ -83,6 +83,22 @@ export default function OrderList() {
     useEffect(() => {
         setCurrentPage(1);
     }, [searchTerm]);
+
+    // Đồng bộ trạng thái đơn hàng và phương thức thanh toán vào chi tiết khi danh sách cập nhật
+    useEffect(() => {
+        setOrderDetail(prev => {
+            if (!prev || !selectedOrderId) return prev;
+            const updatedOrder = orders.find(o => o.orderId === selectedOrderId);
+            if (updatedOrder && (updatedOrder.orderStatus !== prev.orderStatus || updatedOrder.paymentMethod !== prev.paymentMethod)) {
+                return {
+                    ...prev,
+                    orderStatus: updatedOrder.orderStatus,
+                    paymentMethod: updatedOrder.paymentMethod
+                };
+            }
+            return prev;
+        });
+    }, [orders, selectedOrderId]);
 
     const getStatusStyle = (status) => {
         switch (status) {
@@ -330,7 +346,7 @@ export default function OrderList() {
                                             </span>
                                         </td>
                                         <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
-                                            <span className={`py-1 px-2 rounded-md text-xs font-medium border ${paymentMethodStyle(order.paymentMethod)}`}>
+                                            <span className={`py-1 px-2 rounded-md text-xs font-medium border whitespace-nowrap inline-block ${paymentMethodStyle(order.paymentMethod)}`}>
                                                 {paymentMethodLabel(order.paymentMethod)}
                                             </span>
                                         </td>

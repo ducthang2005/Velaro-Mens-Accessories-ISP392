@@ -16,7 +16,20 @@ const OrderDetail = () => {
     useEffect(() => {
         const fetchOrder = async () => {
             try {
-                const fetchedOrder = await orderService.getById(id);
+                let actualId = id;
+                // Nếu id truyền vào là orderCode (VD: VLR-xxx)
+                if (isNaN(Number(id))) {
+                    const allOrders = await orderService.getAll();
+                    const matchedOrder = allOrders.find(o => o.orderCode === id);
+                    if (matchedOrder) {
+                        actualId = matchedOrder.orderId;
+                        // Tùy chọn: Đổi URL lại cho đúng id số nếu muốn
+                        window.history.replaceState(null, '', `/customer/orders/${actualId}`);
+                    } else {
+                        throw new Error("Không tìm thấy đơn hàng");
+                    }
+                }
+                const fetchedOrder = await orderService.getById(actualId);
                 setOrder(fetchedOrder);
             } catch (error) {
                 console.error("Lỗi lấy chi tiết đơn hàng:", error);

@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Bell } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import notificationService from "../../services/notificationService";
+import orderService from "../../services/orderService";
+
 const POLL_INTERVAL = 30000; // 30s
 
 export default function NotificationBell() {
@@ -8,6 +11,7 @@ export default function NotificationBell() {
     const [unreadCount, setUnreadCount] = useState(0);
     const [open, setOpen] = useState(false);
     const dropdownRef = useRef(null);
+    const navigate = useNavigate();
 
     const fetchUnreadCount = useCallback(async () => {
         try {
@@ -81,6 +85,27 @@ export default function NotificationBell() {
         }
     };
 
+    const handleNotificationClick = async (n) => {
+        if (!n.isRead) {
+            await handleMarkAsRead(n.notificationId);
+        }
+        setOpen(false); // Đóng dropdown
+
+        // Tìm mã đơn hàng trong nội dung thông báo
+        const match = n.message.match(/VLR-[A-Z0-9-]+/);
+        if (match) {
+            const orderCode = match[0];
+            // Kiểm tra nếu đang ở trang admin/manager/staff thì không redirect (vì họ dùng bảng)
+            const path = window.location.pathname;
+            if (path.includes('/manager') || path.includes('/staff') || path.includes('/admin')) {
+                return; 
+            }
+
+            // Chuyển hướng ngay lập tức với mã orderCode. Trang chi tiết sẽ tự load loading và tìm orderId sau.
+            navigate(`/customer/orders/${orderCode}`);
+        }
+    };
+
     return (
         <div className="relative" ref={dropdownRef}>
             <button
@@ -113,8 +138,8 @@ export default function NotificationBell() {
                         notifications.map((n) => (
                             <div
                                 key={n.notificationId}
-                                onClick={() => !n.isRead && handleMarkAsRead(n.notificationId)}
-                                className={`px-4 py-3 border-b border-gray-50 cursor-pointer hover:bg-gray-50 ${!n.isRead ? "bg-blue-50" : ""
+                                onClick={() => handleNotificationClick(n)}
+                                className={`px-4 py-3 border-b border-gray-50 cursor-pointer hover:bg-gray-50 transition-colors ${!n.isRead ? "bg-blue-50" : ""
                                     }`}
                             >
                                 <div className="flex items-start gap-2">
@@ -123,7 +148,14 @@ export default function NotificationBell() {
                                     )}
                                     <div>
                                         <p className="font-medium text-sm text-gray-800">{n.title}</p>
-                                        <p className="text-sm text-gray-600">{n.message}</p>
+                                        <p className="text-sm text-gray-600">
+                                            {n.message}
+                                            {n.message.match(/VLR-[A-Z0-9-]+/) && (
+                                                <span className="text-blue-600 font-medium hover:underline ml-1 cursor-pointer">
+                                                    Xem chi tiết
+                                                </span>
+                                            )}
+                                        </p>
                                         <p className="text-xs text-gray-400 mt-1">
                                             {new Date(n.createdAt).toLocaleString("vi-VN")}
                                         </p>

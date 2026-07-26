@@ -65,14 +65,11 @@ public class GhnCreateOrderRequest {
     @JsonProperty("from_address")
     private String fromAddress;
 
-    @JsonProperty("from_ward_name")
-    private String fromWardName;
+    @JsonProperty("from_ward_code")
+    private String fromWardCode;
 
-    @JsonProperty("from_district_name")
-    private String fromDistrictName;
-
-    @JsonProperty("from_province_name")
-    private String fromProvinceName;
+    @JsonProperty("from_district_id")
+    private Integer fromDistrictId;
 
     @JsonProperty("items")
     private List<GhnOrderItem> items;

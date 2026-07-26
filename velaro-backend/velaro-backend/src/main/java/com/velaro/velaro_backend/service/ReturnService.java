@@ -25,6 +25,10 @@ public class ReturnService {
     private final PaymentRepository paymentRepository;
     private final ShipmentRepository shipmentRepository;
     private final ComboRepository comboRepository;
+    private final EmailService emailService;
+
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
+    private String frontendUrl;
 
     private static final List<String> ACTIVE_STATUSES = List.of("pending", "approved", "returning", "received");
     private static final int RETURN_WINDOW_DAYS = 5;
@@ -193,6 +197,22 @@ public class ReturnService {
         Order order = rr.getOrder();
         order.setOrderStatus("returned");
         orderRepository.save(order);
+
+        // Gửi email thông báo hoàn tiền thành công cho khách hàng
+        try {
+            String customerEmail = order.getAccount().getEmail();
+            String customerName = order.getAccount().getFullName();
+            emailService.sendRefundSuccessEmail(
+                customerEmail, 
+                customerName != null ? customerName : "Quý khách", 
+                order.getOrderCode(), 
+                refundAmount, 
+                frontendUrl
+            );
+        } catch (Exception e) {
+            // Log lỗi nhưng không làm fail transaction hoàn tiền
+            System.err.println("Lỗi khi gửi email hoàn tiền: " + e.getMessage());
+        }
     }
 
     // Tự tính tổng tiền đơn hàng = tổng (giá variant x số lượng) từng OrderItem + phí ship

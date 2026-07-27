@@ -100,4 +100,21 @@ public class ComboController {
         comboService.updateComboItems(id, items);
         return ResponseEntity.ok().build();
     }
+
+    // --- AI Chatbox Preview ---
+    @GetMapping("/preview")
+    public ResponseEntity<List<Combo>> getComboPreviews(
+            @RequestParam List<Integer> ids) {
+        List<Combo> previews = ids.stream()
+                .map(id -> {
+                    try {
+                        return comboService.getComboById(id);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toList());
+        return ResponseEntity.ok(previews);
+    }
 }

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 const CHAT_ENDPOINT = "/api/ai/chat";
 const PREVIEW_ENDPOINT = "/api/products/preview";
+const COMBO_PREVIEW_ENDPOINT = "/api/combos/preview";
 
 const formatPrice = (price) =>
     price ? new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price) : "";
@@ -41,6 +42,37 @@ function ProductCard({ product }) {
     );
 }
 
+function ComboCard({ combo }) {
+    return (
+        <div className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden border-l-4 border-l-purple-500">
+            <div className="flex gap-3 p-2">
+                <img
+                    src={combo.imageUrl || "/placeholder-product.png"}
+                    alt={combo.comboName}
+                    className="h-16 w-16 rounded-lg object-cover flex-shrink-0 bg-neutral-100"
+                />
+                <div className="flex flex-col justify-center min-w-0">
+                    <p className="text-xs font-semibold text-neutral-800 leading-tight line-clamp-2">
+                        {combo.comboName} <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full ml-1">Combo</span>
+                    </p>
+                    <p className="text-xs font-bold text-amber-500 mt-1">
+                        {formatPrice(combo.price)}
+                    </p>
+                </div>
+            </div>
+            <div className="border-t border-neutral-100 px-2 py-1.5">
+                <a href={`/combo/${combo.comboId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block w-full text-center text-xs font-medium text-amber-600 hover:text-amber-700 py-0.5"
+                >
+                    Xem Combo →
+                </a>
+            </div>
+        </div>
+    );
+}
+
 function MessageBubble({ message, onLoginClick }) {
     const isUser = message.role === "user";
     return (
@@ -68,6 +100,13 @@ function MessageBubble({ message, onLoginClick }) {
                     ))}
                 </div>
             )}
+            {!isUser && message.combos && message.combos.length > 0 && (
+                <div className="flex flex-col gap-2 w-full max-w-[90%]">
+                    {message.combos.map((c) => (
+                        <ComboCard key={c.comboId} combo={c} />
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
@@ -80,6 +119,7 @@ export default function AiChatBox() {
             role: "model",
             content: "Chào bạn! Mình có thể giúp chọn phụ kiện phù hợp — cứ nói ngân sách hoặc phong cách bạn muốn.",
             products: [],
+            combos: [],
         },
     ]);
     const [input, setInput] = useState("");
@@ -107,7 +147,7 @@ export default function AiChatBox() {
         const token = localStorage.getItem("token");
 
         const history = messages.map(({ role, content }) => ({ role, content }));
-        setMessages((prev) => [...prev, { role: "user", content: text, products: [] }]);
+        setMessages((prev) => [...prev, { role: "user", content: text, products: [], combos: [] }]);
         setInput("");
         setLoading(true);
 
@@ -152,9 +192,19 @@ export default function AiChatBox() {
                 }
             }
 
+            let combos = [];
+            if (data.comboIds && data.comboIds.length > 0) {
+                const previewRes = await fetch(
+                    `${COMBO_PREVIEW_ENDPOINT}?ids=${data.comboIds.join(",")}`
+                );
+                if (previewRes.ok) {
+                    combos = await previewRes.json();
+                }
+            }
+
             setMessages((prev) => [
                 ...prev,
-                { role: "model", content: data.reply, products },
+                { role: "model", content: data.reply, products, combos },
             ]);
         } catch (err) {
             setMessages((prev) => [

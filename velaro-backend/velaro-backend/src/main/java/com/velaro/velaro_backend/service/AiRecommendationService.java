@@ -8,6 +8,7 @@ import com.velaro.velaro_backend.dto.request.ChatRequest;
 import com.velaro.velaro_backend.dto.response.ChatResponse;
 import com.velaro.velaro_backend.entity.Product;
 import com.velaro.velaro_backend.entity.ProductVariant;
+import com.velaro.velaro_backend.repository.ComboRepository;
 import com.velaro.velaro_backend.repository.ProductVariantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AiRecommendationService {
 
     private final ProductVariantRepository productVariantRepository;
+    private final ComboRepository comboRepository;
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -74,19 +76,22 @@ public class AiRecommendationService {
             candidates = candidates.subList(0, 40);
         }
 
-        String systemInstruction = buildSystemInstruction(candidates);
+        List<com.velaro.velaro_backend.entity.Combo> combos = comboRepository.findByStatus("active");
+
+        String systemInstruction = buildSystemInstruction(candidates, combos);
         return callGemini(systemInstruction, request.getHistory(), request.getMessage());
     }
 
-    private String buildSystemInstruction(List<Product> candidates) {
+    private String buildSystemInstruction(List<Product> candidates, List<com.velaro.velaro_backend.entity.Combo> combos) {
         StringBuilder sb = new StringBuilder();
         sb.append("Ban la tro ly tu van ban phu kien nam cho shop Velaro. ")
                 .append("Tra loi bang tieng Viet, ngan gon, than thien. ")
                 .append("Neu thieu thong tin hay hoi lai truoc.\n\n")
                 .append("QUAN TRONG: Luon tra ve dung dinh dang JSON sau, KHONG them gi ngoai JSON:\n")
                 .append("{\n")
-                .append("  \"reply\": \"<noi dung tra loi tu nhien cho khach>\",\n")
-                .append("  \"productIds\": [<danh sach id cac san pham ban NHAC DEN trong reply, de trong neu khong nhac san pham nao>]\n")
+                .append("  \"reply\": \"<noi dung tra loi tu nhien cho khach, tuyet doi KHONG kem theo ID cua san pham hay combo trong cau tra loi>\",\n")
+                .append("  \"productIds\": [<danh sach id cac san pham ban NHAC DEN trong reply, de trong neu khong nhac san pham nao>],\n")
+                .append("  \"comboIds\": [<danh sach id cac combo ban NHAC DEN trong reply, de trong neu khong nhac combo nao>]\n")
                 .append("}\n\n")
                 .append("Chi nhac san pham co trong danh sach duoi day, dung gia da cho:\n")
                 .append("id | ten | thuong hieu | gia tu | mo ta\n");
@@ -107,6 +112,20 @@ public class AiRecommendationService {
                     .append(p.getBrand().getBrandName()).append(" | ")
                     .append(minPrice == null ? "?" : minPrice + " VND").append(" | ")
                     .append(desc == null ? "" : desc).append("\n");
+        }
+
+        if (combos != null && !combos.isEmpty()) {
+            sb.append("\nNgoài ra, hieu shop con co cac Combo sau (uu tien goi y neu khach hoi mua combo hoac theo phong cach):\n");
+            sb.append("id | ten | gia | mo ta\n");
+            for (com.velaro.velaro_backend.entity.Combo c : combos) {
+                String desc = c.getDescription();
+                if (desc != null && desc.length() > 80)
+                    desc = desc.substring(0, 80);
+                sb.append(c.getComboId()).append(" | ")
+                        .append(c.getComboName()).append(" | ")
+                        .append(c.getPrice() != null ? c.getPrice() + " VND" : "?").append(" | ")
+                        .append(desc == null ? "" : desc).append("\n");
+            }
         }
         return sb.toString();
     }
@@ -154,10 +173,18 @@ public class AiRecommendationService {
                     productIds.add(idNode.asLong());
                 }
             }
-            return new ChatResponse(reply, productIds);
+            List<Integer> comboIds = new ArrayList<>();
+            JsonNode comboIdsNode = node.path("comboIds");
+            if (comboIdsNode.isArray()) {
+                for (JsonNode idNode : comboIdsNode) {
+                    if (comboIds.size() >= MAX_PRODUCTS_PER_REPLY) break;
+                    comboIds.add(idNode.asInt());
+                }
+            }
+            return new ChatResponse(reply, productIds, comboIds);
         } catch (Exception e) {
             // Fallback nếu parse lỗi
-            return new ChatResponse(rawText, Collections.emptyList());
+            return new ChatResponse(rawText, Collections.emptyList(), Collections.emptyList());
         }
     }
 }

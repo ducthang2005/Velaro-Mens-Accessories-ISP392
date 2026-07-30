@@ -16,6 +16,7 @@ Dự án thuộc môn học **ISP392** (Đại học FPT).
 - **Tích hợp dịch vụ**:
   - **Google Gemini AI** (`gemini-2.5-flash`): Gợi ý phối đồ thông minh
   - **MoMo Payment Gateway**: Thanh toán trực tuyến (IPN Webhook)
+  - **SePay VietQR**: Thanh toán chuyển khoản ngân hàng tự động (Webhook)
   - **Giao Hàng Nhanh (GHN API)**: Tính phí ship & tạo đơn tự động
   - **Gmail SMTP**: Gửi mã OTP xác thực email
 - **API Documentation**: Springdoc OpenAPI 2.6 (Swagger UI)
@@ -37,7 +38,7 @@ Dự án thuộc môn học **ISP392** (Đại học FPT).
   - Tìm kiếm, lọc sản phẩm và xem đánh giá.
 - 👤 **Khách hàng (Customer)**:
   - Đăng ký / Đăng nhập (Google OAuth2 hoặc Email OTP).
-  - Quản lý giỏ hàng, đặt hàng, chọn thanh toán (MoMo / COD).
+  - Quản lý giỏ hàng, đặt hàng, chọn thanh toán (MoMo / SePay VietQR / COD).
   - Tự động tính phí vận chuyển GHN theo địa chỉ.
   - Theo dõi trạng thái đơn hàng, gửi yêu cầu đổi trả (Returns) & Support Ticket.
   - Đánh giá và viết nhận xét sản phẩm.
@@ -133,5 +134,5 @@ Khi Backend đang chạy, bạn có thể truy cập tài liệu API tự độn
 
 ## 📝 Thông Tin Dự Án
 
-- **Môn học**: ISP392 - Software Engineering Project
+- **Môn học**: ISP392 - Information System Programming Project
 - **Trường**: Đại học FPT

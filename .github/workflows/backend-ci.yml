@@ -1,0 +1,45 @@
+name: Backend CI/CD Build & Push
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - 'velaro-backend/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Spring Boot Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./velaro-backend/velaro-backend
+          file: ./velaro-backend/velaro-backend/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/velaro-backend:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/velaro-backend:${{ github.sha }}
+
+      - name: Trigger Auto-Deploy on Koyeb
+        if: env.KOYEB_DEPLOY_HOOK != ''
+        env:
+          KOYEB_DEPLOY_HOOK: ${{ secrets.KOYEB_DEPLOY_HOOK }}
+        run: |
+          echo "Triggering Koyeb deployment webhook..."
+          curl -X POST "$KOYEB_DEPLOY_HOOK"

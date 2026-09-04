@@ -2,9 +2,10 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
-const CHAT_ENDPOINT = "/api/ai/chat";
-const PREVIEW_ENDPOINT = "/api/products/preview";
-const COMBO_PREVIEW_ENDPOINT = "/api/combos/preview";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+const CHAT_ENDPOINT = `${API_BASE_URL}/ai/chat`;
+const PREVIEW_ENDPOINT = `${API_BASE_URL}/products/preview`;
+const COMBO_PREVIEW_ENDPOINT = `${API_BASE_URL}/combos/preview`;
 
 const formatPrice = (price) =>
     price ? new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price) : "";
@@ -231,7 +232,7 @@ export default function AiChatBox() {
         const token = localStorage.getItem("token");
         if (token) {
             try {
-                await fetch("/api/ai/request-support", {
+                await fetch(`${API_BASE_URL}/ai/request-support`, {
                     method: "POST",
                     headers: { Authorization: `Bearer ${token}` },
                 });

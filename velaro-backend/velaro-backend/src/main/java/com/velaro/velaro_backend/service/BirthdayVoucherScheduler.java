@@ -30,7 +30,7 @@ public class BirthdayVoucherScheduler {
     private static final int DISCOUNT_PERCENT = 5;
     private static final int VALID_DAYS = 7;
     
-    @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:5173}")
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
     private String frontendUrl;
 
     // Chạy mỗi ngày lúc 8:00 sáng

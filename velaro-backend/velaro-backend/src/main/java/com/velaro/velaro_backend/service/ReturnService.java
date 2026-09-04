@@ -27,7 +27,7 @@ public class ReturnService {
     private final ComboRepository comboRepository;
     private final EmailService emailService;
 
-    @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:5173}")
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
     private String frontendUrl;
 
     private static final List<String> ACTIVE_STATUSES = List.of("pending", "approved", "returning", "received");

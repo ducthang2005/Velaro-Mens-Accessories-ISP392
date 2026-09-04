@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class SepayServiceImpl implements SepayService {
 
-    @Value("${app.frontend-url:https://velarostore.duckdns.org}")
+    @Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
     private String frontendUrl;
 
     private final OrderRepository orderRepository;

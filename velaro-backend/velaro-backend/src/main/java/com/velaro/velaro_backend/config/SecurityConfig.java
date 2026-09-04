@@ -168,6 +168,7 @@ public class SecurityConfig {
                 if (frontendUrl != null && !frontendUrl.isEmpty()) {
                         configuration.addAllowedOrigin(frontendUrl);
                 }
+                configuration.addAllowedOrigin("https://velaro-mens-accessories.vercel.app");
                 configuration.addAllowedOrigin("http://localhost:3000");
                 configuration.addAllowedOrigin("http://localhost:5173"); // Vite default
                 configuration.addAllowedOriginPattern("*"); // Hoặc dùng pattern cho phép tất cả nhưng vẫn có credential

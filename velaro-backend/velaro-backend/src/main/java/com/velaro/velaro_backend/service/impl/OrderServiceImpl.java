@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
-    @Value("${app.frontend-url:https://velarostore.duckdns.org}")
+    @Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
     private String frontendUrl;
 
     private final AccountRepository accountRepository;

@@ -68,27 +68,39 @@ Dự án thuộc môn học **ISP392** (Đại học FPT).
 
 ```text
 Velaro-Mens-Accessories-ISP392/
+├── .github/
+│   └── workflows/                  # Cấu hình CI/CD Pipelines
+│       ├── backend-ci.yml          # Build Docker & Auto-deploy Backend
+│       └── frontend-ci.yml         # Build, Test & Auto-deploy Frontend
+│
 ├── velaro-backend/
-│   └── velaro-backend/             # Mã nguồn Backend (Spring Boot)
+│   └── velaro-backend/             # Mã nguồn Backend (Spring Boot 3)
 │       ├── src/main/java/com/velaro/velaro_backend/
-│       │   ├── config/             # Cấu hình Security, R2, Gemini...
-│       │   ├── controller/         # Các REST API Controllers
-│       │   ├── dto/                # Data Transfer Objects
-│       │   ├── entity/             # JPA Entities
-│       │   ├── repository/         # Spring Data Repositories
-│       │   └── service/            # Business Logic Services
-│       ├── src/main/resources/     # application.properties
+│       │   ├── config/             # Cấu hình Security, CORS, R2, Gemini AI...
+│       │   ├── controller/         # REST API Endpoints
+│       │   ├── dto/                # Data Transfer Objects (Request/Response)
+│       │   ├── entity/             # JPA Entities (Database Mapping)
+│       │   ├── repository/         # Spring Data JPA Repositories
+│       │   └── service/            # Business Logic Services & Implementations
+│       ├── src/main/resources/     # application.properties & SQL scripts
+│       ├── Dockerfile              # Dockerfile đóng gói Backend
 │       └── pom.xml
 │
-└── velaro-frontend/                # Mã nguồn Frontend (React + Vite)
+└── velaro-frontend/                # Mã nguồn Frontend (React 19 + Vite 8)
     ├── src/
-    │   ├── api/                    # Cấu hình Axios & API Endpoints
-    │   ├── components/             # Reusable UI Components
-    │   ├── context/                # AuthContext, CartContext...
-    │   ├── pages/                  # Các trang theo phân quyền (admin, manager, staff, customer, public)
-    │   └── routes/                 # Cấu hình Routes
+    │   ├── api/ & services/        # Quản lý gọi API backend (Axios)
+    │   ├── components/             # Reusable UI Components (Navbar, AI Chat, Modals...)
+    │   ├── constants/              # Định nghĩa Roles, Routes, API Endpoints
+    │   ├── context/                # Global State (AuthContext, ThemeContext, Cart...)
+    │   ├── guards/                 # Phân quyền & bảo vệ Route theo vai trò
+    │   ├── layouts/                # MainLayout, AdminLayout...
+    │   ├── pages/                  # Các trang theo phân quyền (Public, Customer, Staff, Manager, Admin)
+    │   └── routes/                 # Định tuyến ứng dụng (React Router v7)
     ├── package.json
-    └── vite.config.js
+    ├── tailwind.config.js          # Cấu hình Tailwind CSS v4
+    ├── vercel.json                 # Cấu hình triển khai Single Page App (SPA) trên Vercel
+    ├── vite.config.js
+    └── Dockerfile                  # Dockerfile triển khai Nginx Frontend
 ```
 
 ---

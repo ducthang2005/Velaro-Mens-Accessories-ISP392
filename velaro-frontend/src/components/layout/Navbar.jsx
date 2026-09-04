@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { ROUTES } from "../../constants/routes";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -5,29 +6,67 @@ import { ROLES } from "../../constants/role";
 import NotificationBell from "../notification/NotificationBell";
 import { LogOut } from 'lucide-react';
 import logoImg from "../../assets/images/logo.png";
+
 export default function Navbar() {
     const { user, logout } = useAuth();
     const { theme, toggleTheme } = useTheme();
+    const [isScrolled, setIsScrolled] = useState(false);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            if (window.scrollY > 30) {
+                setIsScrolled(true);
+            } else {
+                setIsScrolled(false);
+            }
+        };
+
+        handleScroll();
+        window.addEventListener("scroll", handleScroll, { passive: true });
+        return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
 
     // Helper cho các link nav để tạo hiệu ứng đồng nhất
-    const navLinkClass = "relative uppercase tracking-[0.3em] text-sm text-textSecondary font-semibold hover:text-accentGold transition-colors duration-300 after:content-[''] after:absolute after:left-0 after:-bottom-2 after:w-0 after:h-[1px] after:bg-textPrimary after:transition-all after:duration-300 hover:after:w-full";
+    const navLinkClass = "relative uppercase tracking-[0.25em] text-xs md:text-sm text-textSecondary font-semibold hover:text-accentGold transition-colors duration-300 after:content-[''] after:absolute after:left-0 after:-bottom-1.5 after:w-0 after:h-[1px] after:bg-textPrimary after:transition-all after:duration-300 hover:after:w-full";
 
     return (
-        <header className="fixed top-0 left-0 w-full z-50 transition-all duration-500 bg-primary/90 backdrop-blur-md border-b border-borderColor">
-            <div className="max-w-[1440px] mx-auto flex justify-between items-center px-10 py-6">
+        <header
+            className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${
+                isScrolled
+                    ? "bg-primary/95 backdrop-blur-xl border-b border-borderColor shadow-md shadow-black/5 dark:shadow-black/25"
+                    : "bg-primary/90 backdrop-blur-md border-b border-borderColor/60"
+            }`}
+        >
+            <div
+                className={`max-w-[1440px] mx-auto flex justify-between items-center px-6 md:px-10 transition-all duration-500 ease-in-out ${
+                    isScrolled ? "py-2.5 md:py-3" : "py-5 md:py-6"
+                }`}
+            >
 
-                {/* Logo sang trọng hơn với tracking lớn */}
+                {/* Logo sang trọng với hiệu ứng co giãn mượt mà */}
                 <a
                     href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : user.role?.toLowerCase() === ROLES.MANAGER ? ROUTES.MANAGER_DASHBOARD : ROUTES.STAFF_DASHBOARD) : ROUTES.HOME}
-                    className="cursor-pointer flex items-center gap-4"
+                    className="cursor-pointer flex items-center gap-3 md:gap-4 group"
                 >
-                    <img src={logoImg} alt="Velaro Logo" className="h-10 w-auto object-contain" />
-                    <h1 className="text-2xl tracking-[0.5em] font-serif uppercase cursor-pointer text-textPrimary">
+                    <img
+                        src={logoImg}
+                        alt="Velaro Logo"
+                        className={`w-auto object-contain transition-all duration-500 ease-in-out ${
+                            isScrolled ? "h-7 md:h-8" : "h-9 md:h-10"
+                        }`}
+                    />
+                    <h1
+                        className={`font-serif uppercase cursor-pointer text-textPrimary transition-all duration-500 ease-in-out ${
+                            isScrolled
+                                ? "text-lg md:text-xl tracking-[0.35em]"
+                                : "text-xl md:text-2xl tracking-[0.5em]"
+                        }`}
+                    >
                         Velaro
                     </h1>
                 </a>
 
-                <nav className="flex items-center gap-10">
+                <nav className={`flex items-center transition-all duration-500 ease-in-out ${isScrolled ? "gap-6 lg:gap-8" : "gap-7 lg:gap-10"}`}>
                     {(!user || user.role?.toLowerCase() !== ROLES.ADMIN) && (
                         <>
                             <a href={ROUTES.HOME} className={navLinkClass}>TRANG CHỦ</a>
@@ -64,9 +103,19 @@ export default function Navbar() {
                             {user.role?.toLowerCase() === ROLES.CUSTOMER && (
                                 <a href={ROUTES.CUSTOMER_PROFILE} className="group relative">
                                     {user.avatarUrl ? (
-                                        <img src={user.avatarUrl} alt="Avatar" className="w-8 h-8 rounded-full object-cover border border-borderColor group-hover:border-textPrimary transition-all" />
+                                         <img
+                                            src={user.avatarUrl}
+                                            alt="Avatar"
+                                            className={`rounded-full object-cover border border-borderColor group-hover:border-textPrimary transition-all duration-300 ${
+                                                isScrolled ? "w-7 h-7" : "w-8 h-8"
+                                            }`}
+                                        />
                                     ) : (
-                                        <div className="w-10 h-10 rounded-full border border-borderColor flex items-center justify-center text-textPrimary hover:border-textPrimary transition-all">
+                                        <div
+                                            className={`rounded-full border border-borderColor flex items-center justify-center text-textPrimary hover:border-textPrimary transition-all duration-300 ${
+                                                isScrolled ? "w-8 h-8 text-xs" : "w-9 h-9 text-sm"
+                                            }`}
+                                        >
                                             {user.email?.charAt(0).toUpperCase()}
                                         </div>
                                     )}
@@ -74,7 +123,12 @@ export default function Navbar() {
                             )}
                         </>
                     ) : (
-                        <a href={ROUTES.LOGIN} className={`${navLinkClass} border border-borderColor px-4 py-1.5 hover:border-textPrimary transition-all`}>
+                        <a
+                            href={ROUTES.LOGIN}
+                            className={`${navLinkClass} border border-borderColor hover:border-textPrimary transition-all duration-300 ${
+                                isScrolled ? "px-3.5 py-1" : "px-4 py-1.5"
+                            }`}
+                        >
                             Login
                         </a>
                     )}

@@ -6,6 +6,15 @@ Dự án thuộc môn học **ISP392** (Đại học FPT).
 
 ---
 
+## 🌐 Triển Khai & Live Demo (Deployment)
+
+- **Website Trực Tuyến (Frontend)**: [https://velaro-mens-accessories.vercel.app](https://velaro-mens-accessories.vercel.app)
+- **Hệ Thống Tự Động Hóa (CI/CD)**:
+  - **Frontend CI/CD** (`.github/workflows/frontend-ci.yml`): Tự động build, kiểm thử tính toàn vẹn và deploy lên Vercel / Cloudflare khi push vào nhánh `main`.
+  - **Backend CI/CD** (`.github/workflows/backend-ci.yml`): Tự động build Docker Image Spring Boot, push lên Docker Hub và trigger webhook deploy lên cloud platform.
+
+---
+
 ## 🛠️ Công Nghệ Sử Dụng (Tech Stack)
 
 ### Backend
@@ -120,7 +129,7 @@ cp .env.example .env
 # Khởi chạy máy chủ phát triển
 npm run dev
 ```
-Frontend sẽ khởi chạy tại: `http://localhost:3000`
+Frontend sẽ khởi chạy tại: `http://localhost:5173`
 
 ---
 

@@ -1,16 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ROUTES } from "../../constants/routes";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { ROLES } from "../../constants/role";
 import NotificationBell from "../notification/NotificationBell";
-import { LogOut } from 'lucide-react';
+import { LogOut, User, Package } from 'lucide-react';
 import logoImg from "../../assets/images/logo.png";
 
 export default function Navbar() {
     const { user, logout } = useAuth();
     const { theme, toggleTheme } = useTheme();
     const [isScrolled, setIsScrolled] = useState(false);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const dropdownRef = useRef(null);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -24,6 +26,17 @@ export default function Navbar() {
         handleScroll();
         window.addEventListener("scroll", handleScroll, { passive: true });
         return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
+
+    // Đóng dropdown khi click ra ngoài
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsDropdownOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     // Helper cho các link nav để tạo hiệu ứng đồng nhất
@@ -43,10 +56,11 @@ export default function Navbar() {
                 }`}
             >
 
-                {/* Logo sang trọng với hiệu ứng co giãn mượt mà */}
+                {/* Toàn bộ role nhấn Logo đều quay về trang chủ */}
                 <a
-                    href={user && [ROLES.ADMIN, ROLES.MANAGER, ROLES.STAFF].includes(user.role?.toLowerCase()) ? (user.role?.toLowerCase() === ROLES.ADMIN ? ROUTES.ADMIN_DASHBOARD : user.role?.toLowerCase() === ROLES.MANAGER ? ROUTES.MANAGER_DASHBOARD : ROUTES.STAFF_DASHBOARD) : ROUTES.HOME}
+                    href={ROUTES.HOME}
                     className="cursor-pointer flex items-center gap-3 md:gap-4 group"
+                    title="Trang chủ Velaro"
                 >
                     <img
                         src={logoImg}
@@ -69,14 +83,9 @@ export default function Navbar() {
                 <nav className={`flex items-center transition-all duration-500 ease-in-out ${isScrolled ? "gap-6 lg:gap-8" : "gap-7 lg:gap-10"}`}>
                     {(!user || user.role?.toLowerCase() !== ROLES.ADMIN) && (
                         <>
-                            <a href={ROUTES.HOME} className={navLinkClass}>TRANG CHỦ</a>
                             <a href={ROUTES.PRODUCTS} className={navLinkClass}>SẢN PHẨM</a>
                             <a href={ROUTES.COMBOS} className={navLinkClass}>COMBO</a>
                         </>
-                    )}
-
-                    {user && user.role?.toLowerCase() === "customer" && (
-                        <a href={ROUTES.ORDERS} className={navLinkClass}>ĐƠN HÀNG</a>
                     )}
 
                     {user ? (
@@ -100,26 +109,78 @@ export default function Navbar() {
                                 </button>
                             )}
 
+                            {/* Dropdown Avatar cho role Customer / User */}
                             {user.role?.toLowerCase() === ROLES.CUSTOMER && (
-                                <a href={ROUTES.CUSTOMER_PROFILE} className="group relative">
-                                    {user.avatarUrl ? (
-                                         <img
-                                            src={user.avatarUrl}
-                                            alt="Avatar"
-                                            className={`rounded-full object-cover border border-borderColor group-hover:border-textPrimary transition-all duration-300 ${
-                                                isScrolled ? "w-7 h-7" : "w-8 h-8"
-                                            }`}
-                                        />
-                                    ) : (
-                                        <div
-                                            className={`rounded-full border border-borderColor flex items-center justify-center text-textPrimary hover:border-textPrimary transition-all duration-300 ${
-                                                isScrolled ? "w-8 h-8 text-xs" : "w-9 h-9 text-sm"
-                                            }`}
-                                        >
-                                            {user.email?.charAt(0).toUpperCase()}
+                                <div className="relative" ref={dropdownRef}>
+                                    <button
+                                        onClick={() => setIsDropdownOpen(prev => !prev)}
+                                        className="flex items-center focus:outline-none group cursor-pointer"
+                                        title="Tài khoản cá nhân"
+                                    >
+                                        {user.avatarUrl ? (
+                                            <img
+                                                src={user.avatarUrl}
+                                                alt="Avatar"
+                                                className={`rounded-full object-cover border border-borderColor group-hover:border-accentGold transition-all duration-300 ${
+                                                    isScrolled ? "w-7 h-7" : "w-8 h-8"
+                                                }`}
+                                            />
+                                        ) : (
+                                            <div
+                                                className={`rounded-full border border-borderColor flex items-center justify-center text-textPrimary group-hover:border-accentGold transition-all duration-300 ${
+                                                    isScrolled ? "w-8 h-8 text-xs" : "w-9 h-9 text-sm"
+                                                }`}
+                                            >
+                                                {user.email?.charAt(0).toUpperCase()}
+                                            </div>
+                                        )}
+                                    </button>
+
+                                    {/* Menu thả xuống khi bấm vào Avatar */}
+                                    {isDropdownOpen && (
+                                        <div className="absolute right-0 mt-3 w-56 bg-secondary border border-borderColor rounded-xl shadow-2xl py-2 z-50 text-textPrimary backdrop-blur-xl animate-in fade-in duration-200">
+                                            {/* Header user info */}
+                                            <div className="px-4 py-2.5 border-b border-borderColor/60">
+                                                <p className="text-xs font-semibold text-textPrimary truncate">{user.fullName || "Khách hàng"}</p>
+                                                <p className="text-[11px] text-textSecondary truncate">{user.email}</p>
+                                            </div>
+
+                                            {/* Feature 1: Xem Profile */}
+                                            <a
+                                                href={ROUTES.CUSTOMER_PROFILE}
+                                                onClick={() => setIsDropdownOpen(false)}
+                                                className="flex items-center gap-3 px-4 py-2.5 text-xs text-textSecondary hover:text-textPrimary hover:bg-tertiary transition-colors"
+                                            >
+                                                <User className="w-4 h-4 text-accentGold" />
+                                                <span>Xem hồ sơ</span>
+                                            </a>
+
+                                            {/* Feature 2: Xem Đơn hàng */}
+                                            <a
+                                                href={ROUTES.ORDERS}
+                                                onClick={() => setIsDropdownOpen(false)}
+                                                className="flex items-center gap-3 px-4 py-2.5 text-xs text-textSecondary hover:text-textPrimary hover:bg-tertiary transition-colors"
+                                            >
+                                                <Package className="w-4 h-4 text-accentGold" />
+                                                <span>Xem đơn hàng</span>
+                                            </a>
+
+                                            <div className="my-1 border-t border-borderColor/60"></div>
+
+                                            {/* Đăng xuất */}
+                                            <button
+                                                onClick={() => {
+                                                    setIsDropdownOpen(false);
+                                                    logout();
+                                                }}
+                                                className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors text-left cursor-pointer"
+                                            >
+                                                <LogOut className="w-4 h-4" />
+                                                <span>Đăng xuất</span>
+                                            </button>
                                         </div>
                                     )}
-                                </a>
+                                </div>
                             )}
                         </>
                     ) : (

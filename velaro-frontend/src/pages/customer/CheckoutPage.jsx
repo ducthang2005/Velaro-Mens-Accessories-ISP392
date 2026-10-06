@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from "react-toastify";
 import codLogo from '../../assets/images/cod_logo.png';
 import vietqrLogo from '../../assets/images/VietQR_Logo.png';
+import momoLogo from '../../assets/images/momo_logo.svg';
 
 const CheckoutPage = () => {
     const [loading, setLoading] = useState(false);
@@ -418,7 +419,7 @@ const CheckoutPage = () => {
                                             <p className="text-sm text-textSecondary">Thanh toán nhanh qua ứng dụng MoMo</p>
                                         </div>
                                     </div>
-                                    <img src="https://pub-7003f991c9ee426fa678b8266bdcd9a6.r2.dev/Screenshot%202026-06-17%20164959.png" alt="MoMo" className="h-8 w-8 object-cover rounded-md" />
+                                    <img src={momoLogo} alt="MoMo" className="h-8 w-8 object-cover rounded-md" />
                                 </label>
 
                                 <label onClick={() => setPaymentMethod('sepay')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'sepay' ? 'border-[#151b2b] bg-textPrimary/5' : 'border-borderColor hover:border-borderColor bg-primary'}`}>

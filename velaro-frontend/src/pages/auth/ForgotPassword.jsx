@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { forgotPassword, verifyResetOtp, resetPassword } from '../../services/authService';
 import { toast } from 'react-toastify';
+import loginImg from '../../assets/images/login-bg.jpg';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -80,7 +81,7 @@ export default function ForgotPassword() {
       {/* LEFT - IMAGE & BRANDING */}
       <section className="relative hidden md:block md:col-span-7 h-full">
         <img
-          src="https://pub-7003f991c9ee426fa678b8266bdcd9a6.r2.dev/z7958677349044_db5e346b31ed77ba10224e27f79e77e8.jpg"
+          src={loginImg}
           className="absolute inset-0 w-full h-full object-cover"
           alt="Luxury background"
         />

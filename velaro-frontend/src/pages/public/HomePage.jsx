@@ -1,5 +1,6 @@
 import HeroSection from "../../components/home/HeroSection";
 import CategorySection from "../../components/home/CategorySection";
+import CraftsmanshipShowcase from "../../components/home/CraftsmanshipShowcase";
 import ComboSection from "../../components/home/ComboSection";
 import ProductList from "../../components/home/FeaturedProduct";
 import AiChatBox from "../../components/ai/AiChatBox";
@@ -29,33 +30,33 @@ export default function HomePage() {
 
   return (
     <div>
-
       <div className="relative min-h-[100svh] w-full overflow-hidden">
         <HeroSection />
       </div>
 
-      <main className="px-6 md:px-20 space-y-32 py-24">
-
-        <div >
+      <main className="space-y-24 py-16">
+        <div className="px-6 md:px-20">
           <CategorySection />
         </div>
 
-        <div>
+        {/* Sticky Scroll-driven Craftsmanship Showcase */}
+        <CraftsmanshipShowcase />
+
+        <div className="px-6 md:px-20">
           <ComboSection />
         </div>
 
-        <section className="border-neutral-200">
+        <section className="px-6 md:px-20 border-neutral-200">
           <ProductList />
         </section>
 
-        <div >
+        <div className="px-6 md:px-20">
           <BrandStory />
         </div>
 
-        <div >
+        <div className="px-6 md:px-20">
           <ContactSection />
         </div>
-
       </main>
       <AiChatBox />
     </div>

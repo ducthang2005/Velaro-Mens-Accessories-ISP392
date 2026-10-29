@@ -1,5 +1,7 @@
     @import "tailwindcss";
 
+    @custom-variant dark (&:where(.dark, .dark *));
+
     @theme {
         --color-primary: var(--bg-primary);
         --color-secondary: var(--bg-secondary);
@@ -11,20 +13,23 @@
         --color-borderHover: var(--border-hover);
         --color-accentGold: var(--accent-gold);
         --color-accentHover: var(--accent-hover);
+        --font-body: "Be Vietnam Pro", sans-serif;
+        --font-luxury: "Playfair Display", serif;
+        --font-display: "Cormorant Garamond", serif;
     }
 
     @layer base {
         :root {
-            --bg-primary: #ffffff;
-            --bg-secondary: #f5f5f5;
-            --bg-tertiary: #ebebeb;
-            --text-primary: #000000;
-            --text-secondary: #555555;
-            --text-muted: #888888;
-            --border-color: #e5e5e5;
-            --border-hover: #cccccc;
-            --accent-gold: #cca43b;
-            --accent-hover: #b08b30;
+            --bg-primary: #fbf9f5;
+            --bg-secondary: #f4efe7;
+            --bg-tertiary: #e9e1d6;
+            --text-primary: #25282b;
+            --text-secondary: #62666a;
+            --text-muted: #8a857d;
+            --border-color: #ded8ce;
+            --border-hover: #b8ad9e;
+            --accent-gold: #a77d45;
+            --accent-hover: #8d6637;
         }
 
         .dark {
@@ -48,9 +53,65 @@
         overflow-y: scroll;
     }
 
+    /* Clip horizontal decoration without breaking the viewport sticky container. */
+    .home-scroll-root { overflow-x: clip; }
+    .home-scroll-enabled [data-scroll-reveal] {
+        opacity: var(--reveal-opacity, 1);
+        translate: 0 var(--reveal-shift, 0px);
+        scale: var(--reveal-scale, 1);
+        filter: blur(var(--reveal-blur, 0px));
+        will-change: opacity, translate, scale, filter;
+    }
+    .home-scroll-root .home-pin-heading {
+        position: relative;
+        background: var(--bg-primary);
+        padding-top: 16px;
+        padding-bottom: 20px;
+    }
+    .home-scroll-root .home-pin-heading::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, var(--accent-gold), transparent);
+        transform-origin: left center;
+        transform: scaleX(var(--stage-progress, 0));
+        pointer-events: none;
+    }
+    .home-scroll-root #featured-products .home-pin-heading { background: #fbf8f2; }
+    .dark .home-scroll-root #featured-products .home-pin-heading { background: #171614; }
+    .home-scroll-root #craftsmanship .home-pin-heading { background: #f5f0e8; }
+    .dark .home-scroll-root #craftsmanship .home-pin-heading { background: #1c1a17; }
+    @media (min-width: 1024px) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+        .home-scroll-enabled [data-scroll-stage].is-pinned-stage {
+            min-height: var(--stage-height, 175vh);
+        }
+        .home-scroll-enabled [data-scroll-stage].is-pinned-stage > .home-sticky-viewport {
+            position: sticky;
+            top: 72px;
+            z-index: 15;
+        }
+        .home-scroll-enabled [data-scroll-stage]:not(.is-pinned-stage) .home-pin-heading {
+            position: sticky;
+            top: 72px;
+            z-index: 20;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .home-scroll-enabled [data-scroll-reveal] {
+            opacity: 1;
+            translate: none;
+            scale: none;
+            filter: none;
+        }
+    }
+
     body {
         background-color: var(--bg-primary);
         color: var(--text-primary);
+        font-family: "Be Vietnam Pro", sans-serif;
         transition: background-color 300ms, color 300ms;
     }
 

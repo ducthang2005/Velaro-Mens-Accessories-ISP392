@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import RegisterForm from '../../components/auth/RegisterForm';
 import { register, verifyRegisterOtp, resendRegisterOtp } from '../../services/authService';
-import loginImg from "../../assets/images/login-bg.jpg";
+import boutiqueHero from "../../assets/images/velaro-boutique-hero.webp";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -51,124 +52,179 @@ export default function Register() {
       setResending(false);
     }
   };
+
   const handleBackToRegister = () => {
     setOtp('');
     setStep('register');
   };
+
   return (
-    <main className="w-full h-screen grid grid-cols-1 md:grid-cols-12 overflow-hidden bg-[#0D0D0D] font-sans text-white">
+    <main className="w-full min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#fbf9f5] font-body text-[#25282b] selection:bg-[#a77d45]/20">
 
-      {/* LEFT - IMAGE & BRANDING */}
-      <section className="relative hidden md:block md:col-span-7 h-full w-full">
+      {/* LEFT - LUXURY SHOWCASE (7 COLS) */}
+      <section className="relative hidden lg:flex lg:col-span-7 flex-col justify-between p-10 xl:p-14 overflow-hidden bg-[#1f1c18] text-white">
+        {/* Boutique Imagery with Warm Amber Vignette */}
         <img
-          src={loginImg}
-          className="absolute inset-0 w-full h-full object-cover"
-          alt="Luxury background"
+          src={boutiqueHero}
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-45 mix-blend-luminosity scale-105 transition-transform duration-1000"
+          alt="Velaro Men Lifestyle"
         />
-        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#181613] via-[#181613]/60 to-[#181613]/40" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(167,125,69,0.3),transparent_65%)]" />
 
-        <div className="absolute bottom-16 left-16 right-16 text-white max-w-md">
-          <span className="text-xs tracking-[0.4em] uppercase text-gray-400 font-medium mb-2 block">
+        {/* Empty top space for clean breathing room */}
+        <div className="relative z-10" />
+
+        {/* Editorial Typography */}
+        <div className="relative z-10 max-w-xl my-auto py-12">
+          <p className="text-xs font-semibold uppercase tracking-[0.38em] text-[#c9a368] mb-3">
             Khởi đầu đặc quyền
-          </span>
-          <h1 className="text-5xl tracking-wide uppercase font-light leading-tight font-serif mb-6">
-            GIA NHẬP <br /> VELARO
+          </p>
+          <h1 className="font-luxury text-4xl xl:text-5xl 2xl:text-6xl font-medium leading-[1.05] tracking-tight text-[#fbf9f5] mb-6">
+            Gia nhập Velaro
           </h1>
-          <div className="w-12 h-px bg-white mb-6"></div>
-          <p className="text-sm text-gray-400 leading-relaxed font-light">
+          <div className="w-16 h-0.5 bg-[#a77d45] mb-6" />
+          <p className="text-sm md:text-base leading-relaxed text-[#ded5c8] font-light max-w-md">
             Trở thành một phần của cộng đồng tinh hoa. Khám phá những bộ sưu tập giới hạn và tận hưởng đặc quyền dành riêng cho bạn từ hôm nay.
           </p>
         </div>
+
+        {/* Bottom Quote & Copyright */}
+        <div className="relative z-10 flex items-center justify-between text-xs text-[#8f8576]">
+          <span>© 2026 VELARO</span>
+          <span className="italic font-display text-base text-[#b8ad9e]">“Chi tiết tạo nên đẳng cấp.”</span>
+        </div>
       </section>
 
-      {/* RIGHT - FORM */}
-      <section className="flex flex-col justify-between items-center px-8 py-8 md:col-span-5 bg-[#0D0D0D] relative overflow-y-auto custom-scrollbar">
-        <div className="hidden md:block pt-4"></div>
+      {/* RIGHT - FORM (5 COLS - WARM CHAMPAGNE LIGHT) */}
+      <section className="lg:col-span-5 flex flex-col justify-between p-8 sm:p-12 xl:p-14 bg-[#fbf9f5] border-l border-[#ded8ce] relative overflow-y-auto">
+        
+        {/* Top navigation */}
+        <div className="flex items-center justify-between mb-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#8d6637] hover:text-[#25282b] transition group"
+          >
+            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+            <span>Quay lại trang chủ</span>
+          </Link>
 
-        <div className="w-full max-w-105 my-auto py-4">
+          <div className="text-right">
+            <span className="text-xs text-[#8a857d]">Đã có tài khoản?</span>
+            <Link
+              to="/login"
+              className="ml-1.5 text-xs font-semibold text-[#a77d45] hover:text-[#8d6637] underline underline-offset-4"
+            >
+              Đăng nhập
+            </Link>
+          </div>
+        </div>
+
+        {/* Main Content Box */}
+        <div className="w-full max-w-[430px] mx-auto my-auto py-4">
           {step === 'register' ? (
             <>
               <div className="mb-6">
-                <h2 className="text-4xl font-serif tracking-wide text-white mb-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[#a77d45] mb-2">
+                  Thành viên mới
+                </p>
+                <h2 className="font-luxury text-3xl sm:text-4xl text-[#25282b] tracking-tight mb-2">
                   Tạo tài khoản
                 </h2>
-                <p className="text-[15px] text-gray-400 font-light leading-relaxed">
+                <p className="text-sm text-[#62666a] leading-relaxed">
                   Trở thành thành viên để trải nghiệm đặc quyền mua sắm riêng biệt.
                 </p>
               </div>
 
               <RegisterForm onSubmit={handleRegisterSubmit} />
 
-              <p className="text-[15px] text-center mt-6 text-gray-400 font-light">
+              <p className="text-xs text-center mt-6 text-[#8a857d] sm:hidden">
                 Đã có tài khoản?{' '}
-                <span
-                  onClick={() => navigate('/login')}
-                  className="text-white cursor-pointer font-medium hover:underline ml-1"
+                <Link
+                  to="/login"
+                  className="text-[#a77d45] font-semibold hover:underline ml-1"
                 >
                   Đăng nhập ngay
-                </span>
+                </Link>
               </p>
             </>
           ) : (
-            <>
+            <div className="py-4">
               <div className="mb-6">
-                <h2 className="text-4xl font-serif tracking-wide text-white mb-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[#a77d45] mb-2">
+                  Bảo mật thông tin
+                </p>
+                <h2 className="font-luxury text-3xl sm:text-4xl text-[#25282b] tracking-tight mb-2">
                   Xác thực email
                 </h2>
-                <p className="text-[15px] text-gray-400 font-light leading-relaxed">
-                  Velaro đã gửi mã OTP gồm 6 số đến{' '}
-                  <span className="text-white">{email}</span>
+                <p className="text-sm text-[#62666a] leading-relaxed">
+                  Velaro đã gửi mã OTP gồm 6 chữ số đến địa chỉ{' '}
+                  <span className="font-semibold text-[#25282b]">{email}</span>
                 </p>
               </div>
 
               <form onSubmit={handleVerifySubmit} className="space-y-5">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Nhập mã 6 số"
-                  className="w-full text-center tracking-[0.5em] text-lg bg-transparent border border-gray-700 focus:border-white rounded-md px-4 py-3 outline-none transition"
-                  required
-                />
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4f5357]">
+                    Mã xác thực 6 số
+                  </label>
+                  <div className="relative rounded-xl border border-[#ded8ce] bg-white focus-within:border-[#a77d45] focus-within:ring-2 focus-within:ring-[#a77d45]/20 transition-all duration-200 shadow-sm">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                      placeholder="••••••"
+                      className="w-full text-center tracking-[0.6em] text-xl font-medium py-3.5 bg-transparent outline-none rounded-xl text-[#25282b]"
+                      required
+                    />
+                  </div>
+                </div>
 
                 <button
                   type="submit"
                   disabled={loading || otp.length !== 6}
-                  className="w-full bg-white text-black py-3 rounded-md font-medium tracking-wide hover:bg-gray-200 transition disabled:opacity-50"
+                  className="w-full py-3.5 px-6 rounded-xl bg-[#25282b] hover:bg-[#a77d45] text-white text-xs font-semibold uppercase tracking-[0.2em] shadow-md hover:shadow-lg hover:shadow-[#a77d45]/20 active:scale-[0.99] transition-all duration-300 disabled:opacity-50 flex items-center justify-center gap-2 group cursor-pointer"
                 >
-                  {loading ? "Đang xác thực..." : "Xác thực"}
+                  <span>{loading ? "Đang xác thực..." : "Hoàn tất đăng ký"}</span>
+                  {!loading && (
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  )}
                 </button>
               </form>
 
-              <p className="text-[15px] text-center mt-6 text-gray-400 font-light">
-                Chưa nhận được mã?{' '}
-                <span
-                  onClick={!resending ? handleResend : undefined}
-                  className="text-white cursor-pointer font-medium hover:underline ml-1"
-                >
-                  {resending ? "Đang gửi..." : "Gửi lại mã"}
-                </span>
-              </p>
-              <p className="text-[15px] text-center mt-3 text-gray-400 font-light">
-                Nhập sai email?{' '}
-                <span
+              <div className="mt-7 flex flex-col items-center gap-2 text-xs text-[#8a857d]">
+                <p>
+                  Chưa nhận được mã?{' '}
+                  <button
+                    type="button"
+                    onClick={!resending ? handleResend : undefined}
+                    disabled={resending}
+                    className="text-[#a77d45] font-semibold hover:underline ml-1 cursor-pointer"
+                  >
+                    {resending ? "Đang gửi..." : "Gửi lại mã"}
+                  </button>
+                </p>
+                <button
+                  type="button"
                   onClick={handleBackToRegister}
-                  className="text-white cursor-pointer font-medium hover:underline ml-1"
+                  className="text-[#62666a] hover:text-[#25282b] underline transition cursor-pointer"
                 >
-                  Quay lại
-                </span>
-              </p>
-            </>
+                  Quay lại sửa email
+                </button>
+              </div>
+            </div>
           )}
         </div>
 
-        <footer className="w-full max-w-105 flex justify-center gap-6 text-[10px] text-gray-500 font-light pt-6">
-          <a href="#" className="hover:text-gray-300 transition">Pháp lý</a>
-          <a href="#" className="hover:text-gray-300 transition">Quyền riêng tư</a>
-          <a href="#" className="hover:text-gray-300 transition">Toàn cầu</a>
+        {/* Footer */}
+        <footer className="w-full pt-4 border-t border-[#ded8ce]/70 flex justify-center gap-6 text-[11px] text-[#8a857d]">
+          <a href="#" className="hover:text-[#25282b] transition">Pháp lý</a>
+          <a href="#" className="hover:text-[#25282b] transition">Quyền riêng tư</a>
+          <a href="#" className="hover:text-[#25282b] transition">Toàn cầu</a>
         </footer>
+
       </section>
     </main>
   );

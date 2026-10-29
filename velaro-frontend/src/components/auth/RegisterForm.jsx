@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 
 const RegisterForm = ({ onSubmit }) => {
     const [formData, setFormData] = useState({
@@ -110,146 +111,150 @@ const RegisterForm = ({ onSubmit }) => {
         }
     };
 
-    // Style chung tái sử dụng cho các ô Input để đồng bộ
-    const inputStyle = "w-full px-4 py-2.5 text-sm text-white rounded border border-zinc-800 bg-zinc-900/30 focus:border-zinc-500 focus:bg-zinc-900/60 outline-none transition duration-200 placeholder-zinc-700";
-    const inputStyle2 = "w-full px-4 py-2.5 text-sm text-white rounded border border-zinc-800 bg-zinc-900/30 focus:border-zinc-500 focus:bg-zinc-900/60 outline-none transition duration-200 placeholder-zinc-700 pr-3 [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-50 hover:[&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer";
-    const labelStyle = "text-[10px] tracking-[0.15em] uppercase text-gray-400 font-medium block mb-1.5";
-    const errorStyle = "mt-1.5 text-[11px] text-red-400 bg-red-950/20 border border-red-900/30 px-2 py-1 rounded";
+    const labelStyle = "block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4f5357] mb-1.5";
+    const inputWrapper = "relative rounded-xl border border-[#ded8ce] bg-white focus-within:border-[#a77d45] focus-within:ring-2 focus-within:ring-[#a77d45]/20 transition-all duration-200 shadow-sm";
+    const inputStyle = "w-full px-4 py-2.5 text-sm text-[#25282b] bg-transparent outline-none rounded-xl";
+    const errorStyle = "mt-1.5 text-xs text-red-700 bg-red-50 border border-red-200/80 px-2.5 py-1 rounded-lg flex items-center gap-1.5";
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
 
             {/* Họ và tên */}
             <div>
                 <label className={labelStyle}>Họ và tên</label>
-                <input
-                    type="text"
-                    name="fullName"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                    placeholder="Nguyễn Văn A"
-                    className={inputStyle}
-                />
-                {errors.fullName && <p className={errorStyle}>{errors.fullName}</p>}
-            </div>
-
-            {/* Hàng ngang chứa SĐT và Ngày sinh để tiết kiệm không gian theo chiều dọc */}
-            <div className="grid grid-cols-2 gap-3">
-                {/* Số điện thoại */}
-                <div>
-                    <label className={labelStyle}>Số điện thoại</label>
+                <div className={inputWrapper}>
                     <input
-                        type="tel"
-                        name="phone"
-                        value={formData.phone}
+                        type="text"
+                        name="fullName"
+                        value={formData.fullName}
                         onChange={handleChange}
-                        placeholder="09xxxxxxxx"
                         className={inputStyle}
                     />
-                    {errors.phone && <p className={errorStyle}>{errors.phone}</p>}
+                </div>
+                {errors.fullName && <p className={errorStyle}><span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{errors.fullName}</p>}
+            </div>
+
+            {/* Số điện thoại & Ngày sinh */}
+            <div className="grid grid-cols-2 gap-3">
+                <div>
+                    <label className={labelStyle}>Số điện thoại</label>
+                    <div className={inputWrapper}>
+                        <input
+                            type="tel"
+                            name="phone"
+                            value={formData.phone}
+                            onChange={handleChange}
+                            className={inputStyle}
+                        />
+                    </div>
+                    {errors.phone && <p className={errorStyle}><span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{errors.phone}</p>}
                 </div>
 
-                {/* Ngày sinh */}
                 <div>
                     <label className={labelStyle}>Ngày sinh</label>
-                    <input
-                        type="date"
-                        name="dateOfBirth"
-                        value={formData.dateOfBirth}
-                        onChange={handleChange}
-                        className={`${inputStyle2} text-gray-400 focus:text-white`}
-                    />
-                    {errors.dateOfBirth && <p className={errorStyle}>{errors.dateOfBirth}</p>}
+                    <div className={inputWrapper}>
+                        <input
+                            type="date"
+                            name="dateOfBirth"
+                            value={formData.dateOfBirth}
+                            onChange={handleChange}
+                            className={`${inputStyle} text-[#25282b] pr-2`}
+                        />
+                    </div>
+                    {errors.dateOfBirth && <p className={errorStyle}><span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{errors.dateOfBirth}</p>}
                 </div>
             </div>
 
             {/* Email */}
             <div>
                 <label className={labelStyle}>Địa chỉ Email</label>
-                <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="ten@velaro.com"
-                    className={inputStyle}
-                />
-                {errors.email && <p className={errorStyle}>{errors.email}</p>}
+                <div className={inputWrapper}>
+                    <input
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        className={inputStyle}
+                    />
+                </div>
+                {errors.email && <p className={errorStyle}><span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{errors.email}</p>}
             </div>
 
             {/* Mật khẩu */}
             <div>
                 <label className={labelStyle}>Mật khẩu</label>
-                <div className="relative">
+                <div className={inputWrapper}>
                     <input
                         type={showPassword ? "text" : "password"}
                         name="passwordHash"
                         value={formData.passwordHash}
                         onChange={handleChange}
-                        placeholder="••••••••"
-                        className={`${inputStyle} pr-10 tracking-widest`}
+                        className={`${inputStyle} pr-11 tracking-widest`}
                     />
                     <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8a857d] hover:text-[#25282b] transition p-1"
+                        aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     >
                         {showPassword ? (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                            <EyeOff className="w-4 h-4 text-[#a77d45]" />
                         ) : (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <Eye className="w-4 h-4" />
                         )}
                     </button>
                 </div>
-                {errors.passwordHash && <p className={errorStyle}>{errors.passwordHash}</p>}
+                {errors.passwordHash && <p className={errorStyle}><span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{errors.passwordHash}</p>}
             </div>
 
             {/* Địa chỉ */}
             <div>
                 <label className={labelStyle}>Địa chỉ</label>
-                <input
-                    type="text"
-                    name="address"
-                    value={formData.address}
-                    onChange={handleChange}
-                    placeholder="VD: 123 Đường ABC, Quận 1"
-                    className={inputStyle}
-                />
-                {errors.address && <p className={errorStyle}>{errors.address}</p>}
+                <div className={inputWrapper}>
+                    <input
+                        type="text"
+                        name="address"
+                        value={formData.address}
+                        onChange={handleChange}
+                        className={inputStyle}
+                    />
+                </div>
+                {errors.address && <p className={errorStyle}><span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{errors.address}</p>}
             </div>
 
             {/* Giới tính */}
             <div>
                 <label className={labelStyle}>Giới tính</label>
                 <div className="flex gap-6 py-1">
-                    {['MALE', 'FEMALE', 'OTHER'].map((g, idx) => {
+                    {['MALE', 'FEMALE', 'OTHER'].map((g) => {
                         const labels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
                         return (
-                            <label key={g} className="flex items-center space-x-2 cursor-pointer group">
+                            <label key={g} className="flex items-center gap-2 cursor-pointer group">
                                 <input
                                     type="radio"
                                     name="gender"
                                     value={g}
                                     checked={formData.gender === g}
                                     onChange={handleChange}
-                                    className="accent-white w-3.5 h-3.5 border-zinc-700 bg-zinc-900 text-black focus:ring-0 cursor-pointer"
+                                    className="accent-[#a77d45] w-4 h-4 cursor-pointer"
                                 />
-                                <span className="text-xs text-gray-400 group-hover:text-gray-200 transition">
+                                <span className="text-xs font-medium text-[#62666a] group-hover:text-[#25282b] transition">
                                     {labels[g]}
                                 </span>
                             </label>
                         );
                     })}
                 </div>
-                {errors.gender && <p className={errorStyle}>{errors.gender}</p>}
+                {errors.gender && <p className={errorStyle}><span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{errors.gender}</p>}
             </div>
 
-            {/* Nút bấm Submit với hiệu ứng hover màu trắng xám mịn màng */}
+            {/* Nút bấm Submit */}
             <button
                 type="submit"
-                className="w-full py-3.5 mt-2 bg-[#EAEAEA] text-black font-medium text-xs tracking-[0.2em] uppercase rounded hover:bg-white hover:shadow-lg active:scale-[0.99] transition duration-200"
+                className="w-full mt-2 py-3.5 px-6 rounded-xl bg-[#25282b] hover:bg-[#a77d45] text-white text-xs font-semibold uppercase tracking-[0.2em] shadow-md hover:shadow-lg hover:shadow-[#a77d45]/20 active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 group cursor-pointer"
             >
-                Đăng ký
+                <span>Đăng ký tài khoản</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </button>
         </form>
     );

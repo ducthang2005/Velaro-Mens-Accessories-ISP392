@@ -6,12 +6,12 @@ export default function ProductGrid({
     loading,
     onAddToCart,
 }) {
-    const PRODUCTS_PER_LOAD = 12;
-    const [visibleCount, setVisibleCount] = useState(PRODUCTS_PER_LOAD);
+    const PRODUCTS_PER_PAGE = 12;
+    const [currentPage, setCurrentPage] = useState(1);
 
-    // Khi filter/search thay đổi thì reset về 12 sản phẩm
+    // Khi filter/search/sort thay đổi thì quay về trang đầu tiên.
     useEffect(() => {
-        setVisibleCount(PRODUCTS_PER_LOAD);
+        setCurrentPage(1);
     }, [products]);
 
     if (loading) {
@@ -30,8 +30,28 @@ export default function ProductGrid({
         );
     }
 
-    const visibleProducts = products.slice(0, visibleCount);
-    const hasMore = visibleCount < products.length;
+    const totalPages = Math.ceil(products.length / PRODUCTS_PER_PAGE);
+    const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
+    const visibleProducts = products.slice(
+        startIndex,
+        startIndex + PRODUCTS_PER_PAGE
+    );
+
+    const pageItems = [];
+    for (let page = 1; page <= totalPages; page += 1) {
+        const isEdgePage = page === 1 || page === totalPages;
+        const isNearCurrentPage = Math.abs(page - currentPage) <= 1;
+
+        if (isEdgePage || isNearCurrentPage) {
+            pageItems.push(page);
+        } else if (pageItems[pageItems.length - 1] !== "ellipsis") {
+            pageItems.push("ellipsis");
+        }
+    }
+
+    const goToPage = (page) => {
+        setCurrentPage(Math.min(Math.max(page, 1), totalPages));
+    };
 
     return (
         <>
@@ -45,17 +65,64 @@ export default function ProductGrid({
                 ))}
             </div>
 
-            {hasMore && (
-                <div className="flex justify-center mt-10">
-                    <button
-                        onClick={() =>
-                            setVisibleCount((prev) => prev + PRODUCTS_PER_LOAD)
-                        }
-                        className="px-8 py-3 border border-borderColor text-textPrimary uppercase tracking-[0.2em] text-sm hover:bg-textPrimary hover:text-primary transition-all duration-300"
-                    >
-                        Xem thêm
-                    </button>
-                </div>
+            {totalPages > 1 && (
+                <nav
+                    aria-label="Phân trang sản phẩm"
+                    className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-10 border-t border-borderColor pt-6"
+                >
+                    <p className="text-xs tracking-wide text-textSecondary">
+                        Hiển thị {startIndex + 1}–{Math.min(startIndex + PRODUCTS_PER_PAGE, products.length)} trên {products.length} sản phẩm
+                    </p>
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => goToPage(currentPage - 1)}
+                            disabled={currentPage === 1}
+                            aria-label="Trang trước"
+                            className="h-10 px-4 border border-borderColor text-xs uppercase tracking-wider text-textPrimary hover:border-accentGold hover:text-accentGold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-borderColor disabled:hover:text-textPrimary transition-colors"
+                        >
+                            Trước
+                        </button>
+
+                        {pageItems.map((item, index) =>
+                            item === "ellipsis" ? (
+                                <span
+                                    key={`ellipsis-${index}`}
+                                    className="w-8 text-center text-textSecondary"
+                                    aria-hidden="true"
+                                >
+                                    …
+                                </span>
+                            ) : (
+                                <button
+                                    key={item}
+                                    type="button"
+                                    onClick={() => goToPage(item)}
+                                    aria-label={`Trang ${item}`}
+                                    aria-current={currentPage === item ? "page" : undefined}
+                                    className={`w-10 h-10 border text-sm transition-colors ${
+                                        currentPage === item
+                                            ? "bg-accentGold border-accentGold text-white"
+                                            : "border-borderColor text-textPrimary hover:border-accentGold hover:text-accentGold"
+                                    }`}
+                                >
+                                    {item}
+                                </button>
+                            )
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => goToPage(currentPage + 1)}
+                            disabled={currentPage === totalPages}
+                            aria-label="Trang sau"
+                            className="h-10 px-4 border border-borderColor text-xs uppercase tracking-wider text-textPrimary hover:border-accentGold hover:text-accentGold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-borderColor disabled:hover:text-textPrimary transition-colors"
+                        >
+                            Sau
+                        </button>
+                    </div>
+                </nav>
             )}
         </>
     );

@@ -14,7 +14,7 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => location.state?.searchTerm || "");
 
   // --- BỘ LỌC ---
   const [selectedCategoryName, setSelectedCategoryName] = useState(() => {
@@ -51,6 +51,10 @@ export default function ProductsPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof location.state?.searchTerm === "string") {
+      setSearch(location.state.searchTerm);
+    }
+
     if (location.state?.filterBrandName) {
       setSelectedBrandNames([location.state.filterBrandName]);
     }

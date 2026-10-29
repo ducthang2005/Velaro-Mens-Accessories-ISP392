@@ -1,53 +1,57 @@
-import React from 'react';
-import darkHeroImage from "../../assets/images/velaro_dashboard.png";
-import lightHeroImage from "../../assets/images/velaro_light_demo.png";
+import boutiqueHero from "../../assets/images/velaro-boutique-hero.webp";
 import { PATHS } from "../../constants/paths";
 import { Link } from "react-router-dom";
-import { useTheme } from "../../context/ThemeContext";
+import { ArrowRight } from "lucide-react";
 
 export default function HeroSection() {
-    const { theme } = useTheme();
-    const currentHeroImage = theme === 'light' ? lightHeroImage : darkHeroImage;
-
     return (
-        <section
-            className="relative w-full min-h-[100svh] flex items-center text-white overflow-hidden transition-all duration-500"
-            style={{
-                backgroundImage: `url(${currentHeroImage})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                backgroundRepeat: 'no-repeat',
-            }}
-        >
-            {/* Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent dark:from-black/80 dark:to-black/80 transition-colors duration-500" />
-
-            {/* Content Container */}
-            <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-16 w-full animate-in fade-in slide-in-from-bottom-10 duration-1000 ease-out">
-
-                {/* Text Shadow (drop-shadow-md) giúp đọc rõ hơn trên ảnh */}
-                <div className="drop-shadow-md">
-                    <p className="uppercase tracking-[0.5em] text-xs text-white mb-6 border-l-2 border-secondary pl-4 font-bold">
-                        Xưởng Chế Tác Độc Bản
+        <section className="grid min-h-[620px] overflow-hidden bg-[#f8f5ef] lg:grid-cols-[37%_63%] dark:bg-[#151412]">
+            <div className="relative z-10 flex items-center px-7 py-16 sm:px-12 lg:px-[clamp(3.5rem,6vw,7.5rem)] lg:py-20">
+                <div className="max-w-[500px]">
+                    <p className="mb-5 text-[11px] font-semibold uppercase tracking-[0.38em] text-[#9b7541]">
+                        Tinh hoa phụ kiện nam
                     </p>
 
-                    <h1 className="text-6xl md:text-8xl font-display tracking-[0.2em] uppercase mb-8 leading-tight">
-                        VELARO
+                    <h1 className="font-luxury text-[clamp(3.5rem,5.2vw,6.6rem)] font-medium leading-[0.92] tracking-[-0.045em] text-[#20252a] dark:text-[#f7f2e9]">
+                        Thanh lịch từ những điều tinh tế.
                     </h1>
 
-                    <p className="max-w-md text-lg text-gray-200 mb-10 leading-relaxed font-medium">
-                        Chế tác dành riêng cho những quý ông hiện đại.<br />
-                        Những phụ kiện vượt thời gian tái định nghĩa<br />
-                        sự thanh lịch.
+                    <p className="mt-7 max-w-[420px] text-base leading-7 text-[#61636a] dark:text-[#c6c0b7] sm:text-lg">
+                        Phụ kiện được tuyển chọn kỹ lưỡng, hoàn thiện phong cách quý ông hiện đại.
                     </p>
 
-                    <Link
-                        to={PATHS.PRODUCTS}
-                        className="group relative px-10 py-4 bg-black/40 backdrop-blur-sm border border-white/50 text-white hover:bg-white hover:text-black transition-all duration-300 uppercase tracking-[0.2em] text-sm font-medium"
-                    >
-                        Khám Phá Ngay
-                    </Link>
+                    <div className="mt-8 flex flex-wrap items-center gap-7">
+                        <Link
+                            to={PATHS.PRODUCTS}
+                            className="group inline-flex items-center gap-4 rounded-[3px] bg-[#24282b] px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#9b7541]"
+                        >
+                            Khám phá sản phẩm
+                            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                        </Link>
+
+                        <a
+                            href="#combo-section"
+                            className="group inline-flex items-center gap-3 border-b border-[#b48a52] pb-1 text-sm font-semibold text-[#25282b] dark:text-[#f7f2e9]"
+                        >
+                            Xem combo
+                            <ArrowRight className="h-4 w-4 text-[#b48a52] transition-transform group-hover:translate-x-1" />
+                        </a>
+                    </div>
+
+                    <div className="mt-10 flex items-center gap-4 text-[10px] font-medium uppercase tracking-[0.3em] text-[#9b8060]">
+                        <span className="h-px w-9 bg-[#b48a52]" />
+                        Chỉn chu trong từng chi tiết
+                    </div>
                 </div>
+            </div>
+
+            <div className="relative min-h-[420px] lg:min-h-full">
+                <img
+                    src={boutiqueHero}
+                    alt="Không gian trưng bày phụ kiện nam Velaro"
+                    className="absolute inset-0 h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#f8f5ef]/25 via-transparent to-black/5 dark:from-[#151412]/30" />
             </div>
         </section>
     );

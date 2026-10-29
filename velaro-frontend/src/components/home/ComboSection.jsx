@@ -34,9 +34,14 @@ export default function ComboSection() {
     }
 
     return (
-        <section id="combo-section" className="text-textPrimary bg-primary py-16 -mx-6 md:-mx-20 px-6 md:px-20 transition-colors duration-300">
-            <div className="max-w-[1440px] mx-auto">
-                <div className="mb-12 flex flex-col items-center text-center">
+        <section
+            id="combo-section"
+            data-scroll-stage="combos"
+            style={{ "--stage-height": "175vh" }}
+            className="text-textPrimary bg-primary py-16 -mx-6 md:-mx-20 px-6 md:px-20 transition-colors duration-300"
+        >
+            <div className="home-sticky-viewport max-w-[1440px] mx-auto py-4">
+                <div data-scroll-reveal="0" className="home-pin-heading mb-12 flex flex-col items-center text-center">
                     <h2 className="text-4xl font-luxury text-textPrimary mb-4 leading-tight tracking-wide">
                         Combo Thời Trang Velaro
                     </h2>
@@ -47,14 +52,15 @@ export default function ComboSection() {
                 </div>
 
                 {combos.length === 0 ? (
-                    <div className="text-center py-12 text-textSecondary">
+                    <div data-scroll-reveal="1" className="text-center py-12 text-textSecondary">
                         <p className="text-lg font-medium">Hiện chưa có Combo nào được tạo.</p>
                         <p className="text-sm mt-2 text-textMuted">Dữ liệu Combo sẽ được quản lý và cập nhật sớm.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {combos.map((combo) => (
+                        {combos.map((combo, index) => (
                             <Link
+                                data-scroll-reveal={(index % 3) + 1}
                                 key={combo.comboId}
                                 to={`/combo/${combo.comboId}`}
                                 className="group cursor-pointer flex flex-col border border-borderColor rounded-xl overflow-hidden hover:border-accentGold/60 hover:shadow-xl transition-all duration-300 bg-secondary"

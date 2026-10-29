@@ -1,282 +1,171 @@
-import { useState, useEffect, useRef } from "react";
-import { Shield, Sparkles, Feather, Award, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Award, Feather, ShieldCheck, Sparkles } from "lucide-react";
 import walletImg from "../../assets/images/category/wallet.jpg";
-import beltImg from "../../assets/images/category/belt.jpg";
 import watchImg from "../../assets/images/category/watch.jpg";
+import beltImg from "../../assets/images/category/belt.jpg";
 import ringImg from "../../assets/images/category/ring.jpg";
 
 const CRAFT_STEPS = [
   {
-    step: "01",
-    tag: "Chất Liệu Thượng Hạng",
-    title: "Da Bò Ý Full-Grain Thuộc Thảo Mộc",
-    desc: "Từng thớ da được tuyển chọn từ vùng Tuscany (Ý), giữ nguyên vẹn cấu trúc tự nhiên bền chắc nhất. Theo thời gian sử dụng, lớp da hình thành hiệu ứng bóng màu (Patina) độc nhất vô nhị cho từng chủ nhân.",
-    badge: "100% Da Bò Ý Thật",
-    subBadge: "Thuộc Thảo Mộc Tự Nhiên",
+    number: "01",
+    label: "Chất liệu thượng hạng",
+    title: "Da bò Ý full-grain thuộc thảo mộc",
+    description: "Từng thớ da được tuyển chọn từ Tuscany, giữ nguyên cấu trúc tự nhiên bền chắc. Theo thời gian, bề mặt tạo nên sắc patina riêng cho từng chủ nhân.",
+    image: walletImg,
     icon: Feather,
-    img: walletImg,
-    stats: [
-      { label: "Độ bền", value: "10+ Năm" },
-      { label: "Nguồn gốc", value: "Tuscany, Ý" },
-    ],
+    highlights: ["Độ bền 10+ năm", "Nguồn gốc Tuscany, Ý", "Thuộc thảo mộc tự nhiên"],
   },
   {
-    step: "02",
-    tag: "Cơ Khí Chính Xác",
-    title: "Khóa Hợp Kim Thép 316L & Mạ PVD Chân Không",
-    desc: "Bộ phận khóa và chốt kim loại được đúc từ thép phẫu thuật 316L siêu bền, phủ lớp PVD vàng champagne và đen mờ chống xước, kháng mồ hôi và không bao giờ oxy hóa trong khí hậu nhiệt đới ẩm.",
-    badge: "Thép Không Gỉ 316L",
-    subBadge: "PVD Coating Bền Màu",
-    icon: Shield,
-    img: watchImg,
-    stats: [
-      { label: "Kháng ăn mòn", value: "Tuyệt đối" },
-      { label: "Hoàn thiện", value: "Phay xước Satin" },
-    ],
+    number: "02",
+    label: "Cơ khí chính xác",
+    title: "Chi tiết kim loại hoàn thiện chuẩn xác",
+    description: "Khóa và chốt được xử lý tỉ mỉ để đạt độ khít, độ bền và cảm giác sử dụng chắc chắn trong mọi chuyển động hằng ngày.",
+    image: watchImg,
+    icon: ShieldCheck,
+    highlights: ["Thép không gỉ 316L", "Bề mặt chống xước", "Kiểm tra thủ công"],
   },
   {
-    step: "03",
-    tag: "Nghệ Thuật Thủ Công",
-    title: "Đường May Yên Ngựa Kép (Saddle Stitching)",
-    desc: "Khác biệt với máy may công nghiệp dễ tuột chỉ khi đứt một mắt, kỹ thuật khâu tay 2 kim đan chéo của nghệ nhân Velaro khóa chặt cấu trúc da. Từng mũi khâu xiên 45 độ chuẩn xác tạo nên vẻ đẹp kinh điển.",
-    badge: "May Tay Thủ Công 100%",
-    subBadge: "Chỉ Sáp Chuyên Dụng",
+    number: "03",
+    label: "Nghệ thuật thủ công",
+    title: "Từng đường kim được chăm chút bằng tay",
+    description: "Kỹ thuật may yên ngựa hai kim khóa chặt từng lớp da, tạo nên đường chỉ đều, bền và mang nét đẹp cổ điển đặc trưng của Velaro.",
+    image: beltImg,
     icon: Sparkles,
-    img: beltImg,
-    stats: [
-      { label: "Mũi khâu", value: "Xiên 45° thủ công" },
-      { label: "Độ chịu lực", value: "Gấp 3 lần máy" },
-    ],
+    highlights: ["May tay hai kim", "Chỉ sáp chuyên dụng", "Cạnh da đánh bóng"],
   },
   {
-    step: "04",
-    tag: "Dấu Ấn Cá Nhân",
-    title: "Hoàn Thiện Viền Cạnh & Khắc Tên Quý Ông",
-    desc: "Cạnh da được mài thủ công qua 5 lớp sơn viền gốc nước cao cấp, đảm bảo không nứt gãy. Velaro hỗ trợ dập chìm tên hoặc ký tự viết tắt cá nhân hóa, biến phụ kiện thành di sản riêng của bạn.",
-    badge: "Sơn Cạnh 5 Lớp",
-    subBadge: "Cá Nhân Hóa Miễn Phí",
+    number: "04",
+    label: "Dấu ấn cá nhân",
+    title: "Một món phụ kiện mang câu chuyện riêng",
+    description: "Từ sắc độ, bề mặt đến chi tiết khắc tên, mỗi sản phẩm được hoàn thiện để phản chiếu gu thẩm mỹ và dấu ấn riêng của người sở hữu.",
+    image: ringImg,
     icon: Award,
-    img: ringImg,
-    stats: [
-      { label: "Xử lý cạnh", value: "5 lớp viền nhiệt" },
-      { label: "Cá nhân hóa", value: "Dập nhiệt chìm" },
-    ],
+    highlights: ["Khắc tên tinh tế", "Hoàn thiện theo yêu cầu", "Dấu ấn độc bản"],
   },
 ];
 
 export default function CraftsmanshipShowcase() {
-  const containerRef = useRef(null);
   const [activeStep, setActiveStep] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const sectionRef = useRef(null);
+  const current = CRAFT_STEPS[activeStep];
+  const Icon = current.icon;
 
   useEffect(() => {
-    let animationFrameId;
+    const section = sectionRef.current;
+    if (!section) return;
 
-    const handleScroll = () => {
-      if (!containerRef.current) return;
-
-      const rect = containerRef.current.getBoundingClientRect();
-      const containerHeight = rect.height;
-      const windowHeight = window.innerHeight;
-
-      // Tính tổng khoảng cách cuộn khả dụng
-      const totalScrollable = containerHeight - windowHeight;
-      if (totalScrollable <= 0) return;
-
-      // Khoảng cách đã cuộn qua đỉnh container
-      const scrolled = -rect.top;
-      const progress = Math.min(Math.max(scrolled / totalScrollable, 0), 1);
-
-      setScrollProgress(progress);
-
-      // Tính step hiện tại (0 -> CRAFT_STEPS.length - 1)
-      const stepIndex = Math.min(
-        Math.floor(progress * CRAFT_STEPS.length),
-        CRAFT_STEPS.length - 1
+    const handleStageProgress = (event) => {
+      const { progress } = event.detail;
+      const nextStep = Math.min(
+        CRAFT_STEPS.length - 1,
+        Math.max(0, Math.floor(progress * CRAFT_STEPS.length))
       );
-      setActiveStep(stepIndex);
+      setActiveStep((prev) => (prev === nextStep ? prev : nextStep));
     };
 
-    const onScroll = () => {
-      animationFrameId = requestAnimationFrame(handleScroll);
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    handleScroll();
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-    };
+    section.addEventListener("velaro:stageprogress", handleStageProgress);
+    return () => section.removeEventListener("velaro:stageprogress", handleStageProgress);
   }, []);
 
-  const scrollToStep = (index) => {
-    if (!containerRef.current) return;
-    const containerTop = containerRef.current.offsetTop;
-    const containerHeight = containerRef.current.offsetHeight;
-    const windowHeight = window.innerHeight;
-    const totalScrollable = containerHeight - windowHeight;
-
-    const targetOffset =
-      containerTop + (index / (CRAFT_STEPS.length - 1)) * totalScrollable;
-
-    window.scrollTo({
-      top: targetOffset,
-      behavior: "smooth",
-    });
+  const handleSelectStep = (index) => {
+    setActiveStep(index);
+    const section = sectionRef.current;
+    if (!section || !section.classList.contains("is-pinned-stage")) return;
+    const viewport = section.querySelector(".home-sticky-viewport");
+    const rect = section.getBoundingClientRect();
+    const sectionTop = window.scrollY + rect.top - 72;
+    const pinDistance = Math.max(120, rect.height - (viewport?.offsetHeight || 0));
+    const targetScroll = sectionTop + ((index + 0.25) / CRAFT_STEPS.length) * (pinDistance * 0.88);
+    window.scrollTo({ top: targetScroll, behavior: "smooth" });
   };
-
-  const current = CRAFT_STEPS[activeStep];
-  const IconComponent = current.icon;
 
   return (
     <section
-      ref={containerRef}
-      className="relative w-full"
-      style={{ height: `${CRAFT_STEPS.length * 100}vh` }}
+      id="craftsmanship"
+      ref={sectionRef}
+      data-scroll-stage="craftsmanship"
+      style={{ "--stage-height": "260vh" }}
+      className="border-y border-[#ded8ce] bg-[#f5f0e8] py-14 dark:border-white/10 dark:bg-[#1c1a17] sm:py-16 lg:py-20"
+      aria-labelledby="craft-heading"
     >
-      {/* KHUNG STICKY PINNED CỐ ĐỊNH Ở MÀN HÌNH KHI SCROLL */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between py-8 md:py-12 px-6 md:px-16 lg:px-24 bg-primary text-textPrimary">
-        
-        {/* HEADER SECTION */}
-        <div className="max-w-[1400px] w-full mx-auto flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-borderColor pb-4 gap-4">
+      <div className="home-sticky-viewport mx-auto w-full max-w-[1440px] px-6 py-2 sm:px-10 lg:px-20">
+        <div data-scroll-reveal="0" className="home-pin-heading flex flex-col gap-7 border-b border-[#d9d0c3] pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accentGold mb-1">
-              <span className="w-2 h-2 rounded-full bg-accentGold animate-pulse"></span>
-              Velaro Atelier & Craftsmanship
-            </div>
-            <h2 className="text-2xl md:text-4xl font-serif font-medium tracking-tight">
-              Nghệ Thuật Chế Tác Vượt Thời Gian
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#a77d45]">
+              Velaro atelier & craftsmanship — Cuộn để khám phá ({activeStep + 1}/{CRAFT_STEPS.length})
+            </p>
+            <h2 id="craft-heading" className="max-w-2xl font-luxury text-4xl leading-[0.98] text-textPrimary sm:text-5xl lg:text-[56px]">
+              Nghệ thuật chế tác vượt thời gian
             </h2>
           </div>
 
-          {/* THANH TIẾN TRÌNH THEO TỪNG BƯỚC (CLICK ĐƯỢC) */}
-          <div className="flex items-center gap-2">
-            {CRAFT_STEPS.map((step, idx) => (
+          <div className="flex max-w-full gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Các công đoạn chế tác">
+            {CRAFT_STEPS.map((step, index) => (
               <button
-                key={step.step}
-                onClick={() => scrollToStep(idx)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-300 cursor-pointer ${
-                  activeStep === idx
-                    ? "bg-accentGold text-black font-semibold shadow-md scale-105"
-                    : "bg-secondary text-textMuted hover:text-textPrimary"
+                type="button"
+                role="tab"
+                aria-selected={activeStep === index}
+                key={step.number}
+                onClick={() => handleSelectStep(index)}
+                className={`shrink-0 rounded-full border px-4 py-2.5 text-xs transition-all duration-300 ${
+                  activeStep === index
+                    ? "border-[#a77d45] bg-[#a77d45] font-semibold text-white shadow-sm"
+                    : "border-[#ddd5ca] bg-[#fbf9f5] text-textSecondary hover:border-[#a77d45] hover:text-[#8f6837] dark:border-white/10 dark:bg-white/5"
                 }`}
               >
-                <span>{step.step}</span>
-                <span className="hidden lg:inline">{step.tag}</span>
+                <span className="mr-2 font-semibold">{step.number}</span>
+                {step.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* NỘI DUNG CHÍNH (2 CỘT TƯƠNG TÁC) */}
-        <div className="max-w-[1400px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center my-auto py-4">
-          
-          {/* CỘT TRÁI: HÌNH ẢNH SẢN PHẨM PINNED & HIỆU ỨNG CROSSFADE SMOOTH */}
-          <div className="lg:col-span-7 relative h-[280px] sm:h-[380px] md:h-[480px] rounded-2xl overflow-hidden border border-borderColor shadow-2xl bg-secondary group">
-            {CRAFT_STEPS.map((item, index) => (
-              <div
-                key={item.step}
-                className={`absolute inset-0 transition-all duration-700 ease-out transform ${
-                  activeStep === index
-                    ? "opacity-100 scale-100 z-10"
-                    : "opacity-0 scale-105 pointer-events-none z-0"
+        <div className="mt-8 grid items-stretch overflow-hidden border border-[#d9d0c3] bg-[#fbf9f5] dark:border-white/10 dark:bg-[#211f1b] lg:grid-cols-[1.08fr_0.92fr]">
+          <div data-scroll-reveal="1" className="relative min-h-[330px] overflow-hidden sm:min-h-[430px] lg:min-h-[500px]">
+            {CRAFT_STEPS.map((step, index) => (
+              <img
+                key={step.number}
+                src={step.image}
+                alt={step.title}
+                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
+                  activeStep === index ? "scale-100 opacity-100" : "pointer-events-none scale-[1.06] opacity-0"
                 }`}
-              >
-                <img
-                  src={item.img}
-                  alt={item.title}
-                  className="w-full h-full object-cover filter brightness-95"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-                {/* BADGE NỔI TRÊN ẢNH */}
-                <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between text-white">
-                  <div>
-                    <span className="text-xs uppercase tracking-wider text-accentGold font-medium block">
-                      {item.tag}
-                    </span>
-                    <h3 className="text-lg md:text-xl font-semibold mt-0.5">
-                      {item.badge}
-                    </h3>
-                  </div>
-                  <div className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/20 text-xs text-white">
-                    {item.subBadge}
-                  </div>
-                </div>
-              </div>
+              />
             ))}
-
-            {/* HIỆU ỨNG ÁNH SÁNG TINH TẾ */}
-            <div className="absolute top-4 right-4 z-20 px-3 py-1.5 rounded-lg bg-black/50 backdrop-blur-md border border-white/10 text-xs font-mono text-accentGold flex items-center gap-1.5">
-              <span>PROGRESS</span>
-              <span>{Math.round(scrollProgress * 100)}%</span>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            <div className="absolute bottom-6 left-6 right-6 text-white sm:bottom-8 sm:left-8">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#dec18f]">
+                Công đoạn {current.number} — {current.label}
+              </p>
+              <p className="mt-2 font-luxury text-2xl sm:text-3xl">Chế tác để bền đẹp cùng thời gian</p>
             </div>
           </div>
 
-          {/* CỘT PHẢI: KỂ CHUYỆN (SCROLLYTELLING NARRATIVE) */}
-          <div className="lg:col-span-5 flex flex-col justify-center space-y-6">
-            
-            {/* THẺ BƯỚC HIỆN TẠI */}
-            <div className="inline-flex items-center gap-3">
-              <span className="w-10 h-10 rounded-full bg-accentGold/10 border border-accentGold/30 flex items-center justify-center text-accentGold font-serif font-bold text-lg">
-                {current.step}
-              </span>
-              <div className="flex items-center gap-2 text-sm font-medium text-accentGold tracking-wider uppercase">
-                <IconComponent className="w-4 h-4" />
-                <span>{current.tag}</span>
-              </div>
+          <div className="flex flex-col justify-center px-7 py-10 sm:px-10 lg:px-12 xl:px-16">
+            <div data-scroll-reveal="1" className="mb-6 flex items-center gap-3 text-[#a77d45]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#cdb992] font-luxury text-lg">{current.number}</span>
+              <Icon className="h-4 w-4" />
+              <span className="text-xs font-semibold uppercase tracking-[0.16em]">{current.label}</span>
             </div>
 
-            {/* TIÊU ĐỀ & MÔ TẢ VỚI CHUYỂN CẢNH MƯỢT */}
-            <div className="transition-all duration-500 transform key={activeStep}">
-              <h3 className="text-2xl sm:text-3xl font-medium tracking-tight mb-4 leading-snug">
-                {current.title}
-              </h3>
-              <p className="text-textSecondary text-sm sm:text-base leading-relaxed">
-                {current.desc}
-              </p>
-            </div>
+            <h3 data-scroll-reveal="2" className="font-luxury text-4xl leading-[1.05] text-textPrimary transition-all duration-500 sm:text-5xl">{current.title}</h3>
+            <p data-scroll-reveal="2" className="mt-5 max-w-xl text-sm leading-7 text-textSecondary transition-all duration-500 sm:text-[15px]">{current.description}</p>
 
-            {/* THÔNG SỐ CHẾ TÁC (STATS TIÊU CHUẨN) */}
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-borderColor">
-              {current.stats.map((stat, i) => (
-                <div
-                  key={i}
-                  className="p-3.5 rounded-xl bg-secondary border border-borderColor"
-                >
-                  <p className="text-xs text-textMuted mb-1">{stat.label}</p>
-                  <p className="text-sm font-semibold text-textPrimary">
-                    {stat.value}
-                  </p>
+            <div data-scroll-reveal="3" className="mt-8 grid gap-3 border-y border-[#ded8ce] py-5 text-sm text-textPrimary dark:border-white/10 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              {current.highlights.map((item) => (
+                <div key={item} className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#a77d45]" />
+                  <span>{item}</span>
                 </div>
               ))}
             </div>
 
-            {/* HƯỚNG DẪN CUỘN TRẢI NGHIỆM */}
-            <div className="pt-2 flex items-center justify-between text-xs text-textMuted">
-              <span className="flex items-center gap-1">
-                Cuộn chuột để khám phá tiếp
-                <ChevronRight className="w-3.5 h-3.5 text-accentGold animate-pulse" />
-              </span>
-              <span className="font-mono">
-                {activeStep + 1} / {CRAFT_STEPS.length}
-              </span>
-            </div>
-
+            <a data-scroll-reveal="3" href="#brand-story" className="group mt-7 flex w-fit items-center gap-3 border-b border-[#a77d45] pb-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#8f6837]">
+              Khám phá câu chuyện Velaro
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </a>
           </div>
         </div>
-
-        {/* BOTTOM GLOBAL PROGRESS BAR */}
-        <div className="max-w-[1400px] w-full mx-auto">
-          <div className="w-full h-1 bg-secondary rounded-full overflow-hidden">
-            <div
-              className="h-full bg-accentGold transition-all duration-150 ease-out"
-              style={{ width: `${scrollProgress * 100}%` }}
-            />
-          </div>
-        </div>
-
       </div>
     </section>
   );

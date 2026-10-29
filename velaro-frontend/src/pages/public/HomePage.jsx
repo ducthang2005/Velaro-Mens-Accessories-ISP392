@@ -1,4 +1,5 @@
 import HeroSection from "../../components/home/HeroSection";
+import BenefitsStrip from "../../components/home/BenefitsStrip";
 import CategorySection from "../../components/home/CategorySection";
 import CraftsmanshipShowcase from "../../components/home/CraftsmanshipShowcase";
 import ComboSection from "../../components/home/ComboSection";
@@ -7,12 +8,14 @@ import AiChatBox from "../../components/ai/AiChatBox";
 import BrandStory from '../../components/home/BrandStory';
 import ContactSection from '../../components/home/ContactSection';
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import useHomeScrollReveal from "../../hooks/useHomeScrollReveal";
 import { useLocation } from "react-router-dom";
 
 export default function HomePage() {
-  const userRole = localStorage.getItem("role");
   const location = useLocation();
+  const scrollRoot = useRef(null);
+  useHomeScrollReveal(scrollRoot);
 
   useEffect(() => {
     if (location.hash) {
@@ -29,26 +32,22 @@ export default function HomePage() {
   }, [location]);
 
   return (
-    <div>
-      <div className="relative min-h-[100svh] w-full overflow-hidden">
-        <HeroSection />
-      </div>
+    <div ref={scrollRoot} className="home-scroll-root">
+      <HeroSection />
+      <BenefitsStrip />
+      <ProductList />
 
-      <main className="space-y-24 py-16">
+      <main className="space-y-24 bg-primary py-20">
         <div className="px-6 md:px-20">
           <CategorySection />
         </div>
 
-        {/* Sticky Scroll-driven Craftsmanship Showcase */}
+        {/* Compact interactive craftsmanship showcase */}
         <CraftsmanshipShowcase />
 
         <div className="px-6 md:px-20">
           <ComboSection />
         </div>
-
-        <section className="px-6 md:px-20 border-neutral-200">
-          <ProductList />
-        </section>
 
         <div className="px-6 md:px-20">
           <BrandStory />

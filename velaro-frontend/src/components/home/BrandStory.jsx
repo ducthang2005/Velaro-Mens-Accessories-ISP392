@@ -25,16 +25,24 @@ export default function BrandStory() {
     };
 
     return (
-        <section className="text-textPrimary">
-            <div className="max-w-[1440px] mx-auto px-10">
+        <section
+            id="brand-story"
+            data-scroll-stage="brands"
+            style={{ "--stage-height": "175vh" }}
+            className="scroll-mt-28 text-textPrimary"
+        >
+            <div className="home-sticky-viewport max-w-[1440px] mx-auto px-10 py-6">
                 <div className="max-w-[1200px] mx-auto px-6 text-center">
-                    <h2 className="text-4xl font-display mb-8">Đối tác của Chúng tôi</h2>
-                    <p className="text-textSecondary max-w-2xl mx-auto mb-16 italic font-light">
-                        Chúng tôi chỉ chọn lọc những thương hiệu chia sẻ sự tận tâm tuyệt đối với nghệ thuật chế tác.
-                    </p>
+                    <div data-scroll-reveal="0" className="home-pin-heading mb-10">
+                        <h2 className="text-4xl font-display mb-4">Đối tác của Chúng tôi</h2>
+                        <p className="text-textSecondary max-w-2xl mx-auto italic font-light">
+                            Chúng tôi chỉ chọn lọc những thương hiệu chia sẻ sự tận tâm tuyệt đối với nghệ thuật chế tác.
+                        </p>
+                    </div>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
                         {partners.map((item, index) => (
                             <div
+                                data-scroll-reveal={index + 1}
                                 key={index}
                                 onClick={() => handleBrandClick(item.logo)}
                                 className="h-56 bg-tertiary border border-borderColor flex items-center justify-center group hover:border-textSecondary transition-colors duration-500 overflow-hidden rounded-xl cursor-pointer"

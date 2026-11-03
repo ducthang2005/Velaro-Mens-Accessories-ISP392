@@ -172,7 +172,10 @@ const OrderDetail = () => {
                                                     origin: window.location.origin
                                                 });
                                                 if (res.data && res.data.payUrl) {
-                                                    if (res.data.payUrl.startsWith('http://') || res.data.payUrl.startsWith('https://')) {
+                                                    if (res.data.payUrl.includes('/customer/payments/momo-checkout/')) {
+                                                        const relativePath = res.data.payUrl.substring(res.data.payUrl.indexOf('/customer/payments/momo-checkout/'));
+                                                        navigate(relativePath);
+                                                    } else if (res.data.payUrl.startsWith('http://') || res.data.payUrl.startsWith('https://')) {
                                                         window.location.href = res.data.payUrl;
                                                     } else {
                                                         navigate(res.data.payUrl);

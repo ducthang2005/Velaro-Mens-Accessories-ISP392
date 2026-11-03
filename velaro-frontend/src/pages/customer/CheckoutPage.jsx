@@ -284,7 +284,10 @@ const CheckoutPage = () => {
             if (paymentMethod === "momo") {
                 const payment = await paymentService.createPayment(payload);
                 if (payment?.payUrl) {
-                    if (payment.payUrl.startsWith('http://') || payment.payUrl.startsWith('https://')) {
+                    if (payment.payUrl.includes('/customer/payments/momo-checkout/')) {
+                        const relativePath = payment.payUrl.substring(payment.payUrl.indexOf('/customer/payments/momo-checkout/'));
+                        navigate(relativePath);
+                    } else if (payment.payUrl.startsWith('http://') || payment.payUrl.startsWith('https://')) {
                         window.location.href = payment.payUrl;
                     } else {
                         navigate(payment.payUrl);

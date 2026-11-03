@@ -41,12 +41,12 @@ public class MomoService {
 
         // 1. Xác định Frontend Base URL linh hoạt giữa localhost và Vercel
         String frontendBase = null;
-        if (origin != null && !origin.isBlank()) {
+        if (origin != null && !origin.isBlank() && !origin.contains("localhost")) {
             frontendBase = origin;
-        } else if (effectiveReturnUrl != null && effectiveReturnUrl.contains("/customer/")) {
-            frontendBase = effectiveReturnUrl.substring(0, effectiveReturnUrl.indexOf("/customer/"));
-        } else if (momoConfig.getFrontendUrl() != null && !momoConfig.getFrontendUrl().isBlank()) {
+        } else if (momoConfig.getFrontendUrl() != null && !momoConfig.getFrontendUrl().isBlank() && !momoConfig.getFrontendUrl().contains("localhost")) {
             frontendBase = momoConfig.getFrontendUrl();
+        } else if (origin != null && !origin.isBlank()) {
+            frontendBase = origin;
         } else {
             frontendBase = "https://velaro-mens-accessories.vercel.app";
         }

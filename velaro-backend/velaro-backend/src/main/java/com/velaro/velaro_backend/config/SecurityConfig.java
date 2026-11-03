@@ -60,6 +60,7 @@ public class SecurityConfig {
 
                                                 .requestMatchers(
                                                                 "/api/payments/momo/ipn",
+                                                                "/api/payments/version",
                                                                 "/api/payments/sepay/webhook",
                                                                 "/api/ai/request-support",
                                                                 "/api/ai/chat")

@@ -27,6 +27,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PaymentController {
 
+    @GetMapping("/version")
+    public ResponseEntity<?> getPaymentVersion() {
+        return ResponseEntity.ok(Map.of(
+            "status", "ACTIVE",
+            "momoMode", "INSTANT_SANDBOX",
+            "timestamp", System.currentTimeMillis()
+        ));
+    }
+
+
     private final MomoService momoService;
     private final OrderService orderService;
     private final SepayService sepayService;

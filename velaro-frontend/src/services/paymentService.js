@@ -5,7 +5,8 @@ const paymentService = {
     createPayment: async (paymentData) => {
         const { data } = await api.post(
             API_ENDPOINTS.PAYMENT_CREATE,
-            paymentData
+            paymentData,
+            { timeout: 10000 }
         );
         return data;
     },

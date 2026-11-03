@@ -143,7 +143,7 @@ export default function AppRoutes() {
       />
             <Route
         path="/customer/payments/momo-checkout/:orderCode"
-        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><MomoCheckoutPage /></MainLayout></ProtectedRoute>}
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MomoCheckoutPage /></ProtectedRoute>}
       />
 <Route
         path="/customer/payments/return"

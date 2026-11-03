@@ -276,13 +276,19 @@ const CheckoutPage = () => {
                 shippingPhone: shippingInfo.phone,
                 shippingAddress: addressString,
                 shippingWardCode: shippingInfo.ward ? shippingInfo.ward.WardCode : null,
-                shippingDistrictId: shippingInfo.district ? shippingInfo.district.DistrictID : null
+                shippingDistrictId: shippingInfo.district ? shippingInfo.district.DistrictID : null,
+                redirectUrl: window.location.origin + '/customer/payments/return',
+                origin: window.location.origin
             };
 
             if (paymentMethod === "momo") {
                 const payment = await paymentService.createPayment(payload);
                 if (payment?.payUrl) {
-                    window.location.href = payment.payUrl;
+                    if (payment.payUrl.startsWith('http://') || payment.payUrl.startsWith('https://')) {
+                        window.location.href = payment.payUrl;
+                    } else {
+                        navigate(payment.payUrl);
+                    }
                 } else {
                     toast.error("Không lấy được URL thanh toán từ MoMo.");
                 }

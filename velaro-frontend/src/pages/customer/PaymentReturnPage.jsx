@@ -9,35 +9,43 @@ const PaymentReturnPage = () => {
     const navigate = useNavigate();
     const [status, setStatus] = useState("processing");
     const [message, setMessage] = useState("");
+    const [countdown, setCountdown] = useState(3);
     const processedRef = React.useRef(false);
 
     useEffect(() => {
         const syncPayment = async () => {
             if (processedRef.current) return;
-            
-            const orderId = searchParams.get("orderId");
-            
-            // Nếu không có orderId, người dùng tự mở lại link hoặc refresh mất params
-            if (!orderId) {
+
+            let rawOrderId = searchParams.get("orderId");
+
+            if (!rawOrderId) {
                 setStatus("failed");
-                setMessage("Không tìm thấy thông tin giao dịch trên URL. Vui lòng quay lại danh sách đơn hàng.");
+                setMessage("Không tìm thấy thông tin đơn hàng trên URL. Vui lòng quay lại danh sách đơn hàng.");
                 return;
+            }
+
+            // Tách timestamp suffix nếu là đơn thanh toán lại (ví dụ ORD-12345-1718000000000)
+            let cleanOrderId = rawOrderId;
+            if (cleanOrderId.includes("-")) {
+                const parts = cleanOrderId.split("-");
+                if (parts.length > 1 && /^\d{13}$/.test(parts[parts.length - 1])) {
+                    cleanOrderId = parts.slice(0, parts.length - 1).join("-");
+                }
             }
 
             processedRef.current = true;
 
-            // Momo có thể trả về resultCode hoặc errorCode tùy phiên bản API
             const rawResultCode = searchParams.get("resultCode") || searchParams.get("errorCode");
             const finalResultCode = rawResultCode !== null ? rawResultCode : "0";
-            
+
             const messageStr = searchParams.get("message") || "Giao dịch thành công";
             const amount = searchParams.get("amount") || 0;
-            const transId = searchParams.get("transId") || "LOCAL_SIMULATION";
+            const transId = searchParams.get("transId") || ("MOMO_SB_" + Date.now());
 
-            // Gửi API cập nhật trạng thái ngay từ Frontend (Dành cho môi trường Local)
+            // Đồng bộ trạng thái thanh toán ngay với backend
             try {
                 await paymentService.syncMomoIpn({
-                    orderId,
+                    orderId: cleanOrderId,
                     resultCode: parseInt(finalResultCode),
                     amount: parseInt(amount),
                     transId
@@ -49,15 +57,22 @@ const PaymentReturnPage = () => {
             if (finalResultCode === "0") {
                 setStatus("success");
                 setMessage(messageStr);
-                toast.success("Thanh toán thành công cho đơn hàng " + orderId);
-                // Tự động chuyển về trang danh sách đơn hàng sau 3 giây
-                setTimeout(() => {
-                    navigate(ROUTES.ORDERS);
-                }, 3000);
+                toast.success("Thanh toán thành công cho đơn hàng " + cleanOrderId);
+
+                // Đếm ngược 3 giây chuyển hướng
+                let count = 3;
+                const timer = setInterval(() => {
+                    count -= 1;
+                    setCountdown(count);
+                    if (count <= 0) {
+                        clearInterval(timer);
+                        navigate(ROUTES.ORDERS);
+                    }
+                }, 1000);
             } else {
                 setStatus("failed");
-                setMessage(messageStr);
-                toast.error("Giao dịch bị từ chối hoặc có lỗi xảy ra với " + orderId);
+                setMessage(messageStr || "Giao dịch bị từ chối hoặc đã bị hủy.");
+                toast.error("Giao dịch chưa hoàn tất cho đơn hàng " + cleanOrderId);
             }
         };
 
@@ -65,37 +80,69 @@ const PaymentReturnPage = () => {
     }, [searchParams, navigate]);
 
     return (
-        <div className="max-w-2xl mx-auto p-8 mt-10 bg-white rounded-xl shadow-md border border-gray-100 text-center">
-            {status === "processing" && (
-                <div className="py-10">
-                    <h2 className="text-2xl font-bold text-gray-700">Đang xử lý kết quả...</h2>
-                </div>
-            )}
+        <div className="min-h-screen bg-[#FBF9F5] dark:bg-primary py-12 px-4 transition-colors duration-300 flex items-center justify-center">
+            <div className="max-w-lg w-full bg-white dark:bg-secondary rounded-2xl shadow-xl border border-gray-200 dark:border-borderColor p-8 text-center transition-colors duration-300">
+                {status === "processing" && (
+                    <div className="py-8 space-y-4">
+                        <div className="w-16 h-16 border-4 border-accentGold border-t-transparent rounded-full animate-spin mx-auto"></div>
+                        <h2 className="text-xl font-bold text-gray-800 dark:text-textPrimary">Đang xử lý kết quả thanh toán...</h2>
+                        <p className="text-sm text-gray-500 dark:text-textSecondary">Vui lòng đợi trong giây lát, hệ thống đang đồng bộ dữ liệu.</p>
+                    </div>
+                )}
 
-            {status === "success" && (
-                <div className="py-10">
-                    <div className="w-20 h-20 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
+                {status === "success" && (
+                    <div className="py-6 space-y-5">
+                        <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto border-2 border-emerald-200 dark:border-emerald-800 shadow-lg shadow-emerald-500/20">
+                            <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <div>
+                            <h2 className="text-2xl font-serif font-bold text-gray-900 dark:text-textPrimary">Thanh toán thành công!</h2>
+                            <p className="text-sm text-gray-600 dark:text-textSecondary mt-1">{message}</p>
+                            <p className="text-xs text-accentGold font-medium mt-2">Tự động chuyển về danh sách đơn hàng sau {countdown}s...</p>
+                        </div>
+                        <div className="pt-2 flex flex-col gap-3">
+                            <button
+                                onClick={() => navigate(ROUTES.ORDERS)}
+                                className="w-full py-3 bg-accentGold hover:bg-accentHover text-black font-bold uppercase tracking-wider text-xs rounded-xl shadow-lg transition-all"
+                            >
+                                Xem danh sách đơn hàng ngay
+                            </button>
+                            <button
+                                onClick={() => navigate(ROUTES.HOME)}
+                                className="w-full py-2.5 text-xs text-gray-500 hover:text-gray-900 dark:text-textSecondary dark:hover:text-textPrimary font-semibold transition-colors"
+                            >
+                                Về trang chủ
+                            </button>
+                        </div>
                     </div>
-                    <h2 className="text-3xl font-bold text-green-600 mb-2">Thanh toán thành công!</h2>
-                    <p className="text-gray-600 mb-6">{message}</p>
-                    <button onClick={() => navigate(ROUTES.ORDERS)} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Xem đơn hàng</button>
-                </div>
-            )}
+                )}
 
-            {status === "failed" && (
-                <div className="py-10">
-                    <div className="w-20 h-20 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                {status === "failed" && (
+                    <div className="py-6 space-y-5">
+                        <div className="w-20 h-20 bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-full flex items-center justify-center mx-auto border-2 border-red-200 dark:border-red-800 shadow-lg shadow-red-500/20">
+                            <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </div>
+                        <div>
+                            <h2 className="text-2xl font-serif font-bold text-gray-900 dark:text-textPrimary">Thanh toán chưa hoàn tất</h2>
+                            <p className="text-sm text-gray-600 dark:text-textSecondary mt-1">{message}</p>
+                        </div>
+                        <div className="pt-2 flex gap-3 justify-center">
+                            <button
+                                onClick={() => navigate(ROUTES.CHECKOUT)}
+                                className="flex-1 py-3 bg-gray-900 dark:bg-tertiary text-white dark:text-textPrimary hover:bg-gray-800 font-bold uppercase tracking-wider text-xs rounded-xl border border-gray-700 dark:border-borderColor transition-all"
+                            >
+                                Thử lại
+                            </button>
+                            <button
+                                onClick={() => navigate(ROUTES.ORDERS)}
+                                className="flex-1 py-3 bg-accentGold hover:bg-accentHover text-black font-bold uppercase tracking-wider text-xs rounded-xl transition-all"
+                            >
+                                Đơn hàng của tôi
+                            </button>
+                        </div>
                     </div>
-                    <h2 className="text-3xl font-bold text-red-600 mb-2">Thanh toán thất bại!</h2>
-                    <p className="text-gray-600 mb-6">{message}</p>
-                    <div className="flex gap-4 justify-center">
-                        <button onClick={() => navigate(ROUTES.CUSTOMER_CHECKOUT)} className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Thử lại</button>
-                        <button onClick={() => navigate(ROUTES.HOME)} className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Về trang chủ</button>
-                    </div>
-                </div>
-            )}
+                )}
+            </div>
         </div>
     );
 };

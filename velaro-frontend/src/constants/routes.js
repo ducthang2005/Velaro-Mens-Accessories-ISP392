@@ -18,6 +18,7 @@ export const ROUTES = {
     ORDERS: "/customer/orders",
     ORDER_DETAIL: "/customer/orders/:id",
     PAYMENT_RETURN: "/customer/payments/return",
+    MOMO_CHECKOUT: "/customer/payments/momo-checkout/:orderCode",
 
     // Admin
     ADMIN: "/admin/*",

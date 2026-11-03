@@ -19,6 +19,7 @@ import CustomerProfile from '../pages/customer/Profile'
 import CheckoutPage from '../pages/customer/CheckoutPage'
 import BankTransferPage from '../pages/customer/BankTransferPage'
 import PaymentReturnPage from '../pages/customer/PaymentReturnPage'
+import MomoCheckoutPage from '../pages/customer/MomoCheckoutPage'
 import OrderPage from '../pages/customer/OrderPage'
 import OrderDetail from '../pages/customer/OrderDetail'
 import MySupportTickets from '../pages/customer/MySupportTickets'
@@ -140,7 +141,11 @@ export default function AppRoutes() {
         path="/customer/checkout/bank-transfer/:orderCode"
         element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><BankTransferPage /></MainLayout></ProtectedRoute>}
       />
-      <Route
+            <Route
+        path="/customer/payments/momo-checkout/:orderCode"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><MomoCheckoutPage /></MainLayout></ProtectedRoute>}
+      />
+<Route
         path="/customer/payments/return"
         element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><PaymentReturnPage /></MainLayout></ProtectedRoute>}
       />

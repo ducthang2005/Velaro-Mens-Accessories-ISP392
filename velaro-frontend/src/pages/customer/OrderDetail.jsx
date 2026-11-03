@@ -167,10 +167,16 @@ const OrderDetail = () => {
                                             try {
                                                 const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
                                                     orderCode: order.orderCode,
-                                                    amount: order.totalAmount
+                                                    amount: order.totalAmount,
+                                                    redirectUrl: window.location.origin + '/customer/payments/return',
+                                                    origin: window.location.origin
                                                 });
                                                 if (res.data && res.data.payUrl) {
-                                                    window.location.href = res.data.payUrl;
+                                                    if (res.data.payUrl.startsWith('http://') || res.data.payUrl.startsWith('https://')) {
+                                                        window.location.href = res.data.payUrl;
+                                                    } else {
+                                                        navigate(res.data.payUrl);
+                                                    }
                                                 }
                                             } catch (err) {
                                                 alert("Không thể tạo yêu cầu thanh toán mới. Vui lòng thử lại sau.");

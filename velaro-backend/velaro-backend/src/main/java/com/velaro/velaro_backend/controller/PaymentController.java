@@ -60,7 +60,10 @@ public class PaymentController {
             String orderInfo = "Thanh toan don hang " + orderId;
             System.out.println("DEBUG: Calculated amount to send to MoMo: " + amount);
 
-            MomoPaymentResponse response = momoService.createPayment(orderId, amount, orderInfo);
+            String origin = payload.get("origin") != null ? payload.get("origin").toString() : null;
+            String redirectUrl = payload.get("redirectUrl") != null ? payload.get("redirectUrl").toString() : null;
+
+            MomoPaymentResponse response = momoService.createPayment(orderId, amount, orderInfo, redirectUrl, origin);
 
             if (response != null && response.getPayUrl() != null) {
                 return ResponseEntity.ok(Map.of("payUrl", response.getPayUrl()));
@@ -113,12 +116,14 @@ public class PaymentController {
             Double parsedAmount = Double.parseDouble(payload.getOrDefault("amount", 50000).toString());
             Long amount = Math.round(parsedAmount);
             String orderCode = (String) payload.get("orderCode");
+            String origin = payload.get("origin") != null ? payload.get("origin").toString() : null;
+            String redirectUrl = payload.get("redirectUrl") != null ? payload.get("redirectUrl").toString() : null;
             String orderInfo = "Thanh toan lai don hang " + orderCode;
 
             // Generate unique MoMo orderId to avoid duplicate error
             String momoOrderId = orderCode + "-" + System.currentTimeMillis();
 
-            MomoPaymentResponse response = momoService.createPayment(momoOrderId, amount, orderInfo);
+            MomoPaymentResponse response = momoService.createPayment(momoOrderId, amount, orderInfo, redirectUrl, origin);
 
             if (response != null && response.getPayUrl() != null) {
                 return ResponseEntity.ok(Map.of("payUrl", response.getPayUrl()));
@@ -142,7 +147,7 @@ public class PaymentController {
             if (orderId != null && orderId.matches(".*-\\d{13}$")) {
                 orderId = orderId.substring(0, orderId.lastIndexOf("-"));
             }
-            int resultCode = (Integer) payload.get("resultCode");
+            int resultCode = Integer.parseInt(payload.get("resultCode").toString());
             Long amountLong = Long.parseLong(payload.get("amount").toString());
             BigDecimal amount = BigDecimal.valueOf(amountLong);
             String transId = String.valueOf(payload.get("transId"));

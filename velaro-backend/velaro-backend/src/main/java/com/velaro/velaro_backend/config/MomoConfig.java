@@ -24,4 +24,7 @@ public class MomoConfig {
 
     @Value("${momo.notifyUrl}")
     private String notifyUrl;
+
+    @Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
+    private String frontendUrl;
 }

@@ -23,7 +23,8 @@ const paymentService = {
     verifyVnPayPayment: async (paymentData) => {
         const { data } = await api.post(
             API_ENDPOINTS.PAYMENT_VERIFY,
-            paymentData
+            paymentData,
+            { timeout: 7000 }
         );
         return data;
     },

@@ -163,9 +163,15 @@ public class OrderServiceImpl implements OrderService {
             orderRepository.save(order);
             try {
                 OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
+                java.util.concurrent.CompletableFuture.runAsync(() -> {
+                    try {
+                        emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
+                    } catch (Exception e) {
+                        System.err.println("Failed to send VNPAY confirmation email: " + e.getMessage());
+                    }
+                });
             } catch (Exception e) {
-                System.err.println("Failed to send VNPAY confirmation email: " + e.getMessage());
+                System.err.println("Failed to prepare VNPAY confirmation email: " + e.getMessage());
             }
         } else {
             order.setOrderStatus("failed");

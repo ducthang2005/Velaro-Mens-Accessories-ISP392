@@ -63,20 +63,16 @@ const PaymentReturnPage = () => {
             for (const [key, val] of searchParams.entries()) {
                 payload[key] = val;
             }
-            payload.vnp_TxnRef = cleanOrderId;
+            // Keep original vnp_TxnRef intact for hash signature verification
+            payload.vnp_TxnRef = vnpTxnRef;
             payload.vnp_ResponseCode = vnpResponseCode;
             payload.vnp_TransactionNo = vnpTransactionNo;
             payload.vnp_Amount = rawAmount;
 
-            try {
-                await paymentService.verifyVnPayPayment(payload);
-            } catch (err) {
-                console.error("Không thể đồng bộ trạng thái VNPAY với backend:", err);
-            }
-
+            // Immediately display success or failure to user without blocking on network
             if (vnpResponseCode === "00") {
                 setStatus("success");
-                setMessage("Giao dịch thanh toán VNPAY đã được xác thực thành công!");
+                setMessage("Giao dịch thanh toán VNPAY đã được ghi nhận thành công!");
                 toast.success("Thanh toán thành công đơn hàng " + cleanOrderId);
 
                 let count = 4;
@@ -97,6 +93,13 @@ const PaymentReturnPage = () => {
                         : "Giao dịch qua VNPAY không thành công hoặc bị từ chối.");
                 setMessage(failReason);
                 toast.error("Thanh toán chưa hoàn tất cho đơn " + cleanOrderId);
+            }
+
+            // Sync with backend asynchronously in background
+            try {
+                await paymentService.verifyVnPayPayment(payload);
+            } catch (err) {
+                console.error("Không thể đồng bộ trạng thái VNPAY với backend:", err);
             }
         };
 

@@ -281,19 +281,12 @@ const CheckoutPage = () => {
                 origin: window.location.origin
             };
 
-            if (paymentMethod === "momo") {
-                const payment = await paymentService.createPayment(payload);
+            if (paymentMethod === "vnpay") {
+                const payment = await paymentService.createVnPayPayment(payload);
                 if (payment?.payUrl) {
-                    if (payment.payUrl.includes('/customer/payments/momo-checkout/')) {
-                        const relativePath = payment.payUrl.substring(payment.payUrl.indexOf('/customer/payments/momo-checkout/'));
-                        navigate(relativePath);
-                    } else if (payment.payUrl.startsWith('http://') || payment.payUrl.startsWith('https://')) {
-                        window.location.href = payment.payUrl;
-                    } else {
-                        navigate(payment.payUrl);
-                    }
+                    window.location.href = payment.payUrl;
                 } else {
-                    toast.error("Không lấy được URL thanh toán từ MoMo.");
+                    toast.error("Không lấy được URL thanh toán từ VNPAY.");
                 }
             } else if (paymentMethod === "cod") {
                 const response = await paymentService.createCodPayment(payload);
@@ -420,15 +413,15 @@ const CheckoutPage = () => {
                                     <img src={codLogo} alt="COD" className="w-16 h-10 object-contain" />
                                 </label>
 
-                                <label onClick={() => setPaymentMethod('momo')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'momo' ? 'border-[#151b2b] bg-textPrimary/5' : 'border-borderColor hover:border-borderColor bg-primary'}`}>
+                                <label onClick={() => setPaymentMethod('vnpay')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'vnpay' ? 'border-[#151b2b] bg-textPrimary/5' : 'border-borderColor hover:border-borderColor bg-primary'}`}>
                                     <div className="flex items-center gap-4">
-                                        <input type="radio" name="payment" value="momo" checked={paymentMethod === 'momo'} onChange={() => setPaymentMethod('momo')} className="w-5 h-5 text-[#151b2b] focus:ring-[#151b2b] border-borderColor" />
+                                        <input type="radio" name="payment" value="vnpay" checked={paymentMethod === 'vnpay'} onChange={() => setPaymentMethod('vnpay')} className="w-5 h-5 text-[#151b2b] focus:ring-[#151b2b] border-borderColor" />
                                         <div>
-                                            <p className="font-semibold text-textPrimary">Ví MoMo</p>
-                                            <p className="text-sm text-textSecondary">Thanh toán nhanh qua ứng dụng MoMo</p>
+                                            <p className="font-semibold text-textPrimary">Cổng thanh toán VNPAY</p>
+                                            <p className="text-sm text-textSecondary">Thẻ ATM / VNPAY-QR / Thẻ Visa, Master</p>
                                         </div>
                                     </div>
-                                    <img src={momoLogo} alt="MoMo" className="h-8 w-8 object-cover rounded-md" />
+                                    <img src={vnpayLogo} alt="VNPAY" className="h-9 w-24 object-contain rounded-md" />
                                 </label>
 
                                 <label onClick={() => setPaymentMethod('sepay')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'sepay' ? 'border-[#151b2b] bg-textPrimary/5' : 'border-borderColor hover:border-borderColor bg-primary'}`}>

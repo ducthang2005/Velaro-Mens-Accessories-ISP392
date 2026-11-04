@@ -10,12 +10,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.http.HttpServletRequest;
 
-import com.velaro.velaro_backend.dto.response.MomoPaymentResponse;
 import com.velaro.velaro_backend.entity.Order;
-import com.velaro.velaro_backend.service.MomoService;
 import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.SepayService;
+import com.velaro.velaro_backend.service.VnPayService;
 import com.velaro.velaro_backend.dto.request.SepayWebhookRequest;
 import com.velaro.velaro_backend.dto.response.SepayPaymentResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,22 +31,22 @@ public class PaymentController {
     public ResponseEntity<?> getPaymentVersion() {
         return ResponseEntity.ok(Map.of(
             "status", "ACTIVE",
-            "momoMode", "INSTANT_SANDBOX",
+            "gateway", "VNPAY_SANDBOX",
             "timestamp", System.currentTimeMillis()
         ));
     }
 
-
-    private final MomoService momoService;
+    private final VnPayService vnPayService;
     private final OrderService orderService;
     private final SepayService sepayService;
 
     @Value("${sepay.webhook.token:}")
     private String sepayWebhookToken;
 
-    @PostMapping("/momo/create")
-    public ResponseEntity<?> createMomoPayment(Authentication authentication,
-            @RequestBody Map<String, Object> payload) {
+    @PostMapping("/vnpay/create")
+    public ResponseEntity<?> createVnPayPayment(Authentication authentication,
+            @RequestBody Map<String, Object> payload,
+            HttpServletRequest request) {
         if (authentication == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
         }
@@ -66,25 +66,79 @@ public class PaymentController {
             Order order = orderService.createOrderFromCart(authentication.getName(), voucherCode, shippingFee,
                                                            shippingName, shippingPhone, shippingAddress, 
                                                            shippingWardCode, shippingDistrictId);
-            String orderId = order.getOrderCode();
-            String orderInfo = "Thanh toan don hang " + orderId;
-            System.out.println("DEBUG: Calculated amount to send to MoMo: " + amount);
+            String orderCode = order.getOrderCode();
+            String orderInfo = "Thanh toan don hang " + orderCode;
 
-            String origin = payload.get("origin") != null ? payload.get("origin").toString() : null;
             String redirectUrl = payload.get("redirectUrl") != null ? payload.get("redirectUrl").toString() : null;
-
-            MomoPaymentResponse response = momoService.createPayment(orderId, amount, orderInfo, redirectUrl, origin);
-
-            if (response != null && response.getPayUrl() != null) {
-                return ResponseEntity.ok(Map.of("payUrl", response.getPayUrl()));
-            } else {
-                return ResponseEntity.badRequest().body(Map.of(
-                        "error", "Failed to create MoMo payment request",
-                        "details", response != null ? response.getMessage() : "Unknown error"));
+            String ipAddress = request.getHeader("X-FORWARDED-FOR");
+            if (ipAddress == null || ipAddress.isEmpty()) {
+                ipAddress = request.getRemoteAddr();
             }
+
+            String payUrl = vnPayService.createPaymentUrl(orderCode, amount, orderInfo, redirectUrl, ipAddress);
+
+            return ResponseEntity.ok(Map.of("payUrl", payUrl, "orderCode", orderCode));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
+        }
+    }
+
+    @PostMapping("/vnpay/retry")
+    public ResponseEntity<?> retryVnPayPayment(Authentication authentication, 
+            @RequestBody Map<String, Object> payload,
+            HttpServletRequest request) {
+        try {
+            Double parsedAmount = Double.parseDouble(payload.getOrDefault("amount", 50000).toString());
+            Long amount = Math.round(parsedAmount);
+            String orderCode = (String) payload.get("orderCode");
+            String redirectUrl = payload.get("redirectUrl") != null ? payload.get("redirectUrl").toString() : null;
+            String orderInfo = "Thanh toan lai don hang " + orderCode;
+
+            String ipAddress = request.getHeader("X-FORWARDED-FOR");
+            if (ipAddress == null || ipAddress.isEmpty()) {
+                ipAddress = request.getRemoteAddr();
+            }
+
+            String payUrl = vnPayService.createPaymentUrl(orderCode, amount, orderInfo, redirectUrl, ipAddress);
+
+            return ResponseEntity.ok(Map.of("payUrl", payUrl, "orderCode", orderCode));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
+        }
+    }
+
+    @PostMapping("/vnpay/verify")
+    public ResponseEntity<?> verifyVnPayPayment(@RequestBody Map<String, String> payload) {
+        System.out.println("Received VNPay verify request: " + payload);
+        try {
+            String orderCode = payload.get("vnp_TxnRef");
+            if (orderCode != null && orderCode.contains("-")) {
+                String[] parts = orderCode.split("-");
+                if (parts.length > 1 && parts[parts.length - 1].matches("\\d{13}")) {
+                    orderCode = orderCode.substring(0, orderCode.lastIndexOf("-"));
+                }
+            }
+
+            String responseCode = payload.getOrDefault("vnp_ResponseCode", "99");
+            String transId = payload.getOrDefault("vnp_TransactionNo", "VNPAY_" + System.currentTimeMillis());
+            String rawAmount = payload.getOrDefault("vnp_Amount", "0");
+            BigDecimal amount = BigDecimal.valueOf(Double.parseDouble(rawAmount) / 100.0);
+
+            boolean isSignatureValid = vnPayService.verifySignature(payload);
+            System.out.println("VNPay signature valid: " + isSignatureValid);
+
+            orderService.processVnPayPayment(orderCode, responseCode, amount, transId);
+
+            return ResponseEntity.ok(Map.of(
+                "success", "00".equals(responseCode),
+                "orderCode", orderCode,
+                "responseCode", responseCode
+            ));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -118,55 +172,6 @@ public class PaymentController {
             e.printStackTrace(System.out);
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
         }
-    }
-
-    @PostMapping("/momo/retry")
-    public ResponseEntity<?> retryMomoPayment(Authentication authentication, @RequestBody Map<String, Object> payload) {
-        try {
-            Double parsedAmount = Double.parseDouble(payload.getOrDefault("amount", 50000).toString());
-            Long amount = Math.round(parsedAmount);
-            String orderCode = (String) payload.get("orderCode");
-            String origin = payload.get("origin") != null ? payload.get("origin").toString() : null;
-            String redirectUrl = payload.get("redirectUrl") != null ? payload.get("redirectUrl").toString() : null;
-            String orderInfo = "Thanh toan lai don hang " + orderCode;
-
-            // Generate unique MoMo orderId to avoid duplicate error
-            String momoOrderId = orderCode + "-" + System.currentTimeMillis();
-
-            MomoPaymentResponse response = momoService.createPayment(momoOrderId, amount, orderInfo, redirectUrl, origin);
-
-            if (response != null && response.getPayUrl() != null) {
-                return ResponseEntity.ok(Map.of("payUrl", response.getPayUrl()));
-            } else {
-                return ResponseEntity.badRequest().body(Map.of(
-                        "error", "Failed to create MoMo payment request",
-                        "details", response != null ? response.getMessage() : "Unknown error"));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
-        }
-    }
-
-    @PostMapping("/momo/ipn")
-    public ResponseEntity<?> momoIpn(@RequestBody Map<String, Object> payload) {
-        System.out.println("Received IPN from MoMo: " + payload);
-        try {
-            String orderId = (String) payload.get("orderId");
-            // Strip the timestamp suffix if it exists (for retried payments)
-            if (orderId != null && orderId.matches(".*-\\d{13}$")) {
-                orderId = orderId.substring(0, orderId.lastIndexOf("-"));
-            }
-            int resultCode = Integer.parseInt(payload.get("resultCode").toString());
-            Long amountLong = Long.parseLong(payload.get("amount").toString());
-            BigDecimal amount = BigDecimal.valueOf(amountLong);
-            String transId = String.valueOf(payload.get("transId"));
-
-            orderService.processMomoIpn(orderId, resultCode, amount, transId);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/sepay/create")
@@ -207,7 +212,6 @@ public class PaymentController {
         
         System.out.println("Received SePay Webhook: " + payload);
         
-        // Xác thực token nếu có cấu hình
         if (sepayWebhookToken != null && !sepayWebhookToken.isEmpty()) {
             if (authHeader == null) {
                 return ResponseEntity.status(401).body(Map.of("success", false, "message", "Unauthorized"));
@@ -246,7 +250,6 @@ public class PaymentController {
             if (order != null) {
                 return ResponseEntity.ok(Map.of("status", order.getOrderStatus()));
             }
-            // Fallback if not found in list (though it should be)
             return ResponseEntity.notFound().build();
         } catch (Exception e) {
             e.printStackTrace();

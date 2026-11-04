@@ -152,18 +152,20 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public void processMomoIpn(String orderCode, int resultCode, BigDecimal amount, String transId) {
+    public void processVnPayPayment(String orderCode, String responseCode, BigDecimal amount, String transId) {
         Order order = orderRepository.findByOrderCode(orderCode)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderCode));
 
-        if (resultCode == 0) {
+        boolean isSuccess = "00".equals(responseCode);
+
+        if (isSuccess) {
             order.setOrderStatus("paid");
-            orderRepository.save(order); // Save early so getOrderDetail has correct status
+            orderRepository.save(order);
             try {
                 OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
                 emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
             } catch (Exception e) {
-                System.err.println("Failed to send Momo confirmation email: " + e.getMessage());
+                System.err.println("Failed to send VNPAY confirmation email: " + e.getMessage());
             }
         } else {
             order.setOrderStatus("failed");
@@ -181,24 +183,24 @@ public class OrderServiceImpl implements OrderService {
         }
         orderRepository.save(order);
 
-        PaymentMethod momoMethod = getOrCreateMomoMethod();
+        PaymentMethod vnpayMethod = getOrCreateVnPayMethod();
 
         Payment payment = new Payment();
         payment.setOrder(order);
-        payment.setPaymentMethod(momoMethod);
+        payment.setPaymentMethod(vnpayMethod);
         payment.setTransactionCode(transId);
         payment.setAmount(amount);
-        payment.setPaymentStatus(resultCode == 0 ? "completed" : "failed");
+        payment.setPaymentStatus(isSuccess ? "completed" : "failed");
         payment.setPaidAt(LocalDateTime.now());
         paymentRepository.save(payment);
 
         notificationService.createNotification(
                 order.getAccount().getAccountId(),
-                resultCode == 0 ? "Thanh toán thành công" : "Thanh toán thất bại",
-                resultCode == 0
-                        ? "Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua MoMo."
+                isSuccess ? "Thanh toán thành công" : "Thanh toán thất bại",
+                isSuccess
+                        ? "Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua VNPAY."
                         : "Thanh toán cho đơn hàng " + order.getOrderCode() + " không thành công. Vui lòng thử lại.",
-                resultCode == 0 ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED);
+                isSuccess ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED);
     }
 
     @Override
@@ -241,18 +243,18 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
-    private PaymentMethod getOrCreateMomoMethod() {
+    private PaymentMethod getOrCreateVnPayMethod() {
         List<PaymentMethod> methods = paymentMethodRepository.findAll();
         for (PaymentMethod m : methods) {
-            if ("MoMo".equalsIgnoreCase(m.getMethodName())) {
+            if ("VNPAY".equalsIgnoreCase(m.getMethodName())) {
                 return m;
             }
         }
-        PaymentMethod momo = new PaymentMethod();
-        momo.setMethodName("MoMo");
-        momo.setProviderName("MoMo Sandbox");
-        momo.setDescription("Thanh toan qua vi MoMo");
-        return paymentMethodRepository.save(momo);
+        PaymentMethod vnpay = new PaymentMethod();
+        vnpay.setMethodName("VNPAY");
+        vnpay.setProviderName("VNPAY Sandbox");
+        vnpay.setDescription("Cổng thanh toán VNPAY (Thẻ ATM/QR/Quốc tế)");
+        return paymentMethodRepository.save(vnpay);
     }
 
     @Override

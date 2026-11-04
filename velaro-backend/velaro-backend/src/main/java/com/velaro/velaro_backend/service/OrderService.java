@@ -11,7 +11,7 @@ public interface OrderService {
             String shippingName, String shippingPhone, String shippingAddress,
             String shippingWardCode, Integer shippingDistrictId);
 
-    void processMomoIpn(String orderCode, int resultCode, BigDecimal amount, String transId);
+    void processVnPayPayment(String orderCode, String responseCode, BigDecimal amount, String transId);
 
     void processCodPayment(String orderCode, BigDecimal amount);
 

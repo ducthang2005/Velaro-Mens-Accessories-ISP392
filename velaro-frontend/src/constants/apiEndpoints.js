@@ -52,12 +52,12 @@ export const API_ENDPOINTS = {
     CHECKOUT: "/checkout",
 
     // Payment
-    PAYMENT_CREATE: "/payments/momo/create",
-    PAYMENT_RETRY: "/payments/momo/retry",
-    PAYMENT_VERIFY: "/payments/momo/verify",
+    PAYMENT_CREATE: "/payments/vnpay/create",
+    PAYMENT_RETRY: "/payments/vnpay/retry",
+    PAYMENT_VERIFY: "/payments/vnpay/verify",
     PAYMENT_SUCCESS: "/payments/success",
     PAYMENT_FAILED: "/payments/failed",
-    PAYMENT_IPN: "/payments/momo/ipn",
+    PAYMENT_IPN: "/payments/vnpay/verify",
 
     // Voucher
     VOUCHER_VALIDATE: "/vouchers/validate",

@@ -59,7 +59,8 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/auth/**").permitAll()
 
                                                 .requestMatchers(
-                                                                "/api/payments/momo/ipn",
+                                                                "/api/payments/vnpay/verify",
+                                                                "/api/payments/vnpay/ipn",
                                                                 "/api/payments/version",
                                                                 "/api/payments/sepay/webhook",
                                                                 "/api/ai/request-support",

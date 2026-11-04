@@ -9,14 +9,14 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from "react-toastify";
 import codLogo from '../../assets/images/cod_logo.png';
 import vietqrLogo from '../../assets/images/VietQR_Logo.png';
-import momoLogo from '../../assets/images/momo_logo.svg';
+import vnpayLogo from '../../assets/images/vnpay_logo.svg';
 
 const CheckoutPage = () => {
     const [loading, setLoading] = useState(false);
     const [cartItems, setCartItems] = useState([]);
     const [amount, setAmount] = useState(0);
     const [shippingFee, setShippingFee] = useState(0);
-    const [paymentMethod, setPaymentMethod] = useState('momo');
+    const [paymentMethod, setPaymentMethod] = useState('vnpay');
     const navigate = useNavigate();
     const [errors, setErrors] = useState({});
 

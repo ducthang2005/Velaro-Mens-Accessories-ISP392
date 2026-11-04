@@ -2,7 +2,8 @@ import api from "./api";
 import { API_ENDPOINTS } from "../constants/apiEndpoints";
 
 const paymentService = {
-    createPayment: async (paymentData) => {
+    // VNPay Payment
+    createVnPayPayment: async (paymentData) => {
         const { data } = await api.post(
             API_ENDPOINTS.PAYMENT_CREATE,
             paymentData,
@@ -11,6 +12,23 @@ const paymentService = {
         return data;
     },
 
+    retryVnPayPayment: async (paymentData) => {
+        const { data } = await api.post(
+            API_ENDPOINTS.PAYMENT_RETRY,
+            paymentData
+        );
+        return data;
+    },
+
+    verifyVnPayPayment: async (paymentData) => {
+        const { data } = await api.post(
+            API_ENDPOINTS.PAYMENT_VERIFY,
+            paymentData
+        );
+        return data;
+    },
+
+    // COD Payment
     createCodPayment: async (paymentData) => {
         const { data } = await api.post(
             '/payments/cod/create',
@@ -19,6 +37,7 @@ const paymentService = {
         return data;
     },
 
+    // SePay (VietQR) Payment
     createSepayPayment: async (paymentData) => {
         const { data } = await api.post(
             '/payments/sepay/create',
@@ -27,28 +46,21 @@ const paymentService = {
         return data;
     },
 
+    // Backward compatibility aliases
+    createPayment: async (paymentData) => {
+        return paymentService.createVnPayPayment(paymentData);
+    },
+
     retryPayment: async (paymentData) => {
-        const { data } = await api.post(
-            API_ENDPOINTS.PAYMENT_RETRY,
-            paymentData
-        );
-        return data;
+        return paymentService.retryVnPayPayment(paymentData);
     },
 
     verifyPayment: async (paymentData) => {
-        const { data } = await api.post(
-            API_ENDPOINTS.PAYMENT_VERIFY,
-            paymentData
-        );
-        return data;
+        return paymentService.verifyVnPayPayment(paymentData);
     },
 
     syncMomoIpn: async (paymentData) => {
-        const { data } = await api.post(
-            API_ENDPOINTS.PAYMENT_IPN,
-            paymentData
-        );
-        return data;
+        return paymentService.verifyVnPayPayment(paymentData);
     },
 };
 

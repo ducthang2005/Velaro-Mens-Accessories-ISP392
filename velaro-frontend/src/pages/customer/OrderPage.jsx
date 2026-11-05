@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import orderService from "../../services/orderService";
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { PATHS } from "../../constants/paths";
 import ReturnRequestModal from '../../components/order/ReturnRequestModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import { toast } from 'react-toastify';
 
 const OrderPage = () => {
+    const location = useLocation();
+    const justPaidOrderCode = location.state?.justPaidOrderCode;
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentTime, setCurrentTime] = useState(new Date().getTime());
@@ -30,8 +32,18 @@ const OrderPage = () => {
 
     const fetchOrders = async () => {
         try {
-            const orders = await orderService.getAll();
-            setOrders(orders);
+            const data = await orderService.getAll();
+            if (justPaidOrderCode) {
+                const updated = (data || []).map(o => {
+                    if (o.orderCode === justPaidOrderCode && o.orderStatus === 'pending') {
+                        return { ...o, orderStatus: 'paid' };
+                    }
+                    return o;
+                });
+                setOrders(updated);
+            } else {
+                setOrders(data || []);
+            }
         } catch (err) {
             console.error("Lỗi lấy danh sách đơn hàng:", err);
         } finally {
@@ -42,8 +54,16 @@ const OrderPage = () => {
     useEffect(() => {
         fetchOrders();
 
+        let syncTimeout;
+        if (justPaidOrderCode) {
+            syncTimeout = setTimeout(fetchOrders, 1500);
+        }
+
         const interval = setInterval(fetchOrders, 5000);
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(interval);
+            if (syncTimeout) clearTimeout(syncTimeout);
+        };
     }, []);
 
     const handleCancelOrder = async () => {

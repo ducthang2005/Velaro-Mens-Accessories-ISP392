@@ -12,8 +12,9 @@ const PaymentReturnPage = () => {
     const [message, setMessage] = useState("");
     const [orderCode, setOrderCode] = useState("");
     const [transactionDetails, setTransactionDetails] = useState(null);
-    const [countdown, setCountdown] = useState(4);
+    const [countdown, setCountdown] = useState(3);
     const processedRef = React.useRef(false);
+    const syncPromiseRef = React.useRef(null);
 
     useEffect(() => {
         const syncPayment = async () => {
@@ -69,19 +70,34 @@ const PaymentReturnPage = () => {
             payload.vnp_TransactionNo = vnpTransactionNo;
             payload.vnp_Amount = rawAmount;
 
-            // Immediately display success or failure to user without blocking on network
             if (vnpResponseCode === "00") {
                 setStatus("success");
                 setMessage("Giao dịch thanh toán VNPAY đã được ghi nhận thành công!");
                 toast.success("Thanh toán thành công đơn hàng " + cleanOrderId);
 
-                let count = 4;
+                // Start backend verification
+                const syncPromise = paymentService.verifyVnPayPayment(payload);
+                syncPromiseRef.current = syncPromise;
+
+                // Wait for backend confirmation with 3s timeout before redirect countdown
+                try {
+                    await Promise.race([
+                        syncPromise,
+                        new Promise((resolve) => setTimeout(resolve, 3000))
+                    ]);
+                } catch (err) {
+                    console.error("Không thể đồng bộ trạng thái VNPAY với backend:", err);
+                }
+
+                // Start countdown after server sync
+                let count = 3;
+                setCountdown(count);
                 const timer = setInterval(() => {
                     count -= 1;
                     setCountdown(count);
                     if (count <= 0) {
                         clearInterval(timer);
-                        navigate(ROUTES.ORDERS);
+                        navigate(ROUTES.ORDERS, { state: { justPaidOrderCode: cleanOrderId } });
                     }
                 }, 1000);
             } else {
@@ -94,17 +110,24 @@ const PaymentReturnPage = () => {
                 setMessage(failReason);
                 toast.error("Thanh toán chưa hoàn tất cho đơn " + cleanOrderId);
             }
-
-            // Sync with backend asynchronously in background
-            try {
-                await paymentService.verifyVnPayPayment(payload);
-            } catch (err) {
-                console.error("Không thể đồng bộ trạng thái VNPAY với backend:", err);
-            }
         };
 
         syncPayment();
     }, [searchParams, navigate]);
+
+    const handleViewOrders = async () => {
+        if (syncPromiseRef.current) {
+            try {
+                await Promise.race([
+                    syncPromiseRef.current,
+                    new Promise((resolve) => setTimeout(resolve, 2000))
+                ]);
+            } catch (err) {
+                // ignore
+            }
+        }
+        navigate(ROUTES.ORDERS, { state: { justPaidOrderCode: orderCode } });
+    };
 
     return (
         <div className="min-h-screen bg-[#FBF9F5] dark:bg-primary py-12 px-4 transition-colors duration-300 flex items-center justify-center">
@@ -156,7 +179,7 @@ const PaymentReturnPage = () => {
 
                         <div className="pt-2 flex flex-col gap-3">
                             <button
-                                onClick={() => navigate(ROUTES.ORDERS)}
+                                onClick={handleViewOrders}
                                 className="w-full py-3 bg-accentGold hover:bg-accentHover text-black font-bold uppercase tracking-wider text-xs rounded-xl shadow-lg transition-all"
                             >
                                 Xem danh sách đơn hàng ngay

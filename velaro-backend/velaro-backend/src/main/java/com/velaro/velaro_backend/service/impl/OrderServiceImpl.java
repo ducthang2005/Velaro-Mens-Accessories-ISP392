@@ -156,6 +156,10 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findByOrderCode(orderCode)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderCode));
 
+        if ("paid".equalsIgnoreCase(order.getOrderStatus())) {
+            return; // Order already confirmed by Return URL or earlier IPN
+        }
+
         boolean isSuccess = "00".equals(responseCode);
 
         if (isSuccess) {

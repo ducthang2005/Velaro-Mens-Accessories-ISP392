@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -139,6 +141,41 @@ public class PaymentController {
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @RequestMapping(value = "/vnpay/ipn", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<Map<String, String>> processVnPayIpn(@RequestParam Map<String, String> params) {
+        System.out.println("Received VNPay IPN request: " + params);
+        try {
+            boolean isSignatureValid = vnPayService.verifySignature(params);
+            if (!isSignatureValid) {
+                System.out.println("VNPay IPN: Invalid Checksum");
+                return ResponseEntity.ok(Map.of("RspCode", "97", "Message", "Invalid Checksum"));
+            }
+
+            String orderCode = params.get("vnp_TxnRef");
+            if (orderCode != null && orderCode.contains("-")) {
+                String[] parts = orderCode.split("-");
+                if (parts.length > 1 && parts[parts.length - 1].matches("\\d{13}")) {
+                    orderCode = orderCode.substring(0, orderCode.lastIndexOf("-"));
+                }
+            }
+
+            String responseCode = params.getOrDefault("vnp_ResponseCode", "99");
+            String transId = params.getOrDefault("vnp_TransactionNo", "VNPAY_" + System.currentTimeMillis());
+            String rawAmount = params.getOrDefault("vnp_Amount", "0");
+            BigDecimal amount = BigDecimal.valueOf(Double.parseDouble(rawAmount) / 100.0);
+
+            orderService.processVnPayPayment(orderCode, responseCode, amount, transId);
+
+            return ResponseEntity.ok(Map.of("RspCode", "00", "Message", "Confirm Success"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            if (e.getMessage() != null && e.getMessage().contains("Order not found")) {
+                return ResponseEntity.ok(Map.of("RspCode", "01", "Message", "Order not found"));
+            }
+            return ResponseEntity.ok(Map.of("RspCode", "99", "Message", "Unknown error: " + (e.getMessage() != null ? e.getMessage() : "Error")));
         }
     }
 

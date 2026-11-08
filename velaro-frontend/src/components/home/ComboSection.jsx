@@ -43,8 +43,6 @@ export default function ComboSection() {
     return (
         <section
             id="combo-section"
-            data-scroll-stage="combos"
-            style={{ "--stage-height": "175vh" }}
             className="text-textPrimary bg-primary py-16 -mx-6 md:-mx-20 px-6 md:px-20 transition-colors duration-300"
         >
             <div className="home-sticky-viewport max-w-[1440px] mx-auto py-4">

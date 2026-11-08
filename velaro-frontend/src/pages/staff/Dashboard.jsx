@@ -1,6 +1,18 @@
 // File: src/pages/staff/Dashboard.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useLocation, Link } from "react-router-dom";
+import { 
+    Search, 
+    Calendar, 
+    Filter, 
+    RotateCcw, 
+    ChevronLeft, 
+    ChevronRight, 
+    ChevronsLeft, 
+    ChevronsRight, 
+    X, 
+    ArrowUpDown 
+} from "lucide-react";
 
 const statusInfo = (status) => {
     if (!status) return { label: "Không xác định", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
@@ -63,6 +75,20 @@ export default function StaffDashboard() {
     }, [location.pathname]);
     const [statusFilter, setStatusFilter] = useState("all");
     const [loadingDetail, setLoadingDetail] = useState(false);
+
+    // Filter & Search states for Orders
+    const [searchQuery, setSearchQuery] = useState("");
+    const [datePreset, setDatePreset] = useState("all");
+    const [startDate, setStartDate] = useState("");
+    const [endDate, setEndDate] = useState("");
+    const [paymentFilter, setPaymentFilter] = useState("all");
+    const [sortBy, setSortBy] = useState("newest");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+
+    // Pagination states for Returns
+    const [returnCurrentPage, setReturnCurrentPage] = useState(1);
+    const [returnPageSize, setReturnPageSize] = useState(10);
     const [updatingStatus, setUpdatingStatus] = useState(false);
 
     // Support ticket thread state
@@ -473,9 +499,131 @@ export default function StaffDashboard() {
         }
     };
 
-    const filteredOrders = statusFilter === "all"
-        ? orders
-        : orders.filter((o) => o.orderStatus?.toLowerCase() === statusFilter);
+    const filteredOrders = useMemo(() => {
+        return orders.filter((o) => {
+            // 1. Status filter
+            if (statusFilter !== "all" && o.orderStatus?.toLowerCase() !== statusFilter.toLowerCase()) {
+                return false;
+            }
+
+            // 2. Payment filter
+            if (paymentFilter !== "all" && o.paymentMethod?.toLowerCase() !== paymentFilter.toLowerCase()) {
+                return false;
+            }
+
+            // 3. Search query
+            if (searchQuery.trim()) {
+                const q = searchQuery.trim().toLowerCase();
+                const matchCode = o.orderCode?.toLowerCase().includes(q);
+                const matchTracking = o.trackingCode?.toLowerCase().includes(q);
+                const matchCustomer = o.customerName?.toLowerCase().includes(q) || o.customerPhone?.includes(q);
+                const matchItems = o.items?.some((it) => it.productName?.toLowerCase().includes(q));
+                if (!matchCode && !matchTracking && !matchCustomer && !matchItems) {
+                    return false;
+                }
+            }
+
+            // 4. Date filtering
+            if (o.createdAt) {
+                const orderDate = new Date(o.createdAt);
+                const getMidnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+                const getEndOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+
+                const now = new Date();
+                const todayStart = getMidnight(now);
+                const todayEnd = getEndOfDay(now);
+
+                if (datePreset === "today") {
+                    if (orderDate < todayStart || orderDate > todayEnd) return false;
+                } else if (datePreset === "yesterday") {
+                    const yesterday = new Date(now);
+                    yesterday.setDate(now.getDate() - 1);
+                    const yestStart = getMidnight(yesterday);
+                    const yestEnd = getEndOfDay(yesterday);
+                    if (orderDate < yestStart || orderDate > yestEnd) return false;
+                } else if (datePreset === "last7days") {
+                    const sevenDaysAgo = new Date(now);
+                    sevenDaysAgo.setDate(now.getDate() - 7);
+                    if (orderDate < getMidnight(sevenDaysAgo) || orderDate > todayEnd) return false;
+                } else if (datePreset === "thismonth") {
+                    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+                    if (orderDate < startOfMonth || orderDate > todayEnd) return false;
+                } else if (datePreset === "custom") {
+                    if (startDate) {
+                        const start = new Date(startDate + "T00:00:00");
+                        if (orderDate < start) return false;
+                    }
+                    if (endDate) {
+                        const end = new Date(endDate + "T23:59:59");
+                        if (orderDate > end) return false;
+                    }
+                }
+            }
+
+            return true;
+        }).sort((a, b) => {
+            if (sortBy === "oldest") {
+                return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+            }
+            if (sortBy === "amount_desc") {
+                return (Number(b.totalAmount) || 0) - (Number(a.totalAmount) || 0);
+            }
+            if (sortBy === "amount_asc") {
+                return (Number(a.totalAmount) || 0) - (Number(b.totalAmount) || 0);
+            }
+            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        });
+    }, [orders, statusFilter, paymentFilter, searchQuery, datePreset, startDate, endDate, sortBy]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [statusFilter, paymentFilter, searchQuery, datePreset, startDate, endDate, sortBy, pageSize]);
+
+    const totalOrders = filteredOrders.length;
+    const totalPages = Math.ceil(totalOrders / pageSize) || 1;
+    const safeCurrentPage = Math.min(currentPage, totalPages);
+    const paginatedOrders = useMemo(() => {
+        const start = (safeCurrentPage - 1) * pageSize;
+        return filteredOrders.slice(start, start + pageSize);
+    }, [filteredOrders, safeCurrentPage, pageSize]);
+
+    const handleResetFilters = () => {
+        setSearchQuery("");
+        setStatusFilter("all");
+        setDatePreset("all");
+        setStartDate("");
+        setEndDate("");
+        setPaymentFilter("all");
+        setSortBy("newest");
+        setCurrentPage(1);
+    };
+
+    const hasActiveFilters = 
+        searchQuery.trim() !== "" ||
+        statusFilter !== "all" ||
+        datePreset !== "all" ||
+        startDate !== "" ||
+        endDate !== "" ||
+        paymentFilter !== "all" ||
+        sortBy !== "newest";
+
+    const filteredReturns = useMemo(() => {
+        return returnStatusFilter === "all"
+            ? returns
+            : returns.filter((r) => r.returnStatus?.toLowerCase() === returnStatusFilter.toLowerCase());
+    }, [returns, returnStatusFilter]);
+
+    useEffect(() => {
+        setReturnCurrentPage(1);
+    }, [returnStatusFilter, returnPageSize]);
+
+    const totalReturns = filteredReturns.length;
+    const totalReturnPages = Math.ceil(totalReturns / returnPageSize) || 1;
+    const safeReturnCurrentPage = Math.min(returnCurrentPage, totalReturnPages);
+    const paginatedReturns = useMemo(() => {
+        const start = (safeReturnCurrentPage - 1) * returnPageSize;
+        return filteredReturns.slice(start, start + returnPageSize);
+    }, [filteredReturns, safeReturnCurrentPage, returnPageSize]);
 
     const openTickets = tickets.filter((t) => t.status === "OPEN").length;
     const pendingReturns = returns.filter((r) => r.returnStatus === "pending").length;
@@ -542,57 +690,307 @@ export default function StaffDashboard() {
 
                 {/* Tab: Orders */}
                 {tab === "orders" && (
-                    <div className="flex gap-4">
-                        <div className="flex-1 bg-secondary rounded-xl border border-borderColor overflow-hidden">
-                            <div className="flex gap-2 p-3 border-b border-borderColor overflow-x-auto">
-                                {["all", "pending", "paid", "confirmed", "shipping", "delivered", "cancelled"].map((s) => (
+                    <div className="space-y-4">
+                        {/* ── BỘ LỌC TÌM KIẾM NHANH & THEO NGÀY THÁNG NĂM ── */}
+                        <div className="bg-secondary p-4 rounded-xl border border-borderColor space-y-3.5">
+                            {/* Hàng 1: Search bar + Presets ngày + Nút Đặt lại */}
+                            <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                                {/* Search input */}
+                                <div className="relative flex-1 max-w-md">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-textMuted" />
+                                    <input
+                                        type="text"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        placeholder="Tìm mã đơn (#VLR...), tracking, tên món..."
+                                        className="w-full pl-9 pr-8 py-2 rounded-lg bg-tertiary border border-borderColor text-xs sm:text-sm text-textPrimary placeholder-textMuted focus:outline-none focus:border-accentGold transition-colors"
+                                    />
+                                    {searchQuery && (
+                                        <button
+                                            onClick={() => setSearchQuery("")}
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary cursor-pointer"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* Date Presets */}
+                                <div className="flex items-center gap-1.5 flex-wrap overflow-x-auto pb-1 md:pb-0">
+                                    <span className="text-xs font-semibold text-textSecondary flex items-center gap-1 mr-1">
+                                        <Calendar size={13} className="text-accentGold" />
+                                        <span>Thời gian:</span>
+                                    </span>
+                                    {[
+                                        { id: "all", label: "Tất cả" },
+                                        { id: "today", label: "Hôm nay" },
+                                        { id: "yesterday", label: "Hôm qua" },
+                                        { id: "last7days", label: "7 ngày qua" },
+                                        { id: "thismonth", label: "Tháng này" },
+                                        { id: "custom", label: "Tùy chọn" },
+                                    ].map((p) => (
+                                        <button
+                                            key={p.id}
+                                            onClick={() => {
+                                                setDatePreset(p.id);
+                                                if (p.id !== "custom") {
+                                                    setStartDate("");
+                                                    setEndDate("");
+                                                }
+                                            }}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                                                datePreset === p.id
+                                                    ? "bg-accentGold text-black font-bold shadow-sm"
+                                                    : "bg-tertiary text-textSecondary border border-borderColor hover:bg-primary hover:text-textPrimary"
+                                            }`}
+                                        >
+                                            {p.label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Reset Filter Button */}
+                                {hasActiveFilters && (
                                     <button
-                                        key={s}
-                                        onClick={() => setStatusFilter(s)}
-                                        className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition ${statusFilter === s ? "bg-textPrimary text-primary" : "bg-tertiary text-textSecondary border border-borderColor hover:bg-tertiary"}`}
+                                        onClick={handleResetFilters}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition cursor-pointer self-start md:self-auto"
                                     >
-                                        {s === "all" ? "Tất cả" : statusInfo(s).label}
+                                        <RotateCcw size={13} />
+                                        <span>Đặt lại bộ lọc</span>
                                     </button>
-                                ))}
+                                )}
                             </div>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-tertiary text-xs text-textSecondary uppercase">
-                                        <tr>
-                                            <th className="px-4 py-3 text-left">Mã đơn</th>
-                                            <th className="px-4 py-3 text-left">Ngày tạo</th>
-                                            <th className="px-4 py-3 text-left">Tổng tiền</th>
-                                            <th className="px-4 py-3 text-left">Trạng thái</th>
-                                            <th className="px-4 py-3 text-left">Thanh toán</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-borderColor">
-                                        {filteredOrders.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5} className="px-4 py-8 text-center text-textMuted">Không có đơn hàng</td>
-                                            </tr>
+
+                            {/* Hàng 2: Date Picker (nếu chọn 'custom') + Lọc phương thức + Sắp xếp + Thống kê */}
+                            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between pt-2 border-t border-borderColor/60 text-xs">
+                                {datePreset === "custom" ? (
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-textSecondary">Từ ngày:</span>
+                                        <input
+                                            type="date"
+                                            value={startDate}
+                                            onChange={(e) => setStartDate(e.target.value)}
+                                            className="bg-tertiary border border-borderColor rounded-lg px-2.5 py-1 text-xs text-textPrimary focus:outline-none focus:border-accentGold"
+                                        />
+                                        <span className="text-textSecondary">Đến ngày:</span>
+                                        <input
+                                            type="date"
+                                            value={endDate}
+                                            onChange={(e) => setEndDate(e.target.value)}
+                                            className="bg-tertiary border border-borderColor rounded-lg px-2.5 py-1 text-xs text-textPrimary focus:outline-none focus:border-accentGold"
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="text-xs text-textSecondary flex items-center gap-2">
+                                        <span>Tìm thấy <strong className="text-textPrimary font-bold">{filteredOrders.length}</strong> đơn hàng</span>
+                                        {statusFilter !== "all" && (
+                                            <span className="px-2 py-0.5 rounded bg-tertiary border border-borderColor text-[11px]">
+                                                Trạng thái: {statusInfo(statusFilter).label}
+                                            </span>
                                         )}
-                                        {filteredOrders.map((o) => (
-                                            <tr
-                                                key={o.orderId}
-                                                onClick={() => openDetail(o.orderId)}
-                                                className={`cursor-pointer hover:bg-tertiary transition ${selectedOrder === o.orderId ? "bg-tertiary" : ""}`}
-                                            >
-                                                <td className="px-4 py-3 font-mono font-medium text-textPrimary">{o.orderCode}</td>
-                                                <td className="px-4 py-3 text-textSecondary">{formatDate(o.createdAt)}</td>
-                                                <td className="px-4 py-3 font-medium text-textPrimary">{formatPrice(o.totalAmount)}</td>
-                                                <td className="px-4 py-3">
-                                                    <span className={`px-2 py-0.5 rounded-md border text-xs font-medium ${statusInfo(o.orderStatus).color}`}>
-                                                        {statusInfo(o.orderStatus).label}
-                                                    </span>
-                                                </td>
-                                                <td className="px-4 py-3 text-textSecondary capitalize">{o.paymentMethod}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                    </div>
+                                )}
+
+                                {/* Lọc thanh toán & Sắp xếp */}
+                                <div className="flex items-center gap-3 self-end sm:self-auto flex-wrap">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="text-textSecondary">Thanh toán:</span>
+                                        <select
+                                            value={paymentFilter}
+                                            onChange={(e) => setPaymentFilter(e.target.value)}
+                                            className="bg-tertiary border border-borderColor rounded-lg px-2.5 py-1 text-xs text-textPrimary focus:outline-none focus:border-accentGold cursor-pointer"
+                                        >
+                                            <option value="all">Tất cả phương thức</option>
+                                            <option value="vnpay">VNPAY</option>
+                                            <option value="cod">COD</option>
+                                            <option value="momo">MoMo</option>
+                                            <option value="sepay">Chuyển khoản SePay</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5">
+                                        <ArrowUpDown size={12} className="text-textMuted" />
+                                        <select
+                                            value={sortBy}
+                                            onChange={(e) => setSortBy(e.target.value)}
+                                            className="bg-tertiary border border-borderColor rounded-lg px-2.5 py-1 text-xs text-textPrimary focus:outline-none focus:border-accentGold cursor-pointer"
+                                        >
+                                            <option value="newest">Mới nhất trước</option>
+                                            <option value="oldest">Cũ nhất trước</option>
+                                            <option value="amount_desc">Tổng tiền cao nhất</option>
+                                            <option value="amount_asc">Tổng tiền thấp nhất</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                         </div>
+
+                        {/* ── BẢNG ĐƠN HÀNG VÀ CHI TIẾT ── */}
+                        <div className="flex gap-4">
+                            <div className="flex-1 bg-secondary rounded-xl border border-borderColor overflow-hidden flex flex-col">
+                                {/* Status sub-filters */}
+                                <div className="flex gap-2 p-3 border-b border-borderColor overflow-x-auto">
+                                    {["all", "pending", "paid", "confirmed", "shipping", "delivered", "cancelled"].map((s) => (
+                                        <button
+                                            key={s}
+                                            onClick={() => setStatusFilter(s)}
+                                            className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${statusFilter === s ? "bg-textPrimary text-primary font-bold shadow-sm" : "bg-tertiary text-textSecondary border border-borderColor hover:bg-primary hover:text-textPrimary"}`}
+                                        >
+                                            {s === "all" ? "Tất cả" : statusInfo(s).label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Table */}
+                                <div className="overflow-x-auto flex-1">
+                                    <table className="w-full text-sm">
+                                        <thead className="bg-tertiary text-xs text-textSecondary uppercase">
+                                            <tr>
+                                                <th className="px-4 py-3 text-left">Mã đơn</th>
+                                                <th className="px-4 py-3 text-left">Ngày tạo</th>
+                                                <th className="px-4 py-3 text-left">Tổng tiền</th>
+                                                <th className="px-4 py-3 text-left">Trạng thái</th>
+                                                <th className="px-4 py-3 text-left">Thanh toán</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-borderColor">
+                                            {paginatedOrders.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={5} className="px-4 py-12 text-center text-textMuted">
+                                                        <div className="space-y-1">
+                                                            <p className="font-semibold text-textSecondary">Không tìm thấy đơn hàng nào</p>
+                                                            <p className="text-xs">Thử thay đổi bộ lọc thời gian hoặc từ khóa tìm kiếm</p>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                paginatedOrders.map((o) => (
+                                                    <tr
+                                                        key={o.orderId}
+                                                        onClick={() => openDetail(o.orderId)}
+                                                        className={`cursor-pointer hover:bg-tertiary transition ${selectedOrder === o.orderId ? "bg-tertiary border-l-4 border-l-accentGold" : ""}`}
+                                                    >
+                                                        <td className="px-4 py-3 font-mono font-medium text-textPrimary">{o.orderCode}</td>
+                                                        <td className="px-4 py-3 text-textSecondary">{formatDate(o.createdAt)}</td>
+                                                        <td className="px-4 py-3 font-medium text-textPrimary">{formatPrice(o.totalAmount)}</td>
+                                                        <td className="px-4 py-3">
+                                                            <span className={`px-2 py-0.5 rounded-md border text-xs font-medium ${statusInfo(o.orderStatus).color}`}>
+                                                                {statusInfo(o.orderStatus).label}
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-4 py-3 text-textSecondary capitalize">{o.paymentMethod}</td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {/* ── THANH PHÂN TRANG (PAGINATION) ── */}
+                                {totalOrders > 0 && (
+                                    <div className="p-3.5 border-t border-borderColor bg-tertiary/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                                        {/* Left: Info & Page size selector */}
+                                        <div className="flex items-center gap-3 text-textSecondary flex-wrap">
+                                            <span>
+                                                Hiển thị <strong className="text-textPrimary font-semibold">{(safeCurrentPage - 1) * pageSize + 1}</strong> - <strong className="text-textPrimary font-semibold">{Math.min(safeCurrentPage * pageSize, totalOrders)}</strong> trên <strong className="text-textPrimary font-semibold">{totalOrders}</strong> đơn
+                                            </span>
+                                            <span className="text-borderColor">|</span>
+                                            <div className="flex items-center gap-1.5">
+                                                <span>Hiển thị:</span>
+                                                <select
+                                                    value={pageSize}
+                                                    onChange={(e) => setPageSize(Number(e.target.value))}
+                                                    className="bg-secondary border border-borderColor rounded-md px-2 py-1 text-xs text-textPrimary focus:outline-none focus:border-accentGold cursor-pointer"
+                                                >
+                                                    <option value={10}>10 đơn/trang</option>
+                                                    <option value={20}>20 đơn/trang</option>
+                                                    <option value={50}>50 đơn/trang</option>
+                                                    <option value={100}>100 đơn/trang</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        {/* Right: Page navigation buttons */}
+                                        <div className="flex items-center gap-1">
+                                            <button
+                                                onClick={() => setCurrentPage(1)}
+                                                disabled={safeCurrentPage === 1}
+                                                className="p-1.5 rounded-lg border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                                                title="Trang đầu"
+                                            >
+                                                <ChevronsLeft size={14} />
+                                            </button>
+
+                                            <button
+                                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                                disabled={safeCurrentPage === 1}
+                                                className="p-1.5 rounded-lg border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                                                title="Trang trước"
+                                            >
+                                                <ChevronLeft size={14} />
+                                            </button>
+
+                                            {/* Page Numbers */}
+                                            <div className="flex items-center gap-1 px-1">
+                                                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                                                    .filter((page) => (
+                                                        page === 1 ||
+                                                        page === totalPages ||
+                                                        Math.abs(page - safeCurrentPage) <= 1
+                                                    ))
+                                                    .reduce((acc, page, idx, arr) => {
+                                                        if (idx > 0 && page - arr[idx - 1] > 1) {
+                                                            acc.push("ellipsis-" + page);
+                                                        }
+                                                        acc.push(page);
+                                                        return acc;
+                                                    }, [])
+                                                    .map((item) => {
+                                                        if (typeof item === "string") {
+                                                            return (
+                                                                <span key={item} className="px-1 text-textMuted text-xs">
+                                                                    ...
+                                                                </span>
+                                                            );
+                                                        }
+                                                        const isCurrent = item === safeCurrentPage;
+                                                        return (
+                                                            <button
+                                                                key={item}
+                                                                onClick={() => setCurrentPage(item)}
+                                                                className={`min-w-[28px] h-7 px-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                                                    isCurrent
+                                                                        ? "bg-accentGold text-black shadow-sm font-bold"
+                                                                        : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"
+                                                                }`}
+                                                            >
+                                                                {item}
+                                                            </button>
+                                                        );
+                                                    })}
+                                            </div>
+
+                                            <button
+                                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                                disabled={safeCurrentPage >= totalPages}
+                                                className="p-1.5 rounded-lg border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                                                title="Trang sau"
+                                            >
+                                                <ChevronRight size={14} />
+                                            </button>
+
+                                            <button
+                                                onClick={() => setCurrentPage(totalPages)}
+                                                disabled={safeCurrentPage >= totalPages}
+                                                className="p-1.5 rounded-lg border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                                                title="Trang cuối"
+                                            >
+                                                <ChevronsRight size={14} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
 
                         {selectedOrder && (
                             <div className="w-80 bg-secondary rounded-xl border border-borderColor p-4 flex flex-col gap-4 self-start sticky top-6">
@@ -759,6 +1157,7 @@ export default function StaffDashboard() {
                                 ) : null}
                             </div>
                         )}
+                        </div>
                     </div>
                 )}
 
@@ -975,11 +1374,11 @@ export default function StaffDashboard() {
                                                 <td colSpan={4} className="px-4 py-8 text-center text-textMuted">Không có yêu cầu trả hàng</td>
                                             </tr>
                                         )}
-                                        {returns.map((r) => (
+                                        {paginatedReturns.map((r) => (
                                             <tr
                                                 key={r.returnId}
                                                 onClick={() => openReturnDetail(r)}
-                                                className={`cursor-pointer hover:bg-tertiary transition ${selectedReturnId === r.returnId ? "bg-tertiary" : ""}`}
+                                                className={`cursor-pointer hover:bg-tertiary transition ${selectedReturnId === r.returnId ? "bg-tertiary border-l-4 border-l-accentGold" : ""}`}
                                             >
                                                 <td className="px-4 py-3 font-mono font-medium text-textPrimary">{r.orderCode}</td>
                                                 <td className="px-4 py-3 text-textSecondary line-clamp-1">{r.reason}</td>
@@ -994,6 +1393,34 @@ export default function StaffDashboard() {
                                     </tbody>
                                 </table>
                             </div>
+
+                            {/* Returns Pagination Bar */}
+                            {totalReturns > 0 && (
+                                <div className="p-3.5 border-t border-borderColor bg-tertiary/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                                    <div className="flex items-center gap-3 text-textSecondary flex-wrap">
+                                        <span>
+                                            Hiển thị <strong className="text-textPrimary font-semibold">{(safeReturnCurrentPage - 1) * returnPageSize + 1}</strong> - <strong className="text-textPrimary font-semibold">{Math.min(safeReturnCurrentPage * returnPageSize, totalReturns)}</strong> trên <strong className="text-textPrimary font-semibold">{totalReturns}</strong> yêu cầu
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            onClick={() => setReturnCurrentPage((p) => Math.max(1, p - 1))}
+                                            disabled={safeReturnCurrentPage === 1}
+                                            className="p-1.5 rounded-lg border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary disabled:opacity-30 transition cursor-pointer"
+                                        >
+                                            <ChevronLeft size={14} />
+                                        </button>
+                                        <span className="px-2 font-medium">{safeReturnCurrentPage} / {totalReturnPages}</span>
+                                        <button
+                                            onClick={() => setReturnCurrentPage((p) => Math.min(totalReturnPages, p + 1))}
+                                            disabled={safeReturnCurrentPage >= totalReturnPages}
+                                            className="p-1.5 rounded-lg border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary disabled:opacity-30 transition cursor-pointer"
+                                        >
+                                            <ChevronRight size={14} />
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {returnDetail && (

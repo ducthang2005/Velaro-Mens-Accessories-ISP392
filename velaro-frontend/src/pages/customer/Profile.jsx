@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react';
 import ProfileView from '../../components/profile/ProfileView';
 import ProfileEditForm from '../../components/profile/ProfileEditForm';
+import AddressBook from '../../components/profile/AddressBook';
 import profileService from '../../services/profileService';
 import ChangePasswordForm from '../../components/auth/ChangePasswordForm';
 import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
+import { User, MapPin } from "lucide-react";
 
 export default function Profile() {
   const [profile, setProfile] = useState(null);
+  const [currentTab, setCurrentTab] = useState("info"); // "info" | "address"
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const { updateUser, logout } = useAuth();
+  const { user, updateUser, logout } = useAuth();
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -55,11 +58,11 @@ export default function Profile() {
   };
 
   if (!profile) {
-    return <div className="text-center mt-20">Đang tải...</div>;
+    return <div className="text-center mt-32 text-sm text-textSecondary">Đang tải hồ sơ...</div>;
   }
 
   return (
-    <div className="max-w-3xl mx-auto mt-24 mb-20 p-8 pt-20 bg-primary rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderColor relative min-h-[400px]">
+    <div className="max-w-3xl mx-auto mt-28 mb-20 p-6 sm:p-8 pt-20 bg-primary rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderColor relative min-h-[440px] transition-colors duration-300">
       
       {/* Avatar Section */}
       <div className="absolute -top-16 left-1/2 -translate-x-1/2 flex flex-col items-center">
@@ -90,20 +93,61 @@ export default function Profile() {
       </div>
 
       {/* Logout button top right */}
-      <button onClick={logout} className="absolute top-6 right-6 text-red-500 hover:text-red-700 flex items-center gap-2 text-sm font-medium transition">
+      <button onClick={logout} className="absolute top-6 right-6 text-red-500 hover:text-red-700 flex items-center gap-2 text-sm font-medium transition cursor-pointer">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
           <span className="hidden md:inline">Đăng xuất</span>
       </button>
 
-      <div className="text-center mt-2 mb-8 border-b border-borderColor pb-6">
+      {/* Header Profile Title */}
+      <div className="text-center mt-2 mb-6 border-b border-borderColor pb-5">
         <h2 className="text-2xl font-bold uppercase tracking-widest text-textPrimary">
           Hồ sơ của tôi
         </h2>
-        <p className="text-textSecondary text-sm mt-1">{profile.email}</p>
+        <p className="text-textSecondary text-xs sm:text-sm mt-1">{profile.email}</p>
       </div>
 
-      <div className="w-full px-0 md:px-8">
-        {isEditing ? (
+      {/* 2 Tab: Thông tin cá nhân & Sổ địa chỉ (Theo yêu cầu Demo) */}
+      <div className="grid grid-cols-2 gap-3 mb-8 max-w-md mx-auto">
+        <button
+          type="button"
+          onClick={() => {
+            setCurrentTab("info");
+            setIsEditing(false);
+            setIsChangingPassword(false);
+          }}
+          className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all border cursor-pointer ${
+            currentTab === "info"
+              ? "bg-accentGold/10 border-accentGold text-accentGold shadow-xs ring-1 ring-accentGold/30"
+              : "bg-secondary/60 border-borderColor text-textSecondary hover:text-textPrimary hover:bg-tertiary"
+          }`}
+        >
+          <User className="w-4 h-4" />
+          <span>Thông tin cá nhân</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setCurrentTab("address");
+            setIsEditing(false);
+            setIsChangingPassword(false);
+          }}
+          className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all border cursor-pointer ${
+            currentTab === "address"
+              ? "bg-accentGold/10 border-accentGold text-accentGold shadow-xs ring-1 ring-accentGold/30"
+              : "bg-secondary/60 border-borderColor text-textSecondary hover:text-textPrimary hover:bg-tertiary"
+          }`}
+        >
+          <MapPin className="w-4 h-4" />
+          <span>Sổ địa chỉ</span>
+        </button>
+      </div>
+
+      {/* Content Area */}
+      <div className="w-full px-0 md:px-4">
+        {currentTab === "address" ? (
+          <AddressBook user={user} profile={profile} />
+        ) : isEditing ? (
           <ProfileEditForm
             profile={profile}
             setProfile={setProfile}

@@ -16,6 +16,7 @@ import CartPage from '../pages/public/CartPage'
 
 // CUSTOMER
 import CustomerProfile from '../pages/customer/Profile'
+import MyVouchersPage from '../pages/customer/MyVouchersPage'
 import CheckoutPage from '../pages/customer/CheckoutPage'
 import BankTransferPage from '../pages/customer/BankTransferPage'
 import PaymentReturnPage from '../pages/customer/PaymentReturnPage'
@@ -121,6 +122,10 @@ export default function AppRoutes() {
       <Route
         path="/customer/profile"
         element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><CustomerProfile /></MainLayout></ProtectedRoute>}
+      />
+      <Route
+        path="/customer/vouchers"
+        element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}><MainLayout><MyVouchersPage /></MainLayout></ProtectedRoute>}
       />
       <Route
         path="/customer/checkout"

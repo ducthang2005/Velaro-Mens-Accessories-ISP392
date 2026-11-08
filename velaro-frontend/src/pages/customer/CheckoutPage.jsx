@@ -5,6 +5,8 @@ import cartService from '../../services/cartService';
 import { shipmentService } from '../../services/shipmentService';
 import profileService from '../../services/profileService';
 import voucherService from '../../services/voucherService';
+import addressService from '../../services/addressService';
+import { MapPin, Plus, Check, Star, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "react-toastify";
 import codLogo from '../../assets/images/cod_logo.png';
@@ -28,6 +30,25 @@ const CheckoutPage = () => {
     const [voucherError, setVoucherError] = useState('');
     const [availableVouchers, setAvailableVouchers] = useState([]);
     const [showVouchers, setShowVouchers] = useState(false);
+
+    // Address Book states
+    const [currentUser, setCurrentUser] = useState(null);
+    const [savedAddresses, setSavedAddresses] = useState([]);
+    const [showAddressModal, setShowAddressModal] = useState(false);
+    const [showNewAddressForm, setShowNewAddressForm] = useState(false);
+    const [modalDistricts, setModalDistricts] = useState([]);
+    const [modalWards, setModalWards] = useState([]);
+    const [newAddressForm, setNewAddressForm] = useState({
+        fullName: '',
+        phone: '',
+        province: null,
+        district: null,
+        ward: null,
+        detailAddress: '',
+        isDefault: false
+    });
+    const [newAddressErrors, setNewAddressErrors] = useState({});
+    const [savingAddress, setSavingAddress] = useState(false);
 
     const [provinces, setProvinces] = useState([]);
     const [districts, setDistricts] = useState([]);
@@ -65,24 +86,39 @@ const CheckoutPage = () => {
         fetchVouchers();
 
         const fetchData = async () => {
+            let currentAmount = 0;
             try {
-                const user = await profileService.getProfile();
-                if (user) {
-                    setShippingInfo((prev) => ({
-                        ...prev,
-                        fullName: user.fullName || "",
-                        phone: user.phone || "",
-                        email: user.email || "",
-                        address: user.address || "",
-                    }));
+                const cart = await cartService.getCart();
+                if (cart) {
+                    currentAmount = cart.totalAmount || 0;
+                    setAmount(currentAmount);
+                    setCartItems(cart.items || []);
                 }
             } catch (error) { }
 
             try {
-                const cart = await cartService.getCart();
-                if (cart) {
-                    setAmount(cart.totalAmount || 0);
-                    setCartItems(cart.items || []);
+                const user = await profileService.getProfile();
+                if (user) {
+                    setCurrentUser(user);
+                    const addresses = addressService.getAddresses(user.email);
+                    setSavedAddresses(addresses);
+
+                    const defaultAddr = addressService.getDefaultAddress(user.email);
+                    if (defaultAddr && defaultAddr.province) {
+                        await applyAddressToCheckout(defaultAddr, currentAmount);
+                        setShippingInfo(prev => ({
+                            ...prev,
+                            email: user.email || prev.email || ""
+                        }));
+                    } else {
+                        setShippingInfo((prev) => ({
+                            ...prev,
+                            fullName: user.fullName || "",
+                            phone: user.phone || "",
+                            email: user.email || "",
+                            address: user.address || "",
+                        }));
+                    }
                 }
             } catch (error) { }
         };
@@ -217,6 +253,175 @@ const CheckoutPage = () => {
         }
     };
 
+
+    const applyAddressToCheckout = async (addr, customAmount) => {
+        if (!addr) return;
+        const orderAmount = customAmount !== undefined ? customAmount : amount;
+
+        setShippingInfo(prev => ({
+            ...prev,
+            fullName: addr.fullName || prev.fullName,
+            phone: addr.phone || prev.phone,
+            address: addr.detailAddress || addr.address || prev.address,
+            province: addr.province || null,
+            district: addr.district || null,
+            ward: addr.ward || null
+        }));
+
+        // Load districts if province exists
+        if (addr.province?.ProvinceID) {
+            try {
+                const distList = await shipmentService.getDistricts(addr.province.ProvinceID);
+                setDistricts(distList);
+            } catch (e) {
+                console.error("Lỗi lấy danh sách quận huyện:", e);
+            }
+        }
+
+        // Load wards if district exists
+        if (addr.district?.DistrictID) {
+            try {
+                const wardList = await shipmentService.getWards(addr.district.DistrictID);
+                setWards(wardList);
+            } catch (e) {
+                console.error("Lỗi lấy danh sách phường xã:", e);
+            }
+        }
+
+        // Calculate shipping fee if district and ward exist
+        if (addr.district?.DistrictID && addr.ward?.WardCode) {
+            try {
+                const feeData = await shipmentService.calculateFee({
+                    toDistrictId: addr.district.DistrictID,
+                    toWardCode: addr.ward.WardCode,
+                    weight: 500,
+                    insuranceValue: orderAmount
+                });
+                if (feeData?.data?.total) {
+                    setShippingFee(feeData.data.total);
+                } else if (feeData?.data?.MONEY_TOTAL) {
+                    setShippingFee(feeData.data.MONEY_TOTAL);
+                } else {
+                    setShippingFee(35000);
+                }
+            } catch (error) {
+                console.error("Lỗi tính phí ship:", error);
+                setShippingFee(35000);
+            }
+        }
+    };
+
+    const handleSelectAddress = async (addr) => {
+        await applyAddressToCheckout(addr);
+        setShowAddressModal(false);
+        toast.success(`Đã chọn địa chỉ: ${addr.fullName} - ${addr.phone}`);
+    };
+
+    const handleSetDefaultFromModal = async (addrId) => {
+        if (!currentUser?.email) return;
+        const updated = await addressService.setDefaultAddress(currentUser.email, addrId);
+        setSavedAddresses(updated);
+        toast.success("Đã đặt làm địa chỉ mặc định!");
+    };
+
+    const handleOpenNewAddressForm = () => {
+        setNewAddressForm({
+            fullName: currentUser?.fullName || shippingInfo.fullName || '',
+            phone: currentUser?.phone || shippingInfo.phone || '',
+            province: null,
+            district: null,
+            ward: null,
+            detailAddress: '',
+            isDefault: savedAddresses.length === 0
+        });
+        setModalDistricts([]);
+        setModalWards([]);
+        setNewAddressErrors({});
+        setShowNewAddressForm(true);
+    };
+
+    const handleModalProvinceChange = async (selectedOption) => {
+        const prov = selectedOption ? selectedOption.original : null;
+        setNewAddressForm(prev => ({
+            ...prev,
+            province: prov,
+            district: null,
+            ward: null
+        }));
+        setModalDistricts([]);
+        setModalWards([]);
+        if (prov) {
+            try {
+                const d = await shipmentService.getDistricts(prov.ProvinceID);
+                setModalDistricts(d);
+            } catch (e) {
+                console.error("Lỗi lấy quận huyện:", e);
+            }
+        }
+    };
+
+    const handleModalDistrictChange = async (selectedOption) => {
+        const dist = selectedOption ? selectedOption.original : null;
+        setNewAddressForm(prev => ({
+            ...prev,
+            district: dist,
+            ward: null
+        }));
+        setModalWards([]);
+        if (dist) {
+            try {
+                const w = await shipmentService.getWards(dist.DistrictID);
+                setModalWards(w);
+            } catch (e) {
+                console.error("Lỗi lấy phường xã:", e);
+            }
+        }
+    };
+
+    const handleSaveNewAddressFromCheckout = async () => {
+        const errs = {};
+        if (!newAddressForm.fullName.trim()) errs.fullName = "Vui lòng nhập họ và tên";
+        if (!newAddressForm.phone.trim()) errs.phone = "Vui lòng nhập số điện thoại";
+        if (!newAddressForm.province) errs.province = "Vui lòng chọn tỉnh/thành";
+        if (!newAddressForm.district) errs.district = "Vui lòng chọn quận/huyện";
+        if (!newAddressForm.ward) errs.ward = "Vui lòng chọn phường/xã";
+        if (!newAddressForm.detailAddress.trim()) errs.detailAddress = "Vui lòng nhập địa chỉ cụ thể";
+
+        if (Object.keys(errs).length > 0) {
+            setNewAddressErrors(errs);
+            return;
+        }
+
+        setSavingAddress(true);
+        try {
+            const fullAddressText = `${newAddressForm.detailAddress.trim()}, ${newAddressForm.ward.WardName}, ${newAddressForm.district.DistrictName}, ${newAddressForm.province.ProvinceName}`;
+            const newAddrPayload = {
+                fullName: newAddressForm.fullName.trim(),
+                phone: newAddressForm.phone.trim(),
+                province: newAddressForm.province,
+                district: newAddressForm.district,
+                ward: newAddressForm.ward,
+                detailAddress: newAddressForm.detailAddress.trim(),
+                address: newAddressForm.detailAddress.trim(),
+                fullAddressText,
+                isDefault: newAddressForm.isDefault,
+            };
+
+            const saved = await addressService.saveAddress(currentUser?.email, newAddrPayload);
+            const refreshed = addressService.getAddresses(currentUser?.email);
+            setSavedAddresses(refreshed);
+            await applyAddressToCheckout(saved);
+            setShowAddressModal(false);
+            setShowNewAddressForm(false);
+            toast.success("Đã thêm và áp dụng địa chỉ giao hàng!");
+        } catch (e) {
+            console.error("Lỗi lưu địa chỉ:", e);
+            toast.error("Không thể lưu địa chỉ, vui lòng thử lại.");
+        } finally {
+            setSavingAddress(false);
+        }
+    };
+
     // ── Custom React-Select styles (Thanh lịch & Kích thước vừa vặn) ──────────
     const customStyles = {
         control: (provided, state) => ({
@@ -339,11 +544,24 @@ const CheckoutPage = () => {
                         
                         {/* Section 1: Thông tin giao hàng */}
                         <section className="bg-secondary/30 p-5 sm:p-6 rounded-2xl border border-borderColor/60 space-y-6">
-                            <div className="flex items-center gap-3 pb-3 border-b border-borderColor">
-                                <span className="w-1.5 h-4 bg-accentGold rounded-full"></span>
-                                <h2 className="text-sm sm:text-base font-bold text-textPrimary uppercase tracking-[0.16em]">
-                                    Thông tin giao hàng
-                                </h2>
+                            <div className="flex items-center justify-between pb-3 border-b border-borderColor">
+                                <div className="flex items-center gap-3">
+                                    <span className="w-1.5 h-4 bg-accentGold rounded-full"></span>
+                                    <h2 className="text-sm sm:text-base font-bold text-textPrimary uppercase tracking-[0.16em]">
+                                        Thông tin giao hàng
+                                    </h2>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowNewAddressForm(false);
+                                        setShowAddressModal(true);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-accentGold bg-accentGold/10 hover:bg-accentGold/20 border border-accentGold/30 transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
+                                >
+                                    <MapPin size={13} />
+                                    <span>Sổ địa chỉ {savedAddresses.length > 0 ? `(${savedAddresses.length})` : ''}</span>
+                                </button>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
@@ -683,6 +901,251 @@ const CheckoutPage = () => {
                     </div>
                 </div>
             </div>
+
+            {/* ── MODAL SỔ ĐỊA CHỈ ── */}
+            {showAddressModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+                    <div className="bg-primary border border-borderColor rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden transition-colors">
+                        
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-borderColor bg-secondary/30">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-accentGold/15 flex items-center justify-center text-accentGold">
+                                    <MapPin size={18} />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-bold text-textPrimary">
+                                        {showNewAddressForm ? "Thêm địa chỉ giao hàng mới" : "Sổ địa chỉ của bạn"}
+                                    </h3>
+                                    <p className="text-xs text-textSecondary">
+                                        {showNewAddressForm ? "Nhập thông tin nhận hàng để lưu vào sổ địa chỉ" : "Chọn địa chỉ để nhận hàng hoặc thêm địa chỉ mới"}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    setShowAddressModal(false);
+                                    setShowNewAddressForm(false);
+                                }}
+                                className="p-1.5 rounded-lg text-textMuted hover:text-textPrimary hover:bg-secondary/60 transition-colors cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        {/* Modal Content */}
+                        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                            {showNewAddressForm ? (
+                                /* FORM THÊM ĐỊA CHỈ MỚI */
+                                <div className="space-y-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1">
+                                                Họ và tên người nhận <span className="text-red-500">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={newAddressForm.fullName}
+                                                onChange={(e) => setNewAddressForm(prev => ({ ...prev, fullName: e.target.value }))}
+                                                placeholder="Nguyễn Văn A"
+                                                className="w-full bg-secondary/30 border border-borderColor rounded-xl px-3.5 py-2.5 text-sm text-textPrimary focus:outline-none focus:border-accentGold transition-colors"
+                                            />
+                                            {newAddressErrors.fullName && <p className="text-red-500 text-xs mt-1">{newAddressErrors.fullName}</p>}
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1">
+                                                Số điện thoại <span className="text-red-500">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={newAddressForm.phone}
+                                                onChange={(e) => setNewAddressForm(prev => ({ ...prev, phone: e.target.value }))}
+                                                placeholder="09xxxxxxxx"
+                                                className="w-full bg-secondary/30 border border-borderColor rounded-xl px-3.5 py-2.5 text-sm text-textPrimary focus:outline-none focus:border-accentGold transition-colors"
+                                            />
+                                            {newAddressErrors.phone && <p className="text-red-500 text-xs mt-1">{newAddressErrors.phone}</p>}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1">
+                                            Tỉnh / Thành phố <span className="text-red-500">*</span>
+                                        </label>
+                                        <Select
+                                            value={newAddressForm.province ? { value: newAddressForm.province.ProvinceID, label: newAddressForm.province.ProvinceName } : null}
+                                            onChange={handleModalProvinceChange}
+                                            options={provinces.map(p => ({ value: p.ProvinceID, label: p.ProvinceName, original: p }))}
+                                            placeholder="Chọn Tỉnh / Thành phố"
+                                            styles={customStyles}
+                                            isSearchable
+                                        />
+                                        {newAddressErrors.province && <p className="text-red-500 text-xs mt-1">{newAddressErrors.province}</p>}
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1">
+                                                Quận / Huyện <span className="text-red-500">*</span>
+                                            </label>
+                                            <Select
+                                                value={newAddressForm.district ? { value: newAddressForm.district.DistrictID, label: newAddressForm.district.DistrictName } : null}
+                                                onChange={handleModalDistrictChange}
+                                                options={modalDistricts.map(d => ({ value: d.DistrictID, label: d.DistrictName, original: d }))}
+                                                placeholder="Chọn Quận / Huyện"
+                                                styles={customStyles}
+                                                isDisabled={!newAddressForm.province}
+                                                isSearchable
+                                            />
+                                            {newAddressErrors.district && <p className="text-red-500 text-xs mt-1">{newAddressErrors.district}</p>}
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1">
+                                                Phường / Xã <span className="text-red-500">*</span>
+                                            </label>
+                                            <Select
+                                                value={newAddressForm.ward ? { value: newAddressForm.ward.WardCode, label: newAddressForm.ward.WardName } : null}
+                                                onChange={(sel) => setNewAddressForm(prev => ({ ...prev, ward: sel ? sel.original : null }))}
+                                                options={modalWards.map(w => ({ value: w.WardCode, label: w.WardName, original: w }))}
+                                                placeholder="Chọn Phường / Xã"
+                                                styles={customStyles}
+                                                isDisabled={!newAddressForm.district}
+                                                isSearchable
+                                            />
+                                            {newAddressErrors.ward && <p className="text-red-500 text-xs mt-1">{newAddressErrors.ward}</p>}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1">
+                                            Địa chỉ chi tiết (Số nhà, đường...) <span className="text-red-500">*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={newAddressForm.detailAddress}
+                                            onChange={(e) => setNewAddressForm(prev => ({ ...prev, detailAddress: e.target.value }))}
+                                            placeholder="VD: 123 Lê Lợi, Phường Bến Nghé"
+                                            className="w-full bg-secondary/30 border border-borderColor rounded-xl px-3.5 py-2.5 text-sm text-textPrimary focus:outline-none focus:border-accentGold transition-colors"
+                                        />
+                                        {newAddressErrors.detailAddress && <p className="text-red-500 text-xs mt-1">{newAddressErrors.detailAddress}</p>}
+                                    </div>
+
+                                    <label className="flex items-center gap-2 cursor-pointer pt-1">
+                                        <input
+                                            type="checkbox"
+                                            checked={newAddressForm.isDefault}
+                                            onChange={(e) => setNewAddressForm(prev => ({ ...prev, isDefault: e.target.checked }))}
+                                            className="w-4 h-4 rounded text-accentGold focus:ring-accentGold border-borderColor"
+                                        />
+                                        <span className="text-xs text-textSecondary">Đặt làm địa chỉ giao hàng mặc định</span>
+                                    </label>
+
+                                    <div className="flex gap-3 pt-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowNewAddressForm(false)}
+                                            className="flex-1 py-2.5 rounded-xl border border-borderColor text-xs font-semibold text-textSecondary hover:bg-secondary/60 transition-colors cursor-pointer"
+                                        >
+                                            Quay lại danh sách
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleSaveNewAddressFromCheckout}
+                                            disabled={savingAddress}
+                                            className="flex-1 py-2.5 rounded-xl bg-accentGold hover:bg-accentHover text-black text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 cursor-pointer"
+                                        >
+                                            {savingAddress ? "Đang lưu..." : "Lưu & Sử dụng"}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                /* DANH SÁCH ĐỊA CHỈ */
+                                <div className="space-y-3">
+                                    <button
+                                        type="button"
+                                        onClick={handleOpenNewAddressForm}
+                                        className="w-full py-3 px-4 rounded-xl border border-dashed border-accentGold/60 hover:border-accentGold bg-accentGold/5 hover:bg-accentGold/10 text-accentGold text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer"
+                                    >
+                                        <Plus size={16} />
+                                        <span>Thêm địa chỉ nhận hàng mới</span>
+                                    </button>
+
+                                    {savedAddresses.length === 0 ? (
+                                        <div className="py-8 text-center text-textMuted text-xs">
+                                            Bạn chưa lưu địa chỉ nào trong sổ địa chỉ. Hãy nhấn "+ Thêm địa chỉ nhận hàng mới" ở trên.
+                                        </div>
+                                    ) : (
+                                        savedAddresses.map((addr) => {
+                                            const isCurrentSelected =
+                                                shippingInfo.fullName === addr.fullName &&
+                                                shippingInfo.phone === addr.phone &&
+                                                (shippingInfo.ward?.WardCode === addr.ward?.WardCode || (!addr.ward && shippingInfo.address === (addr.detailAddress || addr.address)));
+
+                                            return (
+                                                <div
+                                                    key={addr.id}
+                                                    className={`p-4 rounded-xl border transition-all ${
+                                                        isCurrentSelected
+                                                            ? "border-accentGold bg-accentGold/5 shadow-sm"
+                                                            : "border-borderColor hover:border-accentGold/50 bg-secondary/20"
+                                                    }`}
+                                                >
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <div className="space-y-1 flex-1">
+                                                            <div className="flex items-center gap-2 flex-wrap">
+                                                                <span className="font-bold text-sm text-textPrimary">{addr.fullName}</span>
+                                                                <span className="text-xs text-textMuted">|</span>
+                                                                <span className="text-xs text-textSecondary font-medium">{addr.phone}</span>
+                                                                {addr.isDefault && (
+                                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-accentGold/15 text-accentGold border border-accentGold/30">
+                                                                        Mặc định
+                                                                    </span>
+                                                                )}
+                                                                {isCurrentSelected && (
+                                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                                                                        Đang áp dụng
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-xs text-textSecondary line-clamp-2">
+                                                                {addr.fullAddressText || `${addr.detailAddress || addr.address || ''}${addr.ward ? `, ${addr.ward.WardName}` : ''}${addr.district ? `, ${addr.district.DistrictName}` : ''}${addr.province ? `, ${addr.province.ProvinceName}` : ''}`}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mt-3 pt-2.5 border-t border-borderColor/60 flex items-center justify-between">
+                                                        <div>
+                                                            {!addr.isDefault && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleSetDefaultFromModal(addr.id)}
+                                                                    className="text-[11px] text-textMuted hover:text-accentGold transition-colors cursor-pointer"
+                                                                >
+                                                                    Thiết lập mặc định
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSelectAddress(addr)}
+                                                            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                                                isCurrentSelected
+                                                                    ? "bg-emerald-600 text-white"
+                                                                    : "bg-accentGold hover:bg-accentHover text-black"
+                                                            }`}
+                                                        >
+                                                            {isCurrentSelected ? "Đang chọn" : "Giao đến địa chỉ này"}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

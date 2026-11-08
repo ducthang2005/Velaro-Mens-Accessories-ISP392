@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
     ArrowRight, ChevronDown, LayoutDashboard, LogOut, Menu, Moon,
-    Package, Search, ShoppingBag, Sparkles, Sun, UserRound, X,
+    Package, Search, ShoppingBag, Sparkles, Sun, Ticket, UserRound, X,
 } from "lucide-react";
 import velaroCrest from "../../assets/images/velaro-gold-crest.png";
 import walletImg from "../../assets/images/category/wallet.jpg";
@@ -372,11 +372,18 @@ export default function Navbar() {
                                             <UserRound className="h-4 w-4 text-[#a77d45]" /> Hồ sơ của tôi
                                         </Link>
                                         <Link
+                                            to={ROUTES.CUSTOMER_VOUCHERS}
+                                            onClick={() => setIsDropdownOpen(false)}
+                                            className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
+                                        >
+                                            <Ticket className="h-4 w-4 text-[#a77d45]" /> Kho voucher
+                                        </Link>
+                                        <Link
                                             to={ROUTES.ORDERS}
                                             onClick={() => setIsDropdownOpen(false)}
                                             className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
                                         >
-                                            <Package className="h-4 w-4 text-[#a77d45]" /> Đơn hàng
+                                            <Package className="h-4 w-4 text-[#a77d45]" /> Đơn hàng đã mua
                                         </Link>
                                     </>
                                 )}
@@ -501,8 +508,20 @@ export default function Navbar() {
                                 {dashboardTitle}
                             </Link>
                         )}
+                        {user && role === ROLES.CUSTOMER && (
+                            <>
+                                <Link to={ROUTES.CUSTOMER_VOUCHERS} onClick={() => setIsMobileOpen(false)} className="py-3 border-b border-borderColor/40 flex items-center justify-between">
+                                    <span>Kho voucher của tôi</span>
+                                    <Ticket className="w-4 h-4 text-accentGold" />
+                                </Link>
+                                <Link to={ROUTES.ORDERS} onClick={() => setIsMobileOpen(false)} className="py-3 border-b border-borderColor/40 flex items-center justify-between">
+                                    <span>Đơn hàng đã mua</span>
+                                    <Package className="w-4 h-4 text-accentGold" />
+                                </Link>
+                            </>
+                        )}
                         <Link to={user ? ROUTES.CUSTOMER_PROFILE : ROUTES.LOGIN} onClick={() => setIsMobileOpen(false)} className="py-3">
-                            {user ? "Tài khoản của tôi" : "Đăng nhập"}
+                            {user ? "Hồ sơ của tôi" : "Đăng nhập"}
                         </Link>
                     </div>
                 </div>

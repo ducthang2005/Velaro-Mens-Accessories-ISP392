@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Award, Feather, ShieldCheck, Sparkles } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ArrowRight, Award, Feather, ShieldCheck, Sparkles, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 import walletImg from "../../assets/images/category/wallet.jpg";
 import watchImg from "../../assets/images/category/watch.jpg";
 import beltImg from "../../assets/images/category/belt.jpg";
@@ -10,162 +10,218 @@ const CRAFT_STEPS = [
     number: "01",
     label: "Chất liệu thượng hạng",
     title: "Da bò Ý full-grain thuộc thảo mộc",
-    description: "Từng thớ da được tuyển chọn từ Tuscany, giữ nguyên cấu trúc tự nhiên bền chắc. Theo thời gian, bề mặt tạo nên sắc patina riêng cho từng chủ nhân.",
+    description: "Từng thớ da được tuyển chọn kỹ lưỡng từ vùng Tuscany trứ danh, giữ trọn vẹn cấu trúc sợi tự nhiên dẻo dai. Càng sử dụng theo thời gian, chất da càng mềm mịn và lên màu patina độc bản phản ánh phong cách của riêng bạn.",
     image: walletImg,
     icon: Feather,
-    highlights: ["Độ bền 10+ năm", "Nguồn gốc Tuscany, Ý", "Thuộc thảo mộc tự nhiên"],
+    highlights: ["Độ bền vượt trội 10+ năm", "Nguồn gốc Tuscany, Ý", "Thuộc thảo mộc tự nhiên"],
   },
   {
     number: "02",
     label: "Cơ khí chính xác",
-    title: "Chi tiết kim loại hoàn thiện chuẩn xác",
-    description: "Khóa và chốt được xử lý tỉ mỉ để đạt độ khít, độ bền và cảm giác sử dụng chắc chắn trong mọi chuyển động hằng ngày.",
+    title: "Chi tiết kim loại chuẩn xác từng micron",
+    description: "Mọi chi tiết khóa gài, chốt nối và kim số đều được gia công tinh xảo từ thép không gỉ 316L, chống ăn mòn tối đa và đem lại cảm giác thao tác đầm chắc, tin cậy mỗi ngày.",
     image: watchImg,
     icon: ShieldCheck,
-    highlights: ["Thép không gỉ 316L", "Bề mặt chống xước", "Kiểm tra thủ công"],
+    highlights: ["Thép không gỉ 316L", "Bề mặt chải xước tinh tế", "Kiểm định cơ học khắt khe"],
   },
   {
     number: "03",
     label: "Nghệ thuật thủ công",
-    title: "Từng đường kim được chăm chút bằng tay",
-    description: "Kỹ thuật may yên ngựa hai kim khóa chặt từng lớp da, tạo nên đường chỉ đều, bền và mang nét đẹp cổ điển đặc trưng của Velaro.",
+    title: "Từng đường kim mũi chỉ chăm chút thủ công",
+    description: "Áp dụng kỹ thuật may yên ngựa cổ điển (saddle stitch) với hai kim khóa chặt từng nốt chỉ. Từng đường viền được đánh bóng tỉ mỉ bằng sáp ong tự nhiên để tạo nên nét đẹp vượt thời gian.",
     image: beltImg,
     icon: Sparkles,
-    highlights: ["May tay hai kim", "Chỉ sáp chuyên dụng", "Cạnh da đánh bóng"],
+    highlights: ["May tay 2 kim thủ công", "Chỉ sáp chịu lực chuyên dụng", "Mài bóng viền bằng sáp ong"],
   },
   {
     number: "04",
     label: "Dấu ấn cá nhân",
-    title: "Một món phụ kiện mang câu chuyện riêng",
-    description: "Từ sắc độ, bề mặt đến chi tiết khắc tên, mỗi sản phẩm được hoàn thiện để phản chiếu gu thẩm mỹ và dấu ấn riêng của người sở hữu.",
+    title: "Phụ kiện độc bản mang câu chuyện của bạn",
+    description: "Không chỉ là một món phụ kiện, mỗi sản phẩm Velaro là một người bạn đồng hành. Khách hàng có thể yêu cầu dập chìm tên, ngày kỷ niệm hoặc phối màu theo ý thích để tạo nên dấu ấn độc nhất.",
     image: ringImg,
     icon: Award,
-    highlights: ["Khắc tên tinh tế", "Hoàn thiện theo yêu cầu", "Dấu ấn độc bản"],
+    highlights: ["Khắc tên & ký tự độc quyền", "Tùy biến theo yêu cầu riêng", "Hộp quà tặng thủ công sang trọng"],
   },
 ];
 
 export default function CraftsmanshipShowcase() {
   const [activeStep, setActiveStep] = useState(0);
-  const sectionRef = useRef(null);
+  const [isPaused, setIsPaused] = useState(false);
   const current = CRAFT_STEPS[activeStep];
   const Icon = current.icon;
 
+  // Tự động chuyển đổi nhẹ nhàng sau 6 giây, tạm dừng khi người dùng rê chuột vào
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
+    if (isPaused) return;
+    const timer = setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % CRAFT_STEPS.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [isPaused]);
 
-    const handleStageProgress = (event) => {
-      const { progress } = event.detail;
-      const nextStep = Math.min(
-        CRAFT_STEPS.length - 1,
-        Math.max(0, Math.floor(progress * CRAFT_STEPS.length))
-      );
-      setActiveStep((prev) => (prev === nextStep ? prev : nextStep));
-    };
+  const handlePrev = () => {
+    setActiveStep((prev) => (prev === 0 ? CRAFT_STEPS.length - 1 : prev - 1));
+  };
 
-    section.addEventListener("velaro:stageprogress", handleStageProgress);
-    return () => section.removeEventListener("velaro:stageprogress", handleStageProgress);
-  }, []);
-
-  const handleSelectStep = (index) => {
-    setActiveStep(index);
-    const section = sectionRef.current;
-    if (!section || !section.classList.contains("is-pinned-stage")) return;
-    const viewport = section.querySelector(".home-sticky-viewport");
-    const rect = section.getBoundingClientRect();
-    const sectionTop = window.scrollY + rect.top - 72;
-    const pinDistance = Math.max(120, rect.height - (viewport?.offsetHeight || 0));
-    const targetScroll = sectionTop + ((index + 0.25) / CRAFT_STEPS.length) * (pinDistance * 0.88);
-    window.scrollTo({ top: targetScroll, behavior: "smooth" });
+  const handleNext = () => {
+    setActiveStep((prev) => (prev + 1) % CRAFT_STEPS.length);
   };
 
   return (
     <section
       id="craftsmanship"
-      ref={sectionRef}
-      data-scroll-stage="craftsmanship"
-      style={{ "--stage-height": "260vh" }}
-      className="border-y border-[#ded8ce] bg-[#f5f0e8] py-14 dark:border-white/10 dark:bg-[#1c1a17] sm:py-16 lg:py-20"
+      className="border-y border-[#ded8ce] bg-[#f8f5ee] py-14 sm:py-18 lg:py-24 dark:border-white/10 dark:bg-[#181614] transition-colors"
       aria-labelledby="craft-heading"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="home-sticky-viewport mx-auto w-full max-w-[1440px] px-6 py-2 sm:px-10 lg:px-20">
-        <div data-scroll-reveal="0" className="home-pin-heading flex flex-col gap-7 border-b border-[#d9d0c3] pb-6 dark:border-white/10 xl:flex-row xl:items-end xl:justify-between">
+      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-8 lg:px-12">
+        
+        {/* Header Section */}
+        <div data-scroll-reveal="0" className="flex flex-col gap-6 border-b border-[#ded8ce]/80 pb-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#a77d45]">
-              Velaro atelier & craftsmanship — Cuộn để khám phá ({activeStep + 1}/{CRAFT_STEPS.length})
-            </p>
-            <h2 id="craft-heading" className="max-w-2xl font-luxury text-4xl leading-[0.98] text-textPrimary sm:text-5xl lg:text-[56px]">
+            <h2 id="craft-heading" className="font-luxury text-2xl sm:text-3xl md:text-4xl lg:text-[40px] xl:text-[44px] leading-tight text-textPrimary font-medium">
               Nghệ thuật chế tác vượt thời gian
             </h2>
           </div>
 
-          <div className="flex max-w-full gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Các công đoạn chế tác">
-            {CRAFT_STEPS.map((step, index) => (
+          {/* Stepper Navigation Buttons */}
+          <div className="flex items-center gap-3 self-start lg:self-end">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/70 dark:bg-white/5 border border-[#ded8ce] dark:border-white/10 text-xs font-semibold text-textSecondary">
+              <span className="font-bold text-[#a77d45]">{current.number}</span>
+              <span className="text-textMuted">/</span>
+              <span>04</span>
+            </div>
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeStep === index}
-                key={step.number}
-                onClick={() => handleSelectStep(index)}
-                className={`shrink-0 rounded-full border px-4 py-2.5 text-xs transition-all duration-300 ${
-                  activeStep === index
-                    ? "border-[#a77d45] bg-[#a77d45] font-semibold text-white shadow-sm"
-                    : "border-[#ddd5ca] bg-[#fbf9f5] text-textSecondary hover:border-[#a77d45] hover:text-[#8f6837] dark:border-white/10 dark:bg-white/5"
-                }`}
+                onClick={handlePrev}
+                aria-label="Công đoạn trước"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ded8ce] dark:border-white/10 bg-white dark:bg-white/5 text-textPrimary hover:border-[#a77d45] hover:text-[#a77d45] hover:scale-105 active:scale-95 transition-all shadow-sm cursor-pointer"
               >
-                <span className="mr-2 font-semibold">{step.number}</span>
-                {step.label}
+                <ChevronLeft className="h-4 w-4" />
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Công đoạn tiếp theo"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#ded8ce] dark:border-white/10 bg-white dark:bg-white/5 text-textPrimary hover:border-[#a77d45] hover:text-[#a77d45] hover:scale-105 active:scale-95 transition-all shadow-sm cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="mt-8 grid items-stretch overflow-hidden border border-[#d9d0c3] bg-[#fbf9f5] dark:border-white/10 dark:bg-[#211f1b] lg:grid-cols-[1.08fr_0.92fr]">
-          <div data-scroll-reveal="1" className="relative min-h-[330px] overflow-hidden sm:min-h-[430px] lg:min-h-[500px]">
+        {/* 4 Tabs: Clean, Friendly, No clunky Windows scrollbars! */}
+        <div data-scroll-reveal="1" className="mt-6 flex flex-wrap gap-2 sm:gap-3" role="tablist">
+          {CRAFT_STEPS.map((step, index) => {
+            const isSelected = activeStep === index;
+            return (
+              <button
+                type="button"
+                role="tab"
+                key={step.number}
+                aria-selected={isSelected}
+                onClick={() => setActiveStep(index)}
+                className={`group flex items-center gap-2.5 rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-medium transition-all duration-300 cursor-pointer ${
+                  isSelected
+                    ? "bg-[#a77d45] text-white shadow-md shadow-[#a77d45]/25 font-semibold scale-[1.02]"
+                    : "bg-white/80 dark:bg-white/5 text-textSecondary hover:text-textPrimary hover:border-[#a77d45]/60 border border-[#ded8ce] dark:border-white/10"
+                }`}
+              >
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
+                    isSelected ? "bg-white/25 text-white" : "bg-black/5 dark:bg-white/10 text-[#a77d45]"
+                  }`}
+                >
+                  {step.number}
+                </span>
+                <span>{step.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Showcase Showcase Card */}
+        <div
+          data-scroll-reveal="2"
+          className="mt-8 grid items-stretch overflow-hidden rounded-3xl border border-[#ded8ce] bg-white dark:border-white/10 dark:bg-[#201d19] shadow-xl shadow-black/5 lg:grid-cols-12"
+        >
+          {/* Left Column: Image with Smooth Crossfade */}
+          <div className="relative min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] lg:col-span-7 overflow-hidden bg-black/5">
             {CRAFT_STEPS.map((step, index) => (
               <img
                 key={step.number}
                 src={step.image}
                 alt={step.title}
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
-                  activeStep === index ? "scale-100 opacity-100" : "pointer-events-none scale-[1.06] opacity-0"
+                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
+                  activeStep === index ? "scale-100 opacity-100" : "pointer-events-none scale-105 opacity-0"
                 }`}
               />
             ))}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+            
+            {/* Image overlay caption */}
             <div className="absolute bottom-6 left-6 right-6 text-white sm:bottom-8 sm:left-8">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#dec18f]">
-                Công đoạn {current.number} — {current.label}
+              <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] bg-white/20 backdrop-blur-md text-[#f3dec0] border border-white/20">
+                Công đoạn {current.number} • {current.label}
+              </span>
+              <p className="mt-3 font-luxury text-2xl sm:text-3xl font-normal leading-tight text-white/95">
+                Chế tác để bền đẹp cùng thời gian
               </p>
-              <p className="mt-2 font-luxury text-2xl sm:text-3xl">Chế tác để bền đẹp cùng thời gian</p>
             </div>
           </div>
 
-          <div className="flex flex-col justify-center px-7 py-10 sm:px-10 lg:px-12 xl:px-16">
-            <div data-scroll-reveal="1" className="mb-6 flex items-center gap-3 text-[#a77d45]">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#cdb992] font-luxury text-lg">{current.number}</span>
-              <Icon className="h-4 w-4" />
-              <span className="text-xs font-semibold uppercase tracking-[0.16em]">{current.label}</span>
+          {/* Right Column: Detailed Craft Content */}
+          <div className="flex flex-col justify-between p-7 sm:p-10 lg:p-12 lg:col-span-5 bg-[#fbf9f5] dark:bg-[#1d1b17] border-t lg:border-t-0 lg:border-l border-[#ded8ce] dark:border-white/10">
+            <div>
+              {/* Badge & Step Label */}
+              <div className="mb-5 flex items-center gap-3 text-[#a77d45]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#a77d45]/15 border border-[#a77d45]/30 font-luxury font-bold text-sm text-[#a77d45]">
+                  {current.number}
+                </span>
+                <Icon className="h-4 w-4" />
+                <span className="text-xs font-bold uppercase tracking-[0.18em]">
+                  {current.label}
+                </span>
+              </div>
+
+              {/* Title & Description */}
+              <h3 className="font-luxury text-2xl sm:text-[26px] lg:text-[28px] font-medium leading-[1.25] text-textPrimary [text-wrap:balance]">
+                {current.title}
+              </h3>
+              <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-textSecondary">
+                {current.description}
+              </p>
+
+              {/* Highlights List */}
+              <div className="mt-6 space-y-2.5">
+                {current.highlights.map((item) => (
+                  <div
+                    key={item}
+                    className="flex items-center gap-3 p-2.5 rounded-xl bg-white/80 dark:bg-white/5 border border-[#ded8ce]/70 dark:border-white/5 text-xs sm:text-sm font-medium text-textPrimary"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-[#a77d45] shrink-0" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <h3 data-scroll-reveal="2" className="font-luxury text-4xl leading-[1.05] text-textPrimary transition-all duration-500 sm:text-5xl">{current.title}</h3>
-            <p data-scroll-reveal="2" className="mt-5 max-w-xl text-sm leading-7 text-textSecondary transition-all duration-500 sm:text-[15px]">{current.description}</p>
-
-            <div data-scroll-reveal="3" className="mt-8 grid gap-3 border-y border-[#ded8ce] py-5 text-sm text-textPrimary dark:border-white/10 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-              {current.highlights.map((item) => (
-                <div key={item} className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#a77d45]" />
-                  <span>{item}</span>
-                </div>
-              ))}
+            {/* Bottom Link */}
+            <div className="mt-8 pt-6 border-t border-[#ded8ce]/70 dark:border-white/10">
+              <a
+                href="#brand-story"
+                className="group inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#a77d45] hover:text-[#8d6637] transition-colors"
+              >
+                <span>Khám phá câu chuyện Velaro</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1.5" />
+              </a>
             </div>
-
-            <a data-scroll-reveal="3" href="#brand-story" className="group mt-7 flex w-fit items-center gap-3 border-b border-[#a77d45] pb-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#8f6837]">
-              Khám phá câu chuyện Velaro
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </a>
           </div>
         </div>
+
       </div>
     </section>
   );

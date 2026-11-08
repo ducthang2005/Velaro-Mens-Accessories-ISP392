@@ -14,6 +14,7 @@ export const ROUTES = {
 
     // Customer
     CUSTOMER_PROFILE: "/customer/profile",
+    CUSTOMER_VOUCHERS: "/customer/vouchers",
     CHECKOUT: "/customer/checkout",
     ORDERS: "/customer/orders",
     ORDER_DETAIL: "/customer/orders/:id",

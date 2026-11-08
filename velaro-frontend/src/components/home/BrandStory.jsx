@@ -27,8 +27,6 @@ export default function BrandStory() {
     return (
         <section
             id="brand-story"
-            data-scroll-stage="brands"
-            style={{ "--stage-height": "175vh" }}
             className="scroll-mt-28 text-textPrimary"
         >
             <div className="home-sticky-viewport max-w-[1440px] mx-auto px-10 py-6">

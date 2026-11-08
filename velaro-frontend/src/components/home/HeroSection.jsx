@@ -7,13 +7,13 @@ export default function HeroSection() {
     return (
         <section className="grid min-h-[620px] overflow-hidden bg-[#f8f5ef] lg:grid-cols-[37%_63%] dark:bg-[#151412]">
             <div className="relative z-10 flex items-center px-7 py-16 sm:px-12 lg:px-[clamp(3.5rem,6vw,7.5rem)] lg:py-20">
-                <div className="max-w-[500px]">
+                <div className="max-w-[540px]">
                     <p className="mb-5 text-[11px] font-semibold uppercase tracking-[0.38em] text-[#9b7541]">
                         Tinh hoa phụ kiện nam
                     </p>
 
-                    <h1 className="font-luxury text-[clamp(3.5rem,5.2vw,6.6rem)] font-medium leading-[0.92] tracking-[-0.045em] text-[#20252a] dark:text-[#f7f2e9]">
-                        Thanh lịch từ những điều tinh tế.
+                    <h1 className="font-luxury text-[clamp(3.2rem,4.8vw,6rem)] font-medium leading-[0.95] tracking-[-0.04em] text-[#20252a] dark:text-[#f7f2e9]">
+                        Thanh lịch từ những điều tinh&nbsp;tế.
                     </h1>
 
                     <p className="mt-7 max-w-[420px] text-base leading-7 text-[#61636a] dark:text-[#c6c0b7] sm:text-lg">

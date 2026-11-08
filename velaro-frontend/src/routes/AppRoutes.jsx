@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { ROLES } from '../constants/role';
 
 // AUTH
@@ -112,16 +112,6 @@ export default function AppRoutes() {
           </MainLayout>
         }
       />
-      <Route
-        path="/manager/categories"
-        element={
-          <ProtectedRoute allowedRoles={['manager']}>
-            <MainLayout>
-              <CategoryList />
-            </MainLayout>
-          </ProtectedRoute>
-        }
-      />
       {/* ================= AUTH ================= */}
       <Route path="/login" element={<AuthLayout><Login /></AuthLayout>} />
       <Route path="/register" element={<AuthLayout><Register /></AuthLayout>} />
@@ -159,57 +149,64 @@ export default function AppRoutes() {
 
       {/* ================= ADMIN ================= */}
       <Route
+        path="/admin"
+        element={<Navigate to="/admin/accounts" replace />}
+      />
+      <Route
+        path="/admin/dashboard"
+        element={<Navigate to="/admin/accounts" replace />}
+      />
+      <Route
         path="/admin/*"
         element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]}><AdminLayout /></ProtectedRoute>}
       >
+        <Route index element={<Navigate to="accounts" replace />} />
         <Route path="accounts" element={<InternalAccounts />} />
         <Route path="security-logs" element={<SecurityLogs />} />
       </Route>
 
       {/* ================= MANAGER ================= */}
       <Route
-        path="/manager/dashboard"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ManagerDashboard /></MainLayout></ProtectedRoute>}
+        path="/manager"
+        element={<Navigate to="/manager/dashboard" replace />}
       />
-      <Route
-        path="/manager/products"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ProductList /></MainLayout></ProtectedRoute>}
-      />
-      <Route
-        path="/manager/brands"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><BrandListPage /></MainLayout></ProtectedRoute>}
-      />
-      <Route
-        path="/manager/customers"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><CustomerList /></MainLayout></ProtectedRoute>}
-      />
-      {/* SHIPMENT */}
-      <Route
-        path="/manager/shipments"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ShipmentPage /></MainLayout></ProtectedRoute>}
-      />
-
-      {/* INVENTORY */}
-      <Route
-        path="/manager/inventory"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><InventoryPage /></MainLayout></ProtectedRoute>}
-      />
-      {/* RETURN / REFUND */}
-      <Route
-        path="/manager/returns"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ReturnManagement /></MainLayout></ProtectedRoute>}
-      />
-      {/* VOUCHERS */}
-      <Route
-        path="/manager/vouchers"
-        element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><VoucherManagePage /></MainLayout></ProtectedRoute>}
-      />
+      {[
+        "/manager/dashboard",
+        "/manager/products",
+        "/manager/categories",
+        "/manager/combos",
+        "/manager/orders",
+        "/manager/returns",
+        "/manager/shipments",
+        "/manager/customers",
+        "/manager/brands",
+        "/manager/vouchers",
+        "/manager/inventory"
+      ].map((path) => (
+        <Route
+          key={path}
+          path={path}
+          element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ManagerDashboard /></MainLayout></ProtectedRoute>}
+        />
+      ))}
 
       {/* ================= STAFF ================= */}
       <Route
-        path="/staff/dashboard"
-        element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
+        path="/staff"
+        element={<Navigate to="/staff/dashboard" replace />}
       />
+      {[
+        "/staff/dashboard",
+        "/staff/orders",
+        "/staff/support",
+        "/staff/returns"
+      ].map((path) => (
+        <Route
+          key={path}
+          path={path}
+          element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
+        />
+      ))}
 
     </Routes>
   )

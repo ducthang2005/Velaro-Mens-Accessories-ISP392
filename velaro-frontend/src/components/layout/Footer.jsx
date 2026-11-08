@@ -1,47 +1,83 @@
+import { Link } from "react-router-dom";
 import { ROUTES } from "../../constants/routes";
+import velaroCrest from "../../assets/images/velaro-gold-crest.png";
 
 export default function Footer() {
     return (
-        <footer className="bg-primary text-textPrimary py-16 border-t border-borderColor">
-            <div className="max-w-[1440px] mx-auto px-10 grid grid-cols-1 md:grid-cols-3 gap-12">
+        <footer className="bg-primary text-textPrimary py-10 md:py-12 border-t border-borderColor transition-colors duration-300">
+            <div className="max-w-[1360px] mx-auto px-6 sm:px-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
 
-                {/* Cột 1: Thương hiệu */}
-                <div className="flex flex-col gap-4">
-                    <h2 className="text-[30px] tracking-[0.8em] font-display uppercase text-textPrimary">Velaro</h2>
-                    <p className="text-[20px] font-body text-textSecondary leading-relaxed max-w-[250px]">
+                {/* Cột 1: Thương hiệu (5/12 cột) */}
+                <div className="md:col-span-5 flex flex-col gap-3">
+                    <div className="flex items-center gap-3">
+                        <img
+                            src={velaroCrest}
+                            alt="VELARO"
+                            className="h-8 w-auto object-contain drop-shadow-[0_2px_6px_rgba(167,125,69,0.25)]"
+                        />
+                        <span className="font-luxury text-2xl font-bold tracking-[0.22em] text-textPrimary leading-none">
+                            VELARO
+                        </span>
+                    </div>
+                    <p className="text-sm sm:text-base font-light text-textSecondary leading-relaxed max-w-sm mt-1">
                         Nâng tầm phong cách sống với những sản phẩm tinh tế, sang trọng và độc bản.
                     </p>
                 </div>
 
-                {/* Cột 2: Liên kết */}
-                <div className="flex flex-col gap-4">
-                    <h3 className="text-[20px] uppercase tracking-[0.2em] font-bold">Khám phá</h3>
-                    <ul className="flex flex-col gap-3">
-                        {["Chính sách đổi trả", "Hướng dẫn mua hàng", "Điều khoản dịch vụ"].map((item) => (
-                            <li key={item}>
-                                <a href="#" className="text-[16px] font-body text-textSecondary hover:text-textPrimary transition-colors">
-                                    {item}
-                                </a>
-                            </li>
-                        ))}
+                {/* Cột 2: Khám phá & Chính sách (4/12 cột) */}
+                <div className="md:col-span-4 flex flex-col gap-3">
+                    <h3 className="text-sm sm:text-[15px] uppercase tracking-[0.2em] font-bold text-[#a77d45] dark:text-[#cca43b]">
+                        Khám phá
+                    </h3>
+                    <ul className="flex flex-col gap-2.5 text-sm text-textSecondary">
+                        <li>
+                            <Link to={ROUTES.PRODUCTS} className="hover:text-accentGold transition-colors">
+                                Sản phẩm cao cấp
+                            </Link>
+                        </li>
+                        <li>
+                            <span className="cursor-pointer hover:text-accentGold transition-colors">
+                                Chính sách đổi trả
+                            </span>
+                        </li>
+                        <li>
+                            <span className="cursor-pointer hover:text-accentGold transition-colors">
+                                Hướng dẫn mua hàng
+                            </span>
+                        </li>
+                        <li>
+                            <span className="cursor-pointer hover:text-accentGold transition-colors">
+                                Điều khoản dịch vụ
+                            </span>
+                        </li>
                     </ul>
                 </div>
 
-                {/* Cột 3: Liên hệ */}
-                <div className="flex flex-col gap-4">
-                    <h3 className="text-[20px] uppercase tracking-[0.2em] font-bold">Liên hệ</h3>
-                    <p className="text-[16px] font-body text-textSecondary">
-                        Email: velaro.fpt@gmail.com <br />
-                        Hotline: 0393 702 857
-                    </p>
+                {/* Cột 3: Liên hệ (3/12 cột) */}
+                <div className="md:col-span-3 flex flex-col gap-3">
+                    <h3 className="text-sm sm:text-[15px] uppercase tracking-[0.2em] font-bold text-[#a77d45] dark:text-[#cca43b]">
+                        Liên hệ
+                    </h3>
+                    <div className="flex flex-col gap-2 text-sm text-textSecondary leading-relaxed">
+                        <p>
+                            Email:{" "}
+                            <a href="mailto:velaro.fpt@gmail.com" className="text-textPrimary hover:text-accentGold transition-colors">
+                                velaro.fpt@gmail.com
+                            </a>
+                        </p>
+                        <p>
+                            Hotline:{" "}
+                            <a href="tel:0967567061" className="font-semibold text-textPrimary hover:text-accentGold transition-colors">
+                                0967567061
+                            </a>
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            {/* Copyright */}
-            <div className="max-w-[1440px] mx-auto px-10 mt-16 pt-8 border-t border-borderColor text-center">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-textMuted">
-                    © 2026 Velaro. All rights reserved.
-                </p>
+            {/* Dòng bản quyền tinh gọn */}
+            <div className="max-w-[1360px] mx-auto px-6 sm:px-10 mt-8 pt-6 border-t border-borderColor/60 text-center text-xs text-textMuted tracking-wider uppercase">
+                © 2026 VELARO. All rights reserved.
             </div>
         </footer>
     );

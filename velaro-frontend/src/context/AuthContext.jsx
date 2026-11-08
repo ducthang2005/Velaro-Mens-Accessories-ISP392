@@ -28,9 +28,11 @@ export const AuthProvider = ({ children }) => {
     // LOGIN
     const login = (data) => {
         const userData = {
+            ...data,
             email: data?.email,
             role: data?.role,
-            avatarUrl: data?.avatarUrl
+            avatarUrl: data?.avatarUrl,
+            fullName: data?.fullName || data?.name || data?.username,
         };
 
         const tokenData = data?.token;

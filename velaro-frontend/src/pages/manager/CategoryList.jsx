@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import categoryService from "../../services/categoryService";
 import { toast } from "react-toastify";
 
-export default function CategoryList() {
+export default function CategoryList({ isActive }) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -15,8 +15,10 @@ export default function CategoryList() {
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    fetchCategories();
-  }, []);
+    if (isActive !== false) {
+      fetchCategories();
+    }
+  }, [isActive]);
 
   useEffect(() => {
   setCurrentPage(1);
@@ -153,30 +155,30 @@ export default function CategoryList() {
         <table className="w-full table-fixed text-sm text-textSecondary">
           <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
-              <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
-              <th className="w-[20%] px-4 py-3 text-left font-medium">Tên danh mục</th>
-              <th className="w-[75%] px-4 py-3 text-left font-medium">Mô tả</th>
-              <th className="w-[15%] px-4 py-3 text-center font-medium">Thao tác</th>
+              <th className="w-16 px-4 py-3 text-left font-medium">ID</th>
+              <th className="w-1/4 px-4 py-3 text-left font-medium">Tên danh mục</th>
+              <th className="px-4 py-3 text-left font-medium">Mô tả</th>
+              <th className="w-24 px-4 py-3 text-center font-medium">Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {currentCategories.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-4 text-textSecondary">
+                <td colSpan={4} className="text-center py-8 text-textSecondary">
                   Chưa có danh mục nào
                 </td>
               </tr>
             ) : (
               currentCategories.map(c => (
                 <tr key={c.categoryId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
-                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{c.categoryId}</td>
-                  <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{c.categoryName}</td>
-                  <td className={`px-3 py-1 align-middle text-textSecondary leading-4 text-[15px] whitespace-normal overflow-hidden ${rowHeightClass}`}>
-                    <div className="truncate">
-                      {c.description}
+                  <td className={`px-4 py-1 align-middle leading-none ${rowHeightClass}`}>{c.categoryId}</td>
+                  <td className={`px-4 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{c.categoryName}</td>
+                  <td className={`px-4 py-1 align-middle text-textSecondary text-xs sm:text-sm whitespace-normal overflow-hidden ${rowHeightClass}`}>
+                    <div className="truncate" title={c.description}>
+                      {c.description || "—"}
                     </div>
                   </td>
-                  <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
+                  <td className={`px-4 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => openEdit(c)}

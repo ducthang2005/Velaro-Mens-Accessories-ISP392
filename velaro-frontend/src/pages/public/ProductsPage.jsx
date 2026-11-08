@@ -59,7 +59,7 @@ export default function ProductsPage() {
       setSelectedBrandNames([location.state.filterBrandName]);
     }
 
-    if (location.state?.filterCategoryName) {
+    if (location.state && "filterCategoryName" in location.state) {
       setSelectedCategoryName(location.state.filterCategoryName);
     }
   }, [location.state]);

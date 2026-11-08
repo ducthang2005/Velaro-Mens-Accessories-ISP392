@@ -21,9 +21,9 @@ export const ROUTES = {
 
     // Admin
     ADMIN: "/admin/*",
-    ADMIN_DASHBOARD: "dashboard",
-    ADMIN_ACCOUNTS: "accounts",
-    ADMIN_SECURITY_LOGS: "security-logs",
+    ADMIN_DASHBOARD: "/admin/accounts",
+    ADMIN_ACCOUNTS: "/admin/accounts",
+    ADMIN_SECURITY_LOGS: "/admin/security-logs",
 
     // Manager
     MANAGER_DASHBOARD: "/manager/dashboard",
@@ -31,9 +31,16 @@ export const ROUTES = {
     MANAGER_BRANDS: "/manager/brands",
     MANAGER_CUSTOMERS: "/manager/customers",
     MANAGER_CATEGORIES: "/manager/categories",
+    MANAGER_COMBOS: "/manager/combos",
     MANAGER_ORDERS: "/manager/orders",
+    MANAGER_RETURNS: "/manager/returns",
+    MANAGER_SHIPMENTS: "/manager/shipments",
     MANAGER_VOUCHERS: "/manager/vouchers",
+    MANAGER_INVENTORY: "/manager/inventory",
 
     // Staff
     STAFF_DASHBOARD: "/staff/dashboard",
+    STAFF_ORDERS: "/staff/orders",
+    STAFF_SUPPORT: "/staff/support",
+    STAFF_RETURNS: "/staff/returns",
 };

@@ -1,22 +1,58 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronUp, ShoppingBag, Truck, Gift, ShieldCheck, Sparkles, Layers } from "lucide-react";
 import comboService from "../../services/comboService";
 import productService from "../../services/productService";
 import cartService from "../../services/cartService";
 import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
-import { ROUTES } from "../../constants/routes";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
+// Trợ thủ phân giải ảnh chi tiết theo loại sản phẩm trong trường hợp sản phẩm DB chưa có ảnh
+const getItemImage = (productName = "", categoryName = "") => {
+    const text = (String(productName) + " " + String(categoryName)).toLowerCase();
+    if (text.includes("kính") || text.includes("aviator") || text.includes("glasses")) {
+        return "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("giày") || text.includes("sneaker") || text.includes("oxford") || text.includes("shoe")) {
+        return "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("nhẫn") || text.includes("ring")) {
+        return "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("túi") || text.includes("crossbody") || text.includes("balo") || text.includes("ba lô") || text.includes("bag")) {
+        return "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("đồng hồ") || text.includes("watch") || text.includes("chronograph")) {
+        return "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("cà vạt") || text.includes("tie") || text.includes("ghim") || text.includes("cufflinks")) {
+        return "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("thắt lưng") || text.includes("dây nịt") || text.includes("belt")) {
+        return "https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("ví") || text.includes("wallet")) {
+        return "https://images.unsplash.com/photo-1627123424574-724758594e93?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("nước hoa") || text.includes("perfume")) {
+        return "https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=600&auto=format&fit=crop&q=80";
+    }
+    if (text.includes("dây chuyền") || text.includes("vòng cổ") || text.includes("necklace")) {
+        return "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80";
+    }
+    return "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600&auto=format&fit=crop&q=80";
+};
+
 export default function ComboDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
-    
+
     const [combo, setCombo] = useState(null);
     const [gallery, setGallery] = useState([]);
     const [comboItems, setComboItems] = useState([]);
@@ -25,7 +61,8 @@ export default function ComboDetail() {
     const [mainImage, setMainImage] = useState(null);
     const [quantity, setQuantity] = useState(1);
     const [isZoomOpen, setIsZoomOpen] = useState(false);
-    
+    const [isDescExpanded, setIsDescExpanded] = useState(false);
+
     // Mapping from productId to selected variantId
     const [selections, setSelections] = useState({});
     const [addingToCart, setAddingToCart] = useState(false);
@@ -37,31 +74,90 @@ export default function ComboDetail() {
                 const comboData = await comboService.getById(id);
                 const galleryData = await comboService.getGalleryImages(id);
                 const itemsData = await comboService.getComboItems(id);
-                
+
                 setCombo(comboData);
-                
-                const galleryUrls = galleryData.map(img => img.imageUrl);
-                const allImages = [comboData.imageUrl, ...galleryUrls].filter(Boolean);
-                
-                setGallery(allImages);
-                setMainImage(allImages[0] || "/assets/images/placeholder.jpg");
-                
-                // Fetch variants for each combo item
-                const enrichedItems = await Promise.all(itemsData.map(async (item) => {
-                    try {
-                        const variants = await productService.getVariants(item.product.productId);
-                        // Default selection if only 1 variant
-                        if (variants && variants.length === 1) {
-                            setSelections(prev => ({ ...prev, [item.product.productId]: variants[0].variantId }));
+
+                // 1. Ảnh bìa cover chính của Combo
+                const comboCover = comboData?.imageUrl;
+
+                // 2. Ảnh thư viện riêng của Combo từ bảng ComboImage
+                const comboGalleryUrls = (galleryData || []).map((img) => img.imageUrl).filter(Boolean);
+
+                // 3. Ảnh chi tiết từng món đồ trong Combo & tự động chọn biến thể
+                const defaultSelections = {};
+                const productDetailImages = [];
+
+                const enrichedItems = await Promise.all(
+                    (itemsData || []).map(async (item) => {
+                        let pImage = item.product?.imageUrl;
+
+                        try {
+                            const [variants, prodImages] = await Promise.all([
+                                productService.getVariants(item.product.productId),
+                                productService.getImages(item.product.productId),
+                            ]);
+
+                            // Nếu sản phẩm chưa có ảnh trực tiếp, lấy ảnh từ bảng ProductImage
+                            if (!pImage && prodImages && prodImages.length > 0) {
+                                const thumb = prodImages.find((img) => img.isThumbnail) || prodImages[0];
+                                pImage = thumb?.imageUrl;
+                            }
+
+                            // Tự động kích hoạt biến thể đầu tiên còn hàng
+                            const activeVariants = (variants || []).filter((v) => v.status !== "inactive");
+                            if (activeVariants.length > 0) {
+                                defaultSelections[item.product.productId] = activeVariants[0].variantId;
+                            }
+
+                            // Fallback ảnh theo loại sản phẩm nếu DB chưa upload ảnh
+                            if (!pImage) {
+                                pImage = getItemImage(item.product.productName, item.product.category?.categoryName);
+                            }
+
+                            if (pImage) {
+                                productDetailImages.push({
+                                    url: pImage,
+                                    name: item.product.productName,
+                                });
+                            }
+
+                            return { ...item, variants: variants || [], imageUrl: pImage };
+                        } catch (e) {
+                            const fallbackImg = getItemImage(item.product.productName);
+                            if (fallbackImg) {
+                                productDetailImages.push({
+                                    url: fallbackImg,
+                                    name: item.product.productName,
+                                });
+                            }
+                            return { ...item, variants: [], imageUrl: fallbackImg };
                         }
-                        return { ...item, variants: variants || [] };
-                    } catch (e) {
-                        return { ...item, variants: [] };
+                    })
+                );
+
+                // 4. Tổng hợp danh sách ảnh cho khung detail bên trái:
+                // Thứ tự: [Ảnh Cover chính] -> [Ảnh chi tiết từng món trong Combo] -> [Ảnh gallery khác]
+                const combinedImages = [];
+                const seenUrls = new Set();
+
+                const addImage = (url) => {
+                    if (url && !seenUrls.has(url)) {
+                        seenUrls.add(url);
+                        combinedImages.push(url);
                     }
-                }));
-                
+                };
+
+                if (comboCover) addImage(comboCover);
+                productDetailImages.forEach((p) => addImage(p.url));
+                comboGalleryUrls.forEach((url) => addImage(url));
+
+                setGallery(combinedImages);
+                setMainImage(combinedImages[0] || comboCover || "/assets/images/placeholder.jpg");
+
+                setSelections(defaultSelections);
                 setComboItems(enrichedItems);
             } catch (error) {
+                console.error("Lỗi tải thông tin combo:", error);
                 setError("Không thể tải thông tin combo");
             } finally {
                 setLoading(false);
@@ -72,15 +168,14 @@ export default function ComboDetail() {
     }, [id]);
 
     const handleSelectVariant = (productId, variantId) => {
-        setSelections(prev => ({
+        setSelections((prev) => ({
             ...prev,
-            [productId]: variantId
+            [productId]: variantId,
         }));
     };
 
     const handleAddToCart = async () => {
-        // Validate all products have a variant selected
-        const unselectedItem = comboItems.find(item => !selections[item.product.productId]);
+        const unselectedItem = comboItems.find((item) => !selections[item.product.productId]);
         if (unselectedItem) {
             toast.warning(`Vui lòng chọn phân loại cho: ${unselectedItem.product.productName}`);
             return;
@@ -90,21 +185,21 @@ export default function ComboDetail() {
         try {
             let selectionDetails = [];
             let comboVariantIds = [];
-            comboItems.forEach(item => {
+            comboItems.forEach((item) => {
                 const variantId = selections[item.product.productId];
-                const variant = item.variants.find(v => v.variantId === variantId);
+                const variant = item.variants.find((v) => v.variantId === variantId);
                 const desc = variant ? [variant.color, variant.size].filter(Boolean).join(" - ") : "Mặc định";
                 selectionDetails.push(`${item.product.productName}: ${desc}`);
                 if (variant) {
                     comboVariantIds.push(variant.variantId);
                 }
             });
-            
+
             const payload = {
                 comboId: combo.comboId,
                 quantity: quantity,
                 comboSelections: selectionDetails.join(" | "),
-                comboVariantIds: comboVariantIds
+                comboVariantIds: comboVariantIds,
             };
 
             await cartService.addItem(payload, quantity, {
@@ -114,8 +209,8 @@ export default function ComboDetail() {
                 imageUrl: mainImage,
             });
             toast.success("Đã thêm Combo vào giỏ hàng");
-            
-            // Dispatch event to update cart count in navbar
+
+            // Cập nhật số lượng giỏ hàng trên Navbar
             window.dispatchEvent(new CustomEvent("cart-updated"));
         } catch (error) {
             toast.error(error.message || "Thêm vào giỏ hàng thất bại");
@@ -124,47 +219,71 @@ export default function ComboDetail() {
         }
     };
 
-    if (loading) return <div className="p-20 text-center text-textPrimary opacity-40 uppercase tracking-widest text-sm bg-primary min-h-screen">Đang tải...</div>;
-    if (error) return <div className="p-20 text-center text-red-500 bg-primary min-h-screen">{error}</div>;
+    if (loading) {
+        return (
+            <div className="pt-32 pb-24 text-center text-textSecondary uppercase tracking-widest text-xs bg-primary min-h-screen">
+                <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-accentGold border-t-transparent mb-3" />
+                <p>Đang tải chi tiết combo...</p>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="pt-32 pb-24 text-center text-red-500 bg-primary min-h-screen">
+                <p className="text-base font-semibold">{error}</p>
+                <Link to="/combos" className="mt-4 inline-block text-xs uppercase tracking-wider text-accentGold underline">
+                    Quay lại danh sách combo
+                </Link>
+            </div>
+        );
+    }
+
     if (!combo) return null;
 
-    return (
-        <div className="bg-primary text-textPrimary font-body min-h-screen selection:bg-accentGold selection:text-black">
-            <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-12">
+    const discountPercent =
+        combo.originalPrice && combo.originalPrice > combo.price
+            ? Math.round(((combo.originalPrice - combo.price) / combo.originalPrice) * 100)
+            : 0;
 
+    return (
+        <div className="bg-primary text-textPrimary font-body min-h-screen pt-[88px] pb-16 selection:bg-accentGold selection:text-black transition-colors duration-300">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+                
                 {/* Breadcrumb */}
-                <div className="text-sm font-light text-textSecondary mb-8 flex items-center gap-2">
+                <div className="text-xs font-light text-textSecondary mb-6 flex items-center gap-1.5 flex-wrap">
                     <Link to="/" className="hover:text-textPrimary transition">Trang chủ</Link>
                     <span>/</span>
-                    <Link to="/combos" className="hover:text-textPrimary transition text-gray-400">Combo</Link>
+                    <Link to="/combos" className="hover:text-textPrimary transition">Combo</Link>
                     <span>/</span>
-                    <span className="text-gray-400">{combo.comboName}</span>
+                    <span className="text-textSecondary/60 line-clamp-1">{combo.comboName}</span>
                 </div>
 
-                {/* 2 Cột lớn: Trái chứa (Thumbnails + Ảnh Main), Phải chứa Thông tin */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-
-                    {/* VÙNG HIỂN THỊ ẢNH (Bên trái - Chiếm 7/12 cột) */}
-                    <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                        {/* Cột nhỏ dọc bên trái chứa Ảnh phụ (Thumbnails) */}
+                {/* Khung hiển thị chính: Cột trái (Ảnh) & Cột phải (Mua hàng) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+                    
+                    {/* CỘT TRÁI: KHUNG ẢNH (Chiếm 7/12 cột, với cột thumbnail chi tiết bên trái) */}
+                    <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                        
+                        {/* Cột các khung ảnh detail bên tay trái ảnh cover chính */}
                         {gallery.length > 1 && (
                             <div className="hidden md:flex md:col-span-2 flex-col">
-                                <div
-                                    className="flex flex-col gap-3 max-h-[580px] overflow-y-auto pl-1 custom-scrollbar overscroll-contain"
-                                    style={{ direction: 'rtl' }}
-                                >
-                                    <div style={{ direction: 'ltr' }} className="flex flex-col gap-3">
-                                        {gallery.map((img, i) => (
-                                            <button
-                                                key={i}
-                                                onClick={() => setMainImage(img)}
-                                                className={`aspect-square w-full flex-shrink-0 overflow-hidden bg-secondary border transition duration-200 ${mainImage === img ? "border-borderColor" : "border-transparent opacity-40 hover:opacity-100"
-                                                    }`}
-                                            >
-                                                <img src={img} alt={`${combo.comboName}-${i}`} className="w-full h-full object-cover" />
-                                            </button>
-                                        ))}
-                                    </div>
+                                <div className="flex flex-col gap-2.5 max-h-[480px] overflow-y-auto custom-scrollbar pr-1">
+                                    {gallery.map((img, i) => (
+                                        <button
+                                            key={i}
+                                            type="button"
+                                            onClick={() => setMainImage(img)}
+                                            className={`aspect-square w-full rounded-xl overflow-hidden bg-secondary border transition-all duration-200 cursor-pointer ${
+                                                mainImage === img
+                                                    ? "border-accentGold shadow-sm ring-2 ring-accentGold/60 scale-[1.02]"
+                                                    : "border-borderColor/60 opacity-60 hover:opacity-100 hover:border-accentGold/40"
+                                            }`}
+                                            title={i === 0 ? "Ảnh bìa toàn cảnh Combo" : `Ảnh chi tiết món #${i}`}
+                                        >
+                                            <img src={img} alt={`Detail ${i + 1}`} className="w-full h-full object-cover" />
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
                         )}
@@ -172,126 +291,222 @@ export default function ComboDetail() {
                         {/* Khung Ảnh Chính */}
                         <div
                             onClick={() => setIsZoomOpen(true)}
-                            className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative md:h-[580px] w-full bg-secondary overflow-hidden cursor-zoom-in group`}
+                            className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative h-[380px] sm:h-[440px] md:h-[480px] w-full rounded-2xl bg-secondary overflow-hidden cursor-zoom-in group border border-borderColor shadow-sm`}
                             title="Click để phóng to ảnh"
                         >
-                            {combo.status === 'active' && (
-                                <span className="absolute top-4 right-4 bg-accentGold text-black font-semibold text-[10px] tracking-widest uppercase px-2 py-0.5 z-10 shadow-md">ƯU ĐÃI</span>
-                            )}
+                            {/* Badges trên ảnh */}
+                            <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+                                {discountPercent > 0 ? (
+                                    <span className="bg-red-600 text-white font-bold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded shadow-md">
+                                        Tiết kiệm {discountPercent}%
+                                    </span>
+                                ) : (
+                                    <span className="bg-accentGold text-black font-bold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded shadow-md">
+                                        Ưu đãi
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className="absolute top-3 right-3 z-10">
+                                <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1 border border-white/10 shadow">
+                                    <Layers className="w-3 h-3 text-accentGold" />
+                                    <span>Set phối sẵn ({comboItems.length} món)</span>
+                                </span>
+                            </div>
+
                             <img
                                 src={mainImage}
                                 alt={combo.comboName}
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
-                            {/* Hover overlay hint */}
-                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-                                <span className="bg-black/80 border border-accentGold/60 text-accentGold text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-2 shadow-xl backdrop-blur-sm transform translate-y-2 group-hover:translate-y-0 transition-transform">
+
+                            {/* Hint phóng to ảnh */}
+                            <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
+                                <span className="bg-black/80 border border-accentGold/60 text-accentGold text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-xl backdrop-blur-sm">
                                     🔍 Nhấn để xem ảnh phóng to
                                 </span>
                             </div>
                         </div>
+
+                        {/* Thumbnails ngang trên màn hình mobile */}
+                        {gallery.length > 1 && (
+                            <div className="flex md:hidden gap-2 mt-1 overflow-x-auto pb-1 w-full col-span-1">
+                                {gallery.map((img, i) => (
+                                    <button
+                                        key={i}
+                                        type="button"
+                                        onClick={() => setMainImage(img)}
+                                        className={`h-14 w-14 shrink-0 rounded-xl overflow-hidden bg-secondary border transition-all cursor-pointer ${
+                                            mainImage === img
+                                                ? "border-accentGold ring-2 ring-accentGold/60"
+                                                : "border-borderColor/60 opacity-60"
+                                        }`}
+                                    >
+                                        <img src={img} alt={`Detail ${i + 1}`} className="w-full h-full object-cover" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
-                    {/* VÙNG THÔNG TIN SẢN PHẨM (Chiếm 5/12 cột) */}
-                    <div className="lg:col-span-5 h-[627.5px] flex flex-col justify-between border border-transparent">
-                        <div className="overflow-y-auto pr-2 custom-scrollbar flex-1 mb-4 overscroll-contain">
-                            <p className="text-textSecondary uppercase tracking-[0.2em] text-xs mb-2">
-                                VELARO COMBO
-                            </p>
+                    {/* CỘT PHẢI: THÔNG TIN VÀ CHỌN PHÂN LOẠI (Chiếm 5/12 cột, hiển thị tự nhiên vừa tầm mắt) */}
+                    <div className="lg:col-span-5 flex flex-col justify-start">
+                        
+                        {/* Eyebrow */}
+                        <div className="flex items-center gap-1.5 text-accentGold text-[11px] font-semibold uppercase tracking-[0.2em] mb-1.5">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Velaro Curated Collection</span>
+                        </div>
 
-                            <h1 className="text-3xl md:text-4xl lg:text-4xl font-light tracking-wide uppercase text-textPrimary mb-4 leading-tight">
-                                {combo.comboName}
-                            </h1>
+                        {/* Tên Combo */}
+                        <h1 className="text-2xl sm:text-3xl font-luxury font-bold uppercase tracking-wide text-textPrimary leading-tight mb-2.5">
+                            {combo.comboName}
+                        </h1>
 
-                            <div className="flex items-center gap-4 mb-2">
-                                <span className="text-2xl font-medium text-[#cca43b]">{combo.price ? formatVND(combo.price) : "Liên hệ"}</span>
-                                {combo.originalPrice && combo.originalPrice > combo.price && (
-                                    <span className="text-lg font-light text-textSecondary line-through">{formatVND(combo.originalPrice)}</span>
-                                )}
-                            </div>
+                        {/* Giá combo & Tiết kiệm */}
+                        <div className="flex items-baseline gap-3 pb-3.5 border-b border-borderColor">
+                            <span className="text-2xl sm:text-3xl font-bold text-accentGold tracking-tight">
+                                {combo.price ? formatVND(combo.price) : "Liên hệ"}
+                            </span>
+                            {combo.originalPrice && combo.originalPrice > combo.price && (
+                                <span className="text-sm sm:text-base font-light text-textMuted line-through">
+                                    {formatVND(combo.originalPrice)}
+                                </span>
+                            )}
+                        </div>
 
-                            <hr className="border-borderColor mt-6 mb-6" />
+                        {/* KHU VỰC CHỌN PHÂN LOẠI (HIỂN THỊ NGAY VỪA TẦM MẮT KHÔNG PHẢI CUỘN) */}
+                        {comboItems.length > 0 && (
+                            <div className="my-4 p-3.5 sm:p-4 rounded-xl bg-secondary/70 border border-borderColor/80 shadow-xs">
+                                <div className="flex items-center justify-between mb-3 pb-2 border-b border-borderColor/50">
+                                    <span className="text-xs font-bold uppercase tracking-wider text-textPrimary flex items-center gap-1.5">
+                                        <Layers className="w-3.5 h-3.5 text-accentGold" />
+                                        Các món trong Combo ({comboItems.length})
+                                    </span>
+                                    <span className="text-[11px] text-accentGold font-medium">Click ảnh để xem phóng to</span>
+                                </div>
 
-                            <div className="mt-4">
-                                <p className="text-sm font-semibold text-[#cca43b] mb-3">Mô tả Combo</p>
-                                <p className="text-xs md:text-sm text-textPrimary leading-relaxed font-normal whitespace-pre-wrap">
-                                    {combo.description || "Chưa có thông tin mô tả chi tiết."}
-                                </p>
-                            </div>
-                            
-                            {/* Chọn Sản phẩm trong Combo */}
-                            {comboItems.length > 0 && (
-                                <div className="mb-6 bg-secondary p-4 rounded border border-borderColor/30">
-                                    <p className="text-sm font-semibold uppercase tracking-widest mb-4">Các sản phẩm trong Combo</p>
-                                    <div className="flex flex-col gap-5">
-                                        {comboItems.map((item, idx) => (
-                                            <div key={idx} className="border-b border-borderColor/50 pb-4 last:border-0 last:pb-0">
-                                                <div className="flex justify-between items-center mb-2">
-                                                    <span className="text-sm font-medium">{item.product.productName}</span>
-                                                    <span className="text-xs text-textSecondary">SL: {item.quantity}</span>
+                                <div className="space-y-3">
+                                    {comboItems.map((item, idx) => (
+                                        <div key={idx} className="pb-3 border-b border-borderColor/40 last:border-0 last:pb-0">
+                                            <div className="flex justify-between items-center text-xs font-medium mb-1.5">
+                                                <div className="flex items-center gap-2">
+                                                    {item.imageUrl && (
+                                                        <img
+                                                            src={item.imageUrl}
+                                                            alt={item.product.productName}
+                                                            onClick={() => setMainImage(item.imageUrl)}
+                                                            className="w-7 h-7 rounded-md object-cover border border-borderColor/80 cursor-pointer hover:border-accentGold hover:scale-105 transition-all shadow-2xs"
+                                                            title="Bấm để xem ảnh món này trên khung lớn"
+                                                        />
+                                                    )}
+                                                    <span className="text-textPrimary font-semibold">{item.product.productName}</span>
                                                 </div>
-                                                
-                                                {/* Hiển thị Variant Selection */}
-                                                {item.variants && item.variants.length > 0 ? (
-                                                    <div className="flex flex-wrap gap-2 mt-2">
-                                                        {item.variants.filter(v => v.status !== 'inactive').map((v) => {
+                                                <span className="text-textMuted text-[11px]">SL: {item.quantity}</span>
+                                            </div>
+
+                                            {/* Variant Pills */}
+                                            {item.variants && item.variants.length > 0 ? (
+                                                <div className="flex flex-wrap gap-1.5 mt-1">
+                                                    {item.variants
+                                                        .filter((v) => v.status !== "inactive")
+                                                        .map((v) => {
                                                             const isSelected = selections[item.product.productId] === v.variantId;
                                                             return (
                                                                 <button
                                                                     key={v.variantId}
+                                                                    type="button"
                                                                     onClick={() => handleSelectVariant(item.product.productId, v.variantId)}
-                                                                    className={`px-3 py-1.5 text-xs border transition-all ${
+                                                                    className={`px-2.5 py-1 text-xs rounded-md border transition-all cursor-pointer ${
                                                                         isSelected
-                                                                            ? "border-accentGold text-accentGold bg-accentGold/10 font-medium"
-                                                                            : "border-borderColor text-textSecondary hover:border-accentGold hover:text-accentGold"
+                                                                            ? "border-accentGold text-accentGold bg-accentGold/10 font-bold shadow-xs"
+                                                                            : "border-borderColor text-textSecondary hover:border-accentGold/60 hover:text-textPrimary bg-primary/40"
                                                                     }`}
                                                                 >
                                                                     {[v.color, v.size].filter(Boolean).join(" - ") || "Mặc định"}
                                                                 </button>
                                                             );
                                                         })}
-                                                    </div>
-                                                ) : (
-                                                    <p className="text-xs text-red-500 italic">Sản phẩm này đang tạm hết hàng</p>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
+                                                </div>
+                                            ) : (
+                                                <p className="text-[11px] text-red-500 italic">Sản phẩm này đang tạm hết phân loại</p>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
-                            )}
+                            </div>
+                        )}
 
-                            <div className="mb-4">
-                                <p className="text-sm font-light text-textSecondary mb-2">Số lượng Combo</p>
-                                <div className="flex items-center border border-borderColor w-32 bg-secondary">
+                        {/* SỐ LƯỢNG VÀ NÚT THÊM VÀO GIỎ HÀNG */}
+                        <div className="space-y-3 mb-5">
+                            <div className="flex items-center gap-3">
+                                <span className="text-xs text-textSecondary font-medium">Số lượng:</span>
+                                <div className="flex items-center border border-borderColor rounded-lg bg-secondary overflow-hidden">
                                     <button
-                                        onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                                        className="w-10 h-10 flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-lg"
+                                        type="button"
+                                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                                        className="w-8 h-8 flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-base cursor-pointer"
                                     >
                                         −
                                     </button>
-                                    <span className="flex-1 text-center text-sm font-light text-textPrimary">{quantity}</span>
+                                    <span className="w-10 text-center text-xs font-semibold text-textPrimary">{quantity}</span>
                                     <button
-                                        onClick={() => setQuantity(q => q + 1)}
-                                        className="w-10 h-10 flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-lg"
+                                        type="button"
+                                        onClick={() => setQuantity((q) => q + 1)}
+                                        className="w-8 h-8 flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-base cursor-pointer"
                                     >
                                         +
                                     </button>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="mt-4 pb-12">
                             <button
+                                type="button"
                                 onClick={handleAddToCart}
                                 disabled={addingToCart || comboItems.length === 0}
-                                className={`w-full text-xs font-semibold uppercase tracking-[0.2em] py-4 flex items-center justify-center gap-2 transition duration-300 bg-accentGold hover:bg-accentHover text-black disabled:opacity-50 disabled:cursor-not-allowed`}
+                                className="w-full text-xs font-bold uppercase tracking-[0.16em] py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 transition duration-300 bg-accentGold hover:bg-accentHover text-black shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                                </svg>
-                                {addingToCart ? "Đang xử lý..." : "Thêm vào giỏ hàng"}
+                                <ShoppingBag className="w-4 h-4 stroke-[2]" />
+                                <span>{addingToCart ? "Đang thêm vào giỏ..." : "Thêm vào giỏ hàng"}</span>
                             </button>
                         </div>
+
+                        {/* MÔ TẢ COMBO (Được đặt bên dưới nút mua, có nút Thu gọn / Xem thêm) */}
+                        <div className="pt-3 border-t border-borderColor/60">
+                            <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-xs font-bold uppercase tracking-wider text-accentGold">Mô tả bộ sưu tập</span>
+                                {combo.description && combo.description.length > 140 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsDescExpanded(!isDescExpanded)}
+                                        className="text-[11px] text-textSecondary hover:text-accentGold font-medium flex items-center gap-0.5 transition-colors cursor-pointer"
+                                    >
+                                        {isDescExpanded ? "Thu gọn" : "Xem thêm"}
+                                        {isDescExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                    </button>
+                                )}
+                            </div>
+                            <p className={`text-xs text-textSecondary leading-relaxed transition-all duration-300 ${!isDescExpanded ? "line-clamp-2" : ""}`}>
+                                {combo.description || "Bộ sưu tập phụ kiện nam cao cấp phối hợp hoàn hảo từ Velaro, chuẩn gu lịch lãm."}
+                            </p>
+                        </div>
+
+                        {/* CAM KẾT DỊCH VỤ VELARO */}
+                        <div className="mt-4 grid grid-cols-3 gap-2 py-2.5 px-3 rounded-xl bg-secondary/50 border border-borderColor/60 text-[10.5px] text-textSecondary">
+                            <div className="flex items-center gap-1.5">
+                                <Truck className="w-3.5 h-3.5 text-accentGold shrink-0" />
+                                <span>Giao toàn quốc</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <Gift className="w-3.5 h-3.5 text-accentGold shrink-0" />
+                                <span>Hộp quà cao cấp</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <ShieldCheck className="w-3.5 h-3.5 text-accentGold shrink-0" />
+                                <span>Đổi trả 7 ngày</span>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 

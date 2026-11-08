@@ -217,30 +217,39 @@ const CheckoutPage = () => {
         }
     };
 
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // ── Custom React-Select styles (Thanh lịch & Kích thước vừa vặn) ──────────
     const customStyles = {
         control: (provided, state) => ({
             ...provided,
             backgroundColor: 'transparent',
             border: 'none',
-            borderBottom: state.isFocused ? '2px solid var(--text-primary)' : '2px solid var(--border-color)',
+            borderBottom: state.isFocused ? '1.5px solid var(--text-primary)' : '1px solid var(--border-color)',
             borderRadius: 0,
             boxShadow: 'none',
             padding: 0,
-            minHeight: '48px',
-            '&:hover': { borderBottom: '2px solid var(--text-primary)' }
+            minHeight: '40px',
+            '&:hover': { borderBottom: '1.5px solid var(--text-primary)' }
         }),
         valueContainer: (provided) => ({ ...provided, padding: '0' }),
-        input: (provided) => ({ ...provided, margin: '0', padding: '0', fontSize: '1rem', color: 'var(--text-primary)' }),
-        singleValue: (provided) => ({ ...provided, fontSize: '1rem', color: 'var(--text-primary)' }),
-        placeholder: (provided) => ({ ...provided, fontSize: '1rem', color: 'var(--text-muted)' }),
+        input: (provided) => ({ ...provided, margin: '0', padding: '0', fontSize: '0.875rem', color: 'var(--text-primary)' }),
+        singleValue: (provided) => ({ ...provided, fontSize: '0.875rem', color: 'var(--text-primary)', fontWeight: '500' }),
+        placeholder: (provided) => ({ ...provided, fontSize: '0.875rem', color: 'var(--text-muted)' }),
         indicatorSeparator: () => ({ display: 'none' }),
-        menu: (provided) => ({ ...provided, zIndex: 50, backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-color)' }),
+        dropdownIndicator: (provided) => ({ ...provided, color: 'var(--text-muted)', padding: '4px' }),
+        menu: (provided) => ({
+            ...provided,
+            zIndex: 50,
+            backgroundColor: 'var(--bg-primary)',
+            border: '1px solid var(--border-color)',
+            borderRadius: '10px',
+            overflow: 'hidden',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+        }),
         option: (provided, state) => ({
             ...provided,
+            fontSize: '0.875rem',
             color: 'var(--text-primary)',
-            backgroundColor: state.isFocused ? 'var(--bg-secondary)' : 'transparent',
+            backgroundColor: state.isSelected ? 'var(--bg-secondary)' : state.isFocused ? 'var(--bg-tertiary)' : 'transparent',
             cursor: 'pointer'
         })
     };
@@ -315,35 +324,42 @@ const CheckoutPage = () => {
         }
     };
 
-    const inputClass = "w-full bg-transparent border-0 border-b-2 border-borderColor focus:ring-0 focus:border-textPrimary px-0 py-3 text-base text-textPrimary font-medium placeholder-gray-400 transition-colors";
-    const labelClass = "block text-sm font-semibold text-textSecondary uppercase tracking-wider mb-1";
+    const inputClass = "w-full bg-transparent border-0 border-b border-borderColor focus:ring-0 focus:border-textPrimary px-0 py-2 sm:py-2.5 text-sm text-textPrimary font-medium placeholder-textMuted/60 transition-colors";
+    const labelClass = "block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1";
 
     const totalPayment = Math.max(0, amount - voucherDiscount + shippingFee);
 
     return (
-        <div className="min-h-screen bg-primary pt-8 pb-20">
-            <div className="max-w-6xl mx-auto p-6">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                    <div className="lg:col-span-2 space-y-10">
-                        <section>
-                            <h2 className="text-lg font-bold text-textPrimary uppercase tracking-widest mb-8 flex items-center gap-4">
-                                <span className="w-8 h-0.5 bg-textPrimary"></span>
-                                Thông tin giao hàng
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+        <div className="min-h-screen bg-primary pt-6 sm:pt-8 pb-16 transition-colors duration-300">
+            <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+                    
+                    {/* ── CỘT TRÁI: FORM GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN (7/12 cột) ── */}
+                    <div className="lg:col-span-7 space-y-8">
+                        
+                        {/* Section 1: Thông tin giao hàng */}
+                        <section className="bg-secondary/30 p-5 sm:p-6 rounded-2xl border border-borderColor/60 space-y-6">
+                            <div className="flex items-center gap-3 pb-3 border-b border-borderColor">
+                                <span className="w-1.5 h-4 bg-accentGold rounded-full"></span>
+                                <h2 className="text-sm sm:text-base font-bold text-textPrimary uppercase tracking-[0.16em]">
+                                    Thông tin giao hàng
+                                </h2>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
                                 <div>
                                     <label className={labelClass}>Họ và tên <span className="text-red-500">*</span></label>
-                                    <input type="text" name="fullName" value={shippingInfo.fullName} onChange={handleInputChange} className={inputClass} placeholder="Nhập họ và tên" />
+                                    <input type="text" name="fullName" value={shippingInfo.fullName} onChange={handleInputChange} className={inputClass} placeholder="Nguyễn Văn A" />
                                     {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName}</p>}
                                 </div>
                                 <div>
                                     <label className={labelClass}>Số điện thoại <span className="text-red-500">*</span></label>
-                                    <input type="text" name="phone" value={shippingInfo.phone} onChange={handleInputChange} className={inputClass} placeholder="Nhập số điện thoại" />
+                                    <input type="text" name="phone" value={shippingInfo.phone} onChange={handleInputChange} className={inputClass} placeholder="09xxxxxxxx" />
                                     {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className={labelClass}>Email <span className="text-red-500">*</span></label>
-                                    <input type="email" name="email" value={shippingInfo.email} onChange={handleInputChange} className={inputClass} placeholder="Nhập email" />
+                                    <input type="email" name="email" value={shippingInfo.email} onChange={handleInputChange} className={inputClass} placeholder="email@example.com" />
                                     {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
                                 </div>
 
@@ -390,109 +406,176 @@ const CheckoutPage = () => {
 
                                 <div className="md:col-span-2">
                                     <label className={labelClass}>Địa chỉ chi tiết <span className="text-red-500">*</span></label>
-                                    <input type="text" name="address" value={shippingInfo.address} onChange={handleInputChange} className={inputClass} placeholder="Số nhà, tên đường..." />
+                                    <input type="text" name="address" value={shippingInfo.address} onChange={handleInputChange} className={inputClass} placeholder="Số nhà, tên đường, khu dân cư..." />
                                     {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address}</p>}
                                 </div>
                             </div>
                         </section>
 
-                        <section>
-                            <h2 className="text-lg font-bold text-textPrimary uppercase tracking-widest mb-6 flex items-center gap-4">
-                                <span className="w-8 h-0.5 bg-textPrimary"></span>
-                                Phương thức thanh toán
-                            </h2>
-                            <div className="space-y-4">
-                                <label onClick={() => setPaymentMethod('cod')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'cod' ? 'border-[#151b2b] bg-textPrimary/5' : 'border-borderColor hover:border-borderColor bg-primary'}`}>
-                                    <div className="flex items-center gap-4">
-                                        <input type="radio" name="payment" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="w-5 h-5 text-[#151b2b] focus:ring-[#151b2b] border-borderColor" />
+                        {/* Section 2: Phương thức thanh toán */}
+                        <section className="bg-secondary/30 p-5 sm:p-6 rounded-2xl border border-borderColor/60 space-y-4">
+                            <div className="flex items-center gap-3 pb-3 border-b border-borderColor">
+                                <span className="w-1.5 h-4 bg-accentGold rounded-full"></span>
+                                <h2 className="text-sm sm:text-base font-bold text-textPrimary uppercase tracking-[0.16em]">
+                                    Phương thức thanh toán
+                                </h2>
+                            </div>
+
+                            <div className="space-y-3">
+                                {/* COD */}
+                                <label
+                                    onClick={() => setPaymentMethod('cod')}
+                                    className={`flex items-center justify-between p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200 ${
+                                        paymentMethod === 'cod'
+                                            ? 'border-accentGold bg-accentGold/10 shadow-xs'
+                                            : 'border-borderColor hover:border-borderColor/80 bg-primary/40'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3.5">
+                                        <input
+                                            type="radio"
+                                            name="payment"
+                                            value="cod"
+                                            checked={paymentMethod === 'cod'}
+                                            onChange={() => setPaymentMethod('cod')}
+                                            className="w-4 h-4 text-accentGold focus:ring-accentGold accent-accentGold cursor-pointer"
+                                        />
                                         <div>
-                                            <p className="font-semibold text-textPrimary">Thanh toán khi nhận hàng (COD)</p>
-                                            <p className="text-sm text-textSecondary">Thanh toán bằng tiền mặt khi giao hàng</p>
+                                            <p className="text-xs sm:text-sm font-semibold text-textPrimary">Thanh toán khi nhận hàng (COD)</p>
+                                            <p className="text-[11px] sm:text-xs text-textSecondary mt-0.5">Thanh toán bằng tiền mặt khi giao hàng</p>
                                         </div>
                                     </div>
-                                    <img src={codLogo} alt="COD" className="w-16 h-10 object-contain" />
+                                    <img src={codLogo} alt="COD" className="w-12 h-7 object-contain" />
                                 </label>
 
-                                <label onClick={() => setPaymentMethod('vnpay')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'vnpay' ? 'border-[#151b2b] bg-textPrimary/5' : 'border-borderColor hover:border-borderColor bg-primary'}`}>
-                                    <div className="flex items-center gap-4">
-                                        <input type="radio" name="payment" value="vnpay" checked={paymentMethod === 'vnpay'} onChange={() => setPaymentMethod('vnpay')} className="w-5 h-5 text-[#151b2b] focus:ring-[#151b2b] border-borderColor" />
+                                {/* VNPAY */}
+                                <label
+                                    onClick={() => setPaymentMethod('vnpay')}
+                                    className={`flex items-center justify-between p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200 ${
+                                        paymentMethod === 'vnpay'
+                                            ? 'border-accentGold bg-accentGold/10 shadow-xs'
+                                            : 'border-borderColor hover:border-borderColor/80 bg-primary/40'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3.5">
+                                        <input
+                                            type="radio"
+                                            name="payment"
+                                            value="vnpay"
+                                            checked={paymentMethod === 'vnpay'}
+                                            onChange={() => setPaymentMethod('vnpay')}
+                                            className="w-4 h-4 text-accentGold focus:ring-accentGold accent-accentGold cursor-pointer"
+                                        />
                                         <div>
-                                            <p className="font-semibold text-textPrimary">Cổng thanh toán VNPAY</p>
-                                            <p className="text-sm text-textSecondary">Thẻ ATM / VNPAY-QR / Thẻ Visa, Master</p>
+                                            <p className="text-xs sm:text-sm font-semibold text-textPrimary">Cổng thanh toán VNPAY</p>
+                                            <p className="text-[11px] sm:text-xs text-textSecondary mt-0.5">Thẻ ATM / VNPAY-QR / Thẻ Visa, Master</p>
                                         </div>
                                     </div>
-                                    <img src={vnpayLogo} alt="VNPAY" className="h-9 w-24 object-contain rounded-md" />
+                                    <img src={vnpayLogo} alt="VNPAY" className="h-7 w-20 object-contain rounded-md" />
                                 </label>
 
-                                <label onClick={() => setPaymentMethod('sepay')} className={`flex items-center justify-between p-5 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'sepay' ? 'border-[#151b2b] bg-textPrimary/5' : 'border-borderColor hover:border-borderColor bg-primary'}`}>
-                                    <div className="flex items-center gap-4">
-                                        <input type="radio" name="payment" value="sepay" checked={paymentMethod === 'sepay'} onChange={() => setPaymentMethod('sepay')} className="w-5 h-5 text-[#151b2b] focus:ring-[#151b2b] border-borderColor" />
+                                {/* VietQR */}
+                                <label
+                                    onClick={() => setPaymentMethod('sepay')}
+                                    className={`flex items-center justify-between p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200 ${
+                                        paymentMethod === 'sepay'
+                                            ? 'border-accentGold bg-accentGold/10 shadow-xs'
+                                            : 'border-borderColor hover:border-borderColor/80 bg-primary/40'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3.5">
+                                        <input
+                                            type="radio"
+                                            name="payment"
+                                            value="sepay"
+                                            checked={paymentMethod === 'sepay'}
+                                            onChange={() => setPaymentMethod('sepay')}
+                                            className="w-4 h-4 text-accentGold focus:ring-accentGold accent-accentGold cursor-pointer"
+                                        />
                                         <div>
-                                            <p className="font-semibold text-textPrimary">Chuyển khoản VietQR</p>
-                                            <p className="text-sm text-textSecondary">Quét mã QR để thanh toán tự động</p>
+                                            <p className="text-xs sm:text-sm font-semibold text-textPrimary">Chuyển khoản VietQR</p>
+                                            <p className="text-[11px] sm:text-xs text-textSecondary mt-0.5">Quét mã QR để thanh toán tự động</p>
                                         </div>
                                     </div>
-                                    <img src={vietqrLogo} alt="VietQR" className="w-20 h-10 object-contain" />
+                                    <img src={vietqrLogo} alt="VietQR" className="w-16 h-7 object-contain" />
                                 </label>
                             </div>
                         </section>
                     </div>
 
-                    {/* ── Order Summary ── */}
-                    <div className="lg:col-span-1">
-                        <div className="bg-tertiary p-6 rounded-xl border border-borderColor sticky top-24">
-                            <h2 className="text-lg font-bold text-textPrimary uppercase tracking-widest mb-6">Đơn hàng của bạn</h2>
+                    {/* ── CỘT PHẢI: TÓM TẮT ĐƠN HÀNG STICKY (5/12 cột) ── */}
+                    <div className="lg:col-span-5">
+                        <div className="bg-secondary/60 p-5 sm:p-6 rounded-2xl border border-borderColor shadow-lg backdrop-blur-md sticky top-24 space-y-5">
+                            <h2 className="text-xs sm:text-sm font-bold text-textPrimary uppercase tracking-[0.16em] pb-3 border-b border-borderColor">
+                                Đơn hàng của bạn ({cartItems.length})
+                            </h2>
 
-                            {/* Cart items */}
-                            <div className="space-y-4 mb-6 max-h-100 overflow-y-auto pr-2 custom-scrollbar">
+                            {/* Danh sách mặt hàng */}
+                            <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1.5 custom-scrollbar">
                                 {cartItems.map((item, index) => (
-                                    <div key={index} className="flex gap-4 items-center bg-primary p-3 rounded-lg border border-gray-100 shadow-sm">
-                                        <div className="relative">
-                                            <img src={item.imageUrl} alt={item.productName} className="w-16 h-16 object-cover rounded-md" />
-                                            <span className="absolute -top-2 -right-2 bg-gray-600 text-primary text-xs w-5 h-5 flex items-center justify-center rounded-full">{item.quantity}</span>
+                                    <div key={index} className="flex gap-3 items-center bg-primary/60 p-2.5 rounded-xl border border-borderColor/60 shadow-2xs">
+                                        <div className="relative shrink-0">
+                                            <img src={item.imageUrl} alt={item.productName} className="w-13 h-13 object-cover rounded-lg bg-tertiary border border-borderColor/50" />
+                                            <span className="absolute -top-1.5 -right-1.5 bg-accentGold text-black font-bold text-[10px] w-4.5 h-4.5 flex items-center justify-center rounded-full shadow-xs">
+                                                {item.quantity}
+                                            </span>
                                         </div>
-                                        <div className="flex-1">
-                                            <h3 className="text-sm font-bold text-textPrimary line-clamp-2">{item.productName}</h3>
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-xs font-semibold text-textPrimary truncate">{item.productName}</h3>
                                             {item.comboId ? (
                                                 item.comboSelections && (
-                                                    <div className="text-xs text-textSecondary mt-1 space-y-0.5">
+                                                    <div className="text-[11px] text-textSecondary mt-0.5 space-y-0.5">
                                                         {item.comboSelections.split(' | ').map((sel, idx) => (
-                                                            <p key={idx}>• {sel}</p>
+                                                            <p key={idx} className="truncate">• {sel}</p>
                                                         ))}
                                                     </div>
                                                 )
                                             ) : (
-                                                <p className="text-xs text-textSecondary mt-1">
+                                                <p className="text-[11px] text-textSecondary mt-0.5 truncate">
                                                     {[item.color, item.size].filter(Boolean).join(' / ')}
                                                 </p>
                                             )}
-                                            <p className="text-sm font-semibold text-yellow-600 mt-1">{((item.price || item.unitPrice || 0) * item.quantity).toLocaleString('vi-VN')}₫</p>
+                                            <p className="text-xs font-bold text-accentGold mt-1">
+                                                {((item.price || item.unitPrice || 0) * item.quantity).toLocaleString('vi-VN')}₫
+                                            </p>
                                         </div>
                                     </div>
                                 ))}
                             </div>
 
-                            {/* ── Voucher input ── */}
-                            <div className="mb-5">
+                            {/* ── Mã giảm giá / Voucher ── */}
+                            <div className="pt-2 border-t border-borderColor/60">
                                 {voucherInfo ? (
-                                    <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2.5">
+                                    <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-green-600 text-lg">🎟️</span>
+                                            <span className="text-base leading-none">🎟️</span>
                                             <div>
-                                                <p className="text-sm font-bold text-green-700">{voucherCode.toUpperCase()}</p>
-                                                <p className="text-xs text-green-600">Giảm {voucherDiscount.toLocaleString('vi-VN')}₫</p>
+                                                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{voucherCode.toUpperCase()}</p>
+                                                <p className="text-[11px] text-emerald-600/90 dark:text-emerald-400/90">Giảm {voucherDiscount.toLocaleString('vi-VN')}₫</p>
                                             </div>
                                         </div>
-                                        <button onClick={handleRemoveVoucher} className="text-textMuted hover:text-red-500 transition-colors text-lg leading-none">&times;</button>
+                                        <button
+                                            type="button"
+                                            onClick={handleRemoveVoucher}
+                                            className="text-textMuted hover:text-red-500 transition-colors text-base leading-none px-1.5 cursor-pointer"
+                                            title="Gỡ voucher"
+                                        >
+                                            &times;
+                                        </button>
                                     </div>
                                 ) : (
-                                    <div>
-                                        <div className="flex justify-between items-center mb-2">
-                                            <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider">Mã giảm giá</label>
-                                            <button onClick={() => setShowVouchers(!showVouchers)} className="text-xs text-blue-500 hover:underline">
-                                                {showVouchers ? 'Ẩn danh sách Voucher' : 'Xem Voucher khả dụng'}
+                                    <div className="space-y-2">
+                                        <div className="flex justify-between items-center">
+                                            <label className="block text-[11px] font-semibold text-textSecondary uppercase tracking-wider">Mã giảm giá</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowVouchers(!showVouchers)}
+                                                className="text-[11px] font-semibold text-accentGold hover:underline cursor-pointer"
+                                            >
+                                                {showVouchers ? 'Ẩn danh sách' : 'Xem Voucher khả dụng'}
                                             </button>
                                         </div>
+
                                         {showVouchers && (() => {
                                             const itemCount = cartItems.length || 1;
                                             const eligibleVouchers = availableVouchers.filter(v =>
@@ -500,10 +583,10 @@ const CheckoutPage = () => {
                                                 itemCount >= (v.minItemQuantity || 1)
                                             );
                                             if (eligibleVouchers.length === 0) {
-                                                return <p className="text-xs text-textSecondary mb-3 italic">Không có voucher nào phù hợp với đơn hàng hiện tại.</p>;
+                                                return <p className="text-xs text-textSecondary italic">Không có voucher nào phù hợp với đơn hàng hiện tại.</p>;
                                             }
                                             return (
-                                                <div className="mb-3 space-y-2 max-h-52 overflow-y-auto pr-1 custom-scrollbar">
+                                                <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
                                                     {eligibleVouchers.map(v => {
                                                         const discountText = v.discountType === 'percentage'
                                                             ? `Giảm ${v.discountValue}%${v.maxDiscount ? ` (tối đa ${Number(v.maxDiscount).toLocaleString('vi-VN')}₫)` : ''}`
@@ -512,19 +595,16 @@ const CheckoutPage = () => {
                                                             <div
                                                                 key={v.voucherCode}
                                                                 onClick={() => handleSelectSuggestedVoucher(v.voucherCode)}
-                                                                className="p-3 border border-blue-200 bg-blue-50/60 rounded-lg flex justify-between items-center cursor-pointer hover:bg-blue-100 hover:border-blue-400 transition-all"
+                                                                className="p-2.5 border border-accentGold/30 bg-accentGold/5 rounded-xl flex justify-between items-center cursor-pointer hover:bg-accentGold/10 transition-all"
                                                             >
                                                                 <div className="flex items-center gap-2">
-                                                                    <span className="text-base">🎟️</span>
+                                                                    <span className="text-sm">🎟️</span>
                                                                     <div>
-                                                                        <p className="text-xs font-bold text-blue-700">{v.voucherCode}</p>
-                                                                        <p className="text-[10px] text-blue-600">{discountText}</p>
-                                                                        {v.minOrderValue > 0 && (
-                                                                            <p className="text-[10px] text-gray-400 italic">Đơn tối thiểu: {Number(v.minOrderValue).toLocaleString('vi-VN')}₫</p>
-                                                                        )}
+                                                                        <p className="text-xs font-bold text-accentGold">{v.voucherCode}</p>
+                                                                        <p className="text-[10px] text-textSecondary">{discountText}</p>
                                                                     </div>
                                                                 </div>
-                                                                <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-semibold whitespace-nowrap">Áp dụng</span>
+                                                                <span className="text-[10px] bg-accentGold text-black px-2 py-0.5 rounded-full font-bold uppercase whitespace-nowrap">Áp dụng</span>
                                                             </div>
                                                         );
                                                     })}
@@ -539,50 +619,63 @@ const CheckoutPage = () => {
                                                 onChange={e => { setVoucherCode(e.target.value.toUpperCase()); setVoucherError(''); }}
                                                 onKeyDown={e => e.key === 'Enter' && handleApplyVoucher()}
                                                 placeholder="Nhập mã voucher"
-                                                className="flex-1 bg-primary border border-borderColor rounded-lg px-3 py-2 text-sm text-textPrimary placeholder-gray-400 focus:outline-none focus:border-textPrimary transition-colors"
+                                                className="flex-1 bg-primary/80 border border-borderColor rounded-xl px-3 py-2 text-xs text-textPrimary placeholder:text-textMuted/60 focus:outline-none focus:border-accentGold transition-colors"
                                             />
                                             <button
+                                                type="button"
                                                 onClick={handleApplyVoucher}
                                                 disabled={voucherLoading}
-                                                className="px-3 py-2 bg-textPrimary text-primary text-xs font-semibold rounded-lg hover:opacity-80 transition-colors disabled:opacity-50 whitespace-nowrap uppercase tracking-wider"
+                                                className="px-3.5 py-2 bg-textPrimary text-primary hover:bg-accentGold hover:text-black text-xs font-bold rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap uppercase tracking-wider cursor-pointer"
                                             >
                                                 {voucherLoading ? '...' : 'Áp dụng'}
                                             </button>
                                         </div>
-                                        {voucherError && <p className="text-red-500 text-xs mt-1.5">{voucherError}</p>}
+                                        {voucherError && <p className="text-red-500 text-xs">{voucherError}</p>}
                                     </div>
                                 )}
                             </div>
 
-                            {/* Totals */}
-                            <div className="border-t border-borderColor pt-4 space-y-3 mb-6">
-                                <div className="flex justify-between text-sm text-textSecondary">
+                            {/* Chi tiết thanh toán */}
+                            <div className="border-t border-borderColor/70 pt-3.5 space-y-2 text-xs">
+                                <div className="flex justify-between text-textSecondary">
                                     <span>Tạm tính</span>
-                                    <span>{amount.toLocaleString('vi-VN')}₫</span>
+                                    <span className="font-semibold text-textPrimary">{amount.toLocaleString('vi-VN')}₫</span>
                                 </div>
                                 {voucherDiscount > 0 && (
-                                    <div className="flex justify-between text-sm text-green-600">
+                                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
                                         <span>Giảm giá</span>
                                         <span>- {voucherDiscount.toLocaleString('vi-VN')}₫</span>
                                     </div>
                                 )}
-                                <div className="flex justify-between text-sm text-textSecondary">
+                                <div className="flex justify-between text-textSecondary">
                                     <span>Phí vận chuyển</span>
-                                    <span className="text-textPrimary font-medium">
+                                    <span className="text-textPrimary font-semibold">
                                         {shippingFee > 0 ? `${shippingFee.toLocaleString('vi-VN')}₫` : (shippingInfo.ward ? 'Đang tính...' : 'Vui lòng chọn địa chỉ')}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="border-t border-borderColor pt-4 mb-8 flex justify-between items-center">
-                                <span className="text-base font-bold text-textPrimary uppercase tracking-wider">Tổng cộng</span>
-                                <span className="text-2xl font-bold text-yellow-600">{totalPayment.toLocaleString('vi-VN')}₫</span>
+                            {/* Tổng cộng */}
+                            <div className="border-t border-borderColor/70 pt-3 flex justify-between items-baseline">
+                                <div>
+                                    <span className="text-xs uppercase tracking-wider font-bold text-textPrimary">Tổng cộng</span>
+                                    <p className="text-[10px] text-textSecondary font-light">Đã bao gồm thuế GTGT</p>
+                                </div>
+                                <span className="text-xl sm:text-2xl font-luxury font-bold text-accentGold">
+                                    {totalPayment.toLocaleString('vi-VN')}₫
+                                </span>
                             </div>
 
+                            {/* Nút Hoàn tất đặt hàng */}
                             <button
+                                type="button"
                                 onClick={handlePayment}
                                 disabled={loading || amount <= 0 || (shippingInfo.ward && shippingFee === 0)}
-                                className={`w-full py-4 rounded-lg font-bold text-white tracking-widest uppercase transition-all duration-300 shadow-md ${(loading || amount <= 0) ? 'bg-gray-400 cursor-not-allowed' : 'bg-accentGold hover:bg-accentHover hover:shadow-xl'}`}
+                                className={`w-full py-3.5 rounded-xl font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 shadow-md ${
+                                    (loading || amount <= 0)
+                                        ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
+                                        : 'bg-accentGold hover:bg-accentHover text-black hover:shadow-xl cursor-pointer'
+                                }`}
                             >
                                 {loading ? 'Đang xử lý...' : 'Hoàn tất đặt hàng'}
                             </button>

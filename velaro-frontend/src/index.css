@@ -60,7 +60,19 @@
         translate: 0 var(--reveal-shift, 0px);
         scale: var(--reveal-scale, 1);
         filter: blur(var(--reveal-blur, 0px));
+        transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                    translate 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                    scale 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                    filter 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         will-change: opacity, translate, scale, filter;
+    }
+    .home-scroll-enabled [data-scroll-reveal][data-revealed="true"] {
+        opacity: 1 !important;
+        translate: 0 0 !important;
+        scale: 1 !important;
+        filter: none !important;
+        will-change: auto !important;
+        transition: none !important;
     }
     .home-scroll-root .home-pin-heading {
         position: relative;

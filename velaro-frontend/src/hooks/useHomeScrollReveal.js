@@ -14,9 +14,30 @@ export default function useHomeScrollReveal(rootRef) {
     let frame = 0;
     const shifts = new WeakMap();
     const focused = new WeakSet();
+    const maxProgressMap = new WeakMap();
+    const revealedSet = new WeakSet();
+    const maxStageProgressMap = new WeakMap();
 
     const applyElementState = (element, progress) => {
-      const p = preference.matches || focused.has(element) ? 1 : clamp(progress, 0, 1);
+      if (revealedSet.has(element)) return;
+
+      const prevP = maxProgressMap.get(element) || 0;
+      const rawP = preference.matches || focused.has(element) ? 1 : clamp(progress, 0, 1);
+      // Strictly monotonic progress: elements reveal on scroll down, but NEVER hide on scroll up
+      const p = Math.max(prevP, rawP);
+      maxProgressMap.set(element, p);
+
+      if (p >= 0.92) {
+        revealedSet.add(element);
+        element.setAttribute("data-revealed", "true");
+        element.style.setProperty("--reveal-opacity", "1");
+        element.style.setProperty("--reveal-shift", "0px");
+        element.style.setProperty("--reveal-scale", "1");
+        element.style.setProperty("--reveal-blur", "0px");
+        shifts.set(element, 0);
+        return;
+      }
+
       // Smooth cubic ease-out after a distinct threshold so elements visibly emerge on scroll
       const eased = 1 - Math.pow(1 - p, 3);
       const shift = (1 - eased) * 68;
@@ -45,12 +66,18 @@ export default function useHomeScrollReveal(rootRef) {
 
         stage.classList.toggle("is-pinned-stage", isPinnedStage);
 
+        const pendingItems = items.filter((item) => !revealedSet.has(item));
+
         if (isPinnedStage) {
           const pinDistance = Math.max(120, stageRect.height - viewportHeight);
           const entryLead = height * 0.38;
           const totalTravel = entryLead + pinDistance * 0.88;
           const scrolled = height * 0.52 - stageRect.top;
-          const stageProgress = clamp(scrolled / totalTravel, 0, 1);
+          const rawStageProgress = clamp(scrolled / totalTravel, 0, 1);
+
+          const prevStageProgress = maxStageProgressMap.get(stage) || 0;
+          const stageProgress = Math.max(prevStageProgress, rawStageProgress);
+          maxStageProgressMap.set(stage, stageProgress);
 
           stage.style.setProperty("--stage-progress", stageProgress.toFixed(4));
 
@@ -64,21 +91,23 @@ export default function useHomeScrollReveal(rootRef) {
             );
           }
 
-          const maxStep = items.reduce(
-            (max, item) => Math.max(max, Number(item.dataset.scrollReveal) || 0),
-            0
-          );
+          if (pendingItems.length > 0) {
+            const maxStep = items.reduce(
+              (max, item) => Math.max(max, Number(item.dataset.scrollReveal) || 0),
+              0
+            );
 
-          items.forEach((item) => {
-            const step = Number(item.dataset.scrollReveal) || 0;
-            const windowSpan = Math.min(0.36, 1 / Math.max(1.6, maxStep + 1.25));
-            const stepStart =
-              maxStep === 0
-                ? 0
-                : (step / (maxStep + 0.35)) * (1 - windowSpan);
-            const itemProgress = (stageProgress - stepStart) / windowSpan;
-            applyElementState(item, itemProgress);
-          });
+            pendingItems.forEach((item) => {
+              const step = Number(item.dataset.scrollReveal) || 0;
+              const windowSpan = Math.min(0.36, 1 / Math.max(1.6, maxStep + 1.25));
+              const stepStart =
+                maxStep === 0
+                  ? 0
+                  : (step / (maxStep + 0.35)) * (1 - windowSpan);
+              const itemProgress = (stageProgress - stepStart) / windowSpan;
+              applyElementState(item, itemProgress);
+            });
+          }
         } else {
           // Viewport-driven progressive reveal when not full-stage pinned (mobile or multi-row grids)
           const rawProgress = clamp(
@@ -86,26 +115,34 @@ export default function useHomeScrollReveal(rootRef) {
             0,
             1
           );
-          stage.style.setProperty("--stage-progress", rawProgress.toFixed(4));
+          const prevStageProgress = maxStageProgressMap.get(stage) || 0;
+          const stageProgress = Math.max(prevStageProgress, rawProgress);
+          maxStageProgressMap.set(stage, stageProgress);
+          stage.style.setProperty("--stage-progress", stageProgress.toFixed(4));
 
-          items.forEach((item) => {
-            const currentShift = shifts.get(item) || 0;
-            const top = item.getBoundingClientRect().top - currentShift;
-            const stagger = Math.min(Number(item.dataset.scrollReveal) || 0, 6) * 75;
-            // Reveal right in the active viewing zone (78% -> 38% of viewport height)
-            const progress = (height * 0.8 - top - stagger) / (height * 0.38);
-            applyElementState(item, progress);
-          });
+          if (pendingItems.length > 0) {
+            pendingItems.forEach((item) => {
+              const currentShift = shifts.get(item) || 0;
+              const top = item.getBoundingClientRect().top - currentShift;
+              const stagger = Math.min(Number(item.dataset.scrollReveal) || 0, 6) * 75;
+              // Reveal right in the active viewing zone (78% -> 38% of viewport height)
+              const progress = (height * 0.8 - top - stagger) / (height * 0.38);
+              applyElementState(item, progress);
+            });
+          }
         }
       });
 
-      standaloneElements.forEach((element) => {
-        const currentShift = shifts.get(element) || 0;
-        const top = element.getBoundingClientRect().top - currentShift;
-        const stagger = Math.min(Number(element.dataset.scrollReveal) || 0, 6) * 75;
-        const progress = (height * 0.8 - top - stagger) / (height * 0.38);
-        applyElementState(element, progress);
-      });
+      const pendingStandalone = standaloneElements.filter((el) => !revealedSet.has(el));
+      if (pendingStandalone.length > 0) {
+        pendingStandalone.forEach((element) => {
+          const currentShift = shifts.get(element) || 0;
+          const top = element.getBoundingClientRect().top - currentShift;
+          const stagger = Math.min(Number(element.dataset.scrollReveal) || 0, 6) * 75;
+          const progress = (height * 0.8 - top - stagger) / (height * 0.38);
+          applyElementState(element, progress);
+        });
+      }
     };
 
     const schedule = () => {
@@ -124,6 +161,19 @@ export default function useHomeScrollReveal(rootRef) {
       standaloneElements = [...root.querySelectorAll("[data-scroll-reveal]")].filter(
         (el) => !stageItemSet.has(el)
       );
+
+      stages.forEach(({ items }) => {
+        items.forEach((item) => {
+          if (item.getAttribute("data-revealed") === "true") {
+            revealedSet.add(item);
+          }
+        });
+      });
+      standaloneElements.forEach((el) => {
+        if (el.getAttribute("data-revealed") === "true") {
+          revealedSet.add(el);
+        }
+      });
 
       schedule();
     };

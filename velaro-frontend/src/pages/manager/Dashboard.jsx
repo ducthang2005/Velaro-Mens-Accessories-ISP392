@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useLocation, Link } from "react-router-dom";
 import userService from "../../services/userService";
 import orderService from "../../services/orderService";
 import productService from "../../services/productService";
@@ -27,18 +28,23 @@ const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
 export default function Dashboard() {
-    const [activeTab, setActiveTab] = useState("dashboard");
+    const location = useLocation();
 
-    useEffect(() => {
-        const savedTab = sessionStorage.getItem("managerActiveTab");
-        if (savedTab) {
-            setActiveTab(savedTab);
-        }
-    }, []);
-
-    useEffect(() => {
-        sessionStorage.setItem("managerActiveTab", activeTab);
-    }, [activeTab]);
+    // Đồng bộ tab từ URL endpoint
+    const activeTab = useMemo(() => {
+        const path = location.pathname.toLowerCase();
+        if (path.includes("/manager/products")) return "products";
+        if (path.includes("/manager/categories")) return "categories";
+        if (path.includes("/manager/combos")) return "combos";
+        if (path.includes("/manager/orders")) return "orders";
+        if (path.includes("/manager/returns")) return "returns";
+        if (path.includes("/manager/shipments")) return "shipments";
+        if (path.includes("/manager/customers")) return "customers";
+        if (path.includes("/manager/brands")) return "brands";
+        if (path.includes("/manager/vouchers")) return "vouchers";
+        if (path.includes("/manager/inventory")) return "inventory";
+        return "dashboard";
+    }, [location.pathname]);
     const [stats, setStats] = useState({
         totalProducts: 0,
         totalUsers: 0,
@@ -188,17 +194,17 @@ export default function Dashboard() {
     }, [activeTab]);
 
     const quickLinks = [
-        { id: "dashboard", label: "Tổng quan", icon: LayoutDashboard },
-        { id: "products", label: "Sản phẩm", icon: Package },
-        { id: "categories", label: "Danh mục", icon: FolderTree },
-        { id: "combos", label: "Combo / Bộ sưu tập", icon: Layers },
-        { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
-        { id: "returns", label: "Trả hàng / Hoàn tiền", icon: RotateCcw },
-        { id: "shipments", label: "Vận chuyển", icon: Truck },
-        { id: "customers", label: "Khách hàng", icon: Users },
-        { id: "brands", label: "Thương hiệu", icon: Tags },
-        { id: "vouchers", label: "Voucher", icon: Ticket },
-        { id: "inventory", label: "Kho hàng", icon: Package },
+        { id: "dashboard", label: "Tổng quan", icon: LayoutDashboard, path: "/manager/dashboard" },
+        { id: "products", label: "Sản phẩm", icon: Package, path: "/manager/products" },
+        { id: "categories", label: "Danh mục", icon: FolderTree, path: "/manager/categories" },
+        { id: "combos", label: "Combo / Bộ sưu tập", icon: Layers, path: "/manager/combos" },
+        { id: "orders", label: "Đơn hàng", icon: ShoppingCart, path: "/manager/orders" },
+        { id: "returns", label: "Trả hàng / Hoàn tiền", icon: RotateCcw, path: "/manager/returns" },
+        { id: "shipments", label: "Vận chuyển", icon: Truck, path: "/manager/shipments" },
+        { id: "customers", label: "Khách hàng", icon: Users, path: "/manager/customers" },
+        { id: "brands", label: "Thương hiệu", icon: Tags, path: "/manager/brands" },
+        { id: "vouchers", label: "Voucher", icon: Ticket, path: "/manager/vouchers" },
+        { id: "inventory", label: "Kho hàng", icon: Package, path: "/manager/inventory" },
     ];
 
     const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
@@ -252,11 +258,11 @@ export default function Dashboard() {
                                 const Icon = link.icon;
                                 const isActive = activeTab === link.id;
                                 return (
-                                    <button
+                                    <Link
                                         key={link.id}
-                                        onClick={() => setActiveTab(link.id)}
+                                        to={link.path}
                                         className={`group flex items-center py-2 px-3 rounded-xl transition-all duration-300 w-full text-left ${isActive
-                                            ? "bg-textPrimary text-primary shadow-lg"
+                                            ? "bg-textPrimary text-primary shadow-lg font-semibold"
                                             : "bg-transparent text-textSecondary hover:bg-tertiary hover:text-textPrimary"
                                             }`}
                                     >
@@ -266,7 +272,7 @@ export default function Dashboard() {
                                         <span className={`font-medium ml-2 ${isActive ? "text-primary" : "text-textSecondary group-hover:text-textPrimary"}`}>
                                             {link.label}
                                         </span>
-                                    </button>
+                                    </Link>
                                 );
                             })}
                         </div>
@@ -406,7 +412,7 @@ export default function Dashboard() {
 
                     <div className={activeTab === 'categories' ? "block" : "hidden"}>
                         <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden border border-borderColor p-2">
-                            <CategoryList />
+                            <CategoryList isActive={activeTab === 'categories'} />
                         </div>
                     </div>
 

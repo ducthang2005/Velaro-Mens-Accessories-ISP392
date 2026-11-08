@@ -1,5 +1,6 @@
 // File: src/pages/staff/Dashboard.jsx
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useLocation, Link } from "react-router-dom";
 
 const statusInfo = (status) => {
     if (!status) return { label: "Không xác định", color: "bg-gray-500/10 text-textSecondary border-gray-500/20" };
@@ -51,7 +52,15 @@ export default function StaffDashboard() {
     const [tickets, setTickets] = useState([]);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [orderDetail, setOrderDetail] = useState(null);
-    const [tab, setTab] = useState("orders");
+    const location = useLocation();
+
+    // Đồng bộ tab từ URL endpoint
+    const tab = useMemo(() => {
+        const path = location.pathname.toLowerCase();
+        if (path.includes("/staff/support")) return "support";
+        if (path.includes("/staff/returns")) return "returns";
+        return "orders";
+    }, [location.pathname]);
     const [statusFilter, setStatusFilter] = useState("all");
     const [loadingDetail, setLoadingDetail] = useState(false);
     const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -501,15 +510,15 @@ export default function StaffDashboard() {
 
                 {/* Tabs */}
                 <div className="flex gap-2 mb-4">
-                    <button
-                        onClick={() => setTab("orders")}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${tab === "orders" ? "bg-textPrimary text-primary" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
+                    <Link
+                        to="/staff/orders"
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${tab === "orders" ? "bg-textPrimary text-primary shadow" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
                     >
                         Đơn hàng
-                    </button>
-                    <button
-                        onClick={() => setTab("support")}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${tab === "support" ? "bg-textPrimary text-primary" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
+                    </Link>
+                    <Link
+                        to="/staff/support"
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${tab === "support" ? "bg-textPrimary text-primary shadow" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
                     >
                         Yêu cầu hỗ trợ
                         {openTickets > 0 && (
@@ -517,10 +526,10 @@ export default function StaffDashboard() {
                                 {openTickets}
                             </span>
                         )}
-                    </button>
-                    <button
-                        onClick={() => setTab("returns")}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${tab === "returns" ? "bg-textPrimary text-primary" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
+                    </Link>
+                    <Link
+                        to="/staff/returns"
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition relative ${tab === "returns" ? "bg-textPrimary text-primary shadow" : "bg-secondary border border-borderColor text-textSecondary hover:bg-tertiary hover:text-textPrimary"}`}
                     >
                         Trả hàng
                         {pendingReturns > 0 && (
@@ -528,7 +537,7 @@ export default function StaffDashboard() {
                                 {pendingReturns}
                             </span>
                         )}
-                    </button>
+                    </Link>
                 </div>
 
                 {/* Tab: Orders */}

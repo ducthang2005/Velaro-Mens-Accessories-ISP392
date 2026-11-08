@@ -42,81 +42,111 @@ export default function ContactSection() {
     };
 
     return (
-        <section className="bg-secondary text-textPrimary py-20 px-6 md:px-20">
-            <div className="max-w-[1200px] mx-auto">
-                {/* Tiêu đề */}
-                <div className="mb-16">
-                    <h2 className="text-5xl font-serif mb-4">Liên hệ</h2>
-                    <p className="text-textSecondary max-w-lg">
+        <section className="bg-secondary text-textPrimary py-10 md:py-14 px-6 md:px-12 border-t border-borderColor/60 transition-colors duration-300">
+            <div className="max-w-[1140px] mx-auto">
+                {/* Tiêu đề mục liên hệ tinh gọn */}
+                <div className="mb-8 md:mb-10">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#a77d45] dark:text-[#cca43b]">
+                        Dịch Vụ Khách Hàng Cao Cấp
+                    </span>
+                    <h2 className="text-3xl md:text-4xl font-luxury font-bold text-textPrimary mt-1 mb-2 leading-tight">
+                        Liên hệ
+                    </h2>
+                    <p className="text-xs sm:text-sm text-textSecondary max-w-lg font-light leading-relaxed">
                         Trải nghiệm sự tinh xảo trong dịch vụ chăm sóc khách hàng.
-                        Đội ngũ chuyên gia của chúng tôi luôn sẵn sàng hỗ trợ quý khách trên toàn cầu.
+                        Đội ngũ chuyên gia của chúng tôi luôn sẵn sàng hỗ trợ quý khách.
                     </p>
                 </div>
 
-                {/* Nội dung chính chia 2 cột */}
-                <div className="grid md:grid-cols-2 gap-16">
+                {/* Nội dung chính chia 2 cột cân đối */}
+                <div className="grid md:grid-cols-12 gap-8 lg:gap-10 items-start">
 
-                    {/* Cột trái: Thông tin */}
-                    <div className="space-y-12">
+                    {/* Cột trái: Thông tin liên hệ & Showroom (5/12 cột) */}
+                    <div className="md:col-span-5 space-y-6">
                         <div>
-                            <h4 className="text-[11px] uppercase tracking-[0.3em] text-textMuted mb-6">Hệ thống cửa hàng</h4>
-                            <div className="grid grid-cols-2 gap-8">
-                                <div>
-                                    <h3 className="font-semibold mb-2">FPTU</h3>
-                                    <p className="text-textSecondary text-sm mb-2">7 Đ. D1, Tăng Nhơn Phú, Hồ Chí Minh 700000, Việt Nam</p>
+                            <h4 className="text-[11px] uppercase tracking-[0.2em] font-bold text-[#a77d45] dark:text-[#cca43b] mb-3">
+                                Hệ thống cửa hàng
+                            </h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-4 text-xs">
+                                <div className="p-3 rounded-xl bg-primary/40 border border-borderColor/50">
+                                    <h3 className="font-semibold text-textPrimary mb-1">FPTU SHOWROOM</h3>
+                                    <p className="text-textSecondary leading-relaxed text-[11px]">7 Đ. D1, Tăng Nhơn Phú, Thủ Đức, TP. Hồ Chí Minh</p>
                                 </div>
-                                <div>
-                                    <h3 className="font-semibold mb-2">VELARO SHOWROOM</h3>
-                                    <p className="text-textSecondary text-sm mb-2">191 Lê Văn Việt, Hiệp Phú, Quận 9, Hồ Chí Minh, Vietnam</p>
+                                <div className="p-3 rounded-xl bg-primary/40 border border-borderColor/50">
+                                    <h3 className="font-semibold text-textPrimary mb-1">VELARO BOUTIQUE</h3>
+                                    <p className="text-textSecondary leading-relaxed text-[11px]">191 Lê Văn Việt, Hiệp Phú, Thủ Đức, TP. Hồ Chí Minh</p>
                                 </div>
                             </div>
                         </div>
 
                         <div>
-                            <h4 className="text-[11px] uppercase tracking-[0.3em] text-textMuted mb-6">Kết nối trực tuyến</h4>
-                            <p className="flex items-center gap-3 mb-3"><span className="text-xl">✉</span> velaro.fpt@gmail.com</p>
-                            <p className="flex items-center gap-3"><span className="text-xl">✆</span> 0393 702 857</p>
+                            <h4 className="text-[11px] uppercase tracking-[0.2em] font-bold text-[#a77d45] dark:text-[#cca43b] mb-2.5">
+                                Kết nối trực tuyến
+                            </h4>
+                            <div className="space-y-1.5 text-xs text-textSecondary">
+                                <p className="flex items-center gap-2">
+                                    <span className="text-accentGold">✉</span> 
+                                    <a href="mailto:velaro.fpt@gmail.com" className="hover:text-accentGold transition-colors">
+                                        velaro.fpt@gmail.com
+                                    </a>
+                                </p>
+                                <p className="flex items-center gap-2">
+                                    <span className="text-accentGold">✆</span> 
+                                    <a href="tel:0967567061" className="font-semibold text-textPrimary hover:text-accentGold transition-colors">
+                                        0967567061
+                                    </a>
+                                    <span className="text-[11px] text-textMuted">(8:00 - 21:00)</span>
+                                </p>
+                            </div>
                         </div>
 
-                        <div className="rounded-2xl overflow-hidden h-64 bg-tertiary">
+                        <div className="rounded-xl overflow-hidden h-40 sm:h-44 bg-tertiary border border-borderColor/60 shadow-xs">
                             <img
                                 src={contactImg}
-                                alt="Showroom"
-                                className="w-full h-full object-cover opacity-80"
+                                alt="Velaro Showroom"
+                                className="w-full h-full object-cover opacity-85 hover:scale-102 transition-transform duration-500"
                             />
                         </div>
                     </div>
 
-                    {/* Cột phải: Form */}
-                    <div className="bg-tertiary p-8 md:p-12 rounded-xl">
-                        <h3 className="text-3xl font-serif mb-8">Gửi liên hệ</h3>
-                        <form className="space-y-6" onSubmit={handleSubmit}>
+                    {/* Cột phải: Form Gửi liên hệ (7/12 cột) */}
+                    <div className="md:col-span-7 bg-tertiary/70 border border-borderColor/70 p-6 sm:p-8 rounded-2xl shadow-sm backdrop-blur-xs">
+                        <h3 className="text-xl sm:text-2xl font-luxury font-semibold mb-5 text-textPrimary">
+                            Gửi liên hệ
+                        </h3>
+                        <form className="space-y-4" onSubmit={handleSubmit}>
                             <div>
-                                <label className="block text-xs uppercase text-textMuted mb-2">Họ và tên</label>
+                                <label className="block text-[11px] uppercase font-semibold tracking-wider text-textSecondary mb-1.5">
+                                    Họ và tên <span className="text-red-500">*</span>
+                                </label>
                                 <input 
                                     type="text" 
-                                    className="w-full bg-transparent border-b border-borderColor py-2 focus:border-textPrimary outline-none" 
-                                    placeholder="Nhập tên của quý khách" 
+                                    className="w-full bg-primary/60 border border-borderColor rounded-xl px-3.5 py-2 text-xs sm:text-sm text-textPrimary placeholder:text-textMuted/60 focus:border-accentGold outline-none transition-colors" 
+                                    placeholder="Nhập họ và tên của quý khách" 
                                     value={formData.name}
                                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs uppercase text-textMuted mb-2">Email</label>
+                                    <label className="block text-[11px] uppercase font-semibold tracking-wider text-textSecondary mb-1.5">
+                                        Email <span className="text-red-500">*</span>
+                                    </label>
                                     <input 
                                         type="email" 
-                                        className="w-full bg-transparent border-b border-borderColor py-2 focus:border-textPrimary outline-none" 
+                                        className="w-full bg-primary/60 border border-borderColor rounded-xl px-3.5 py-2 text-xs sm:text-sm text-textPrimary placeholder:text-textMuted/60 focus:border-accentGold outline-none transition-colors" 
                                         placeholder="example@domain.com" 
                                         value={formData.email}
                                         onChange={(e) => setFormData({...formData, email: e.target.value})}
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs uppercase text-textMuted mb-2">Chủ đề</label>
+                                    <label className="block text-[11px] uppercase font-semibold tracking-wider text-textSecondary mb-1.5">
+                                        Chủ đề <span className="text-red-500">*</span>
+                                    </label>
                                     <input 
                                         type="text" 
-                                        className="w-full bg-transparent border-b border-borderColor py-2 focus:border-textPrimary outline-none" 
+                                        className="w-full bg-primary/60 border border-borderColor rounded-xl px-3.5 py-2 text-xs sm:text-sm text-textPrimary placeholder:text-textMuted/60 focus:border-accentGold outline-none transition-colors" 
                                         placeholder="Dịch vụ khách hàng" 
                                         value={formData.subject}
                                         onChange={(e) => setFormData({...formData, subject: e.target.value})}
@@ -124,9 +154,11 @@ export default function ContactSection() {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs uppercase text-textMuted mb-2">Tin nhắn</label>
+                                <label className="block text-[11px] uppercase font-semibold tracking-wider text-textSecondary mb-1.5">
+                                    Tin nhắn <span className="text-red-500">*</span>
+                                </label>
                                 <textarea 
-                                    className="w-full bg-transparent border-b border-borderColor py-2 h-32 focus:border-textPrimary outline-none resize-none" 
+                                    className="w-full bg-primary/60 border border-borderColor rounded-xl px-3.5 py-2 text-xs sm:text-sm text-textPrimary placeholder:text-textMuted/60 h-24 focus:border-accentGold outline-none resize-none transition-colors" 
                                     placeholder="Quý khách cần hỗ trợ điều gì?"
                                     value={formData.message}
                                     onChange={(e) => setFormData({...formData, message: e.target.value})}
@@ -135,7 +167,7 @@ export default function ContactSection() {
                             <button 
                                 type="submit"
                                 disabled={loading}
-                                className="w-full bg-textPrimary text-primary py-4 font-bold hover:bg-accentGold transition-colors duration-300 disabled:opacity-50"
+                                className="w-full py-3.5 rounded-xl bg-accentGold hover:bg-accentHover text-black text-xs font-bold uppercase tracking-[0.16em] shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-50 cursor-pointer"
                             >
                                 {loading ? "ĐANG GỬI..." : "GỬI TIN NHẮN"}
                             </button>

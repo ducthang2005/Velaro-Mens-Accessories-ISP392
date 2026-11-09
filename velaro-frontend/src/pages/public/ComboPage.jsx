@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Sparkles, Layers, ArrowRight, ShieldCheck, Gift, Truck } from "lucide-react";
 import comboService from "../../services/comboService";
 import AiChatBox from "../../components/ai/AiChatBox";
+import { PATHS } from "../../constants/paths";
 
 const FALLBACK_IMAGES = [
     "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&auto=format&fit=crop&q=80",
@@ -76,7 +77,7 @@ export default function ComboPage() {
                             return (
                                 <Link
                                     key={combo.comboId}
-                                    to={`/combo/${combo.comboId}`}
+                                    to={PATHS.COMBO_DETAIL(combo)}
                                     className="group flex flex-col rounded-2xl border border-borderColor bg-secondary overflow-hidden hover:border-accentGold/60 hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_8px_30px_rgba(204,164,59,0.08)] transition-all duration-300"
                                 >
                                     {/* Ảnh đại diện combo tỉ lệ vừa vặn */}

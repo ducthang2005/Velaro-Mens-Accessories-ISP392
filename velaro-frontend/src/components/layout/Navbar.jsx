@@ -14,6 +14,7 @@ import { ROUTES } from "../../constants/routes";
 import { ROLES } from "../../constants/role";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
+import { getCategoryUrl } from "../../utils/slugify";
 
 const navLinkClass = ({ isActive }) =>
     `relative py-6 text-sm transition-colors after:absolute after:bottom-4 after:left-0 after:h-px after:bg-[#a77d45] after:transition-all ${
@@ -152,16 +153,16 @@ export default function Navbar() {
         setIsMegaMenuOpen(false);
         setIsMobileOpen(false);
         if (categoryName) {
-            navigate(ROUTES.PRODUCTS, { state: { filterCategoryName: categoryName } });
+            navigate(getCategoryUrl(categoryName));
         } else {
-            navigate(ROUTES.PRODUCTS, { state: { filterCategoryName: null } });
+            navigate(ROUTES.PRODUCTS);
         }
     };
 
     const handleSearch = (event) => {
         event.preventDefault();
         if (search.trim()) {
-            navigate(ROUTES.PRODUCTS, { state: { searchTerm: search.trim() } });
+            navigate(`/products?search=${encodeURIComponent(search.trim())}`);
         } else {
             navigate(ROUTES.PRODUCTS);
         }
@@ -172,7 +173,7 @@ export default function Navbar() {
         event.preventDefault();
         setIsMegaMenuOpen(false);
         if (megaSearch.trim()) {
-            navigate(ROUTES.PRODUCTS, { state: { searchTerm: megaSearch.trim() } });
+            navigate(`/products?search=${encodeURIComponent(megaSearch.trim())}`);
         } else {
             navigate(ROUTES.PRODUCTS);
         }

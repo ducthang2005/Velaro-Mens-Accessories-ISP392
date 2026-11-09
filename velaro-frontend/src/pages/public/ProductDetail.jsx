@@ -7,12 +7,15 @@ import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
+import { PATHS } from "../../constants/paths";
+import { extractIdFromSlug, getProductDetailUrl } from "../../utils/slugify";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
 
 export default function ProductDetail() {
-    const { id } = useParams();
+    const { id: rawId } = useParams();
+    const id = extractIdFromSlug(rawId);
     const [product, setProduct] = useState(null);
     const [variants, setVariants] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -55,6 +58,12 @@ export default function ProductDetail() {
                     (prodData.images && prodData.images[0]) ||
                     "/assets/images/product1.jpg"
                 );
+
+                // Tự động chuẩn hóa URL hiển thị trên thanh địa chỉ nếu người dùng vào từ link cũ /products/72
+                const canonicalPath = getProductDetailUrl(prodData);
+                if (window.location.pathname !== canonicalPath) {
+                    window.history.replaceState(null, "", canonicalPath + window.location.search);
+                }
             } catch (err) {
                 console.error("Lỗi tải thông tin sản phẩm:", err);
                 setError("Không thể tải thông tin sản phẩm");
@@ -169,7 +178,7 @@ export default function ProductDetail() {
                     <span>/</span>
                     <Link to="/products" className="hover:text-textPrimary transition">Sản phẩm</Link>
                     <span>/</span>
-                    <Link to="/products" state={{ filterCategoryName: product.categoryName || "Phụ kiện da" }} className="hover:text-textPrimary transition">
+                    <Link to={PATHS.CATEGORY(product.categoryName)} className="hover:text-textPrimary transition">
                         {product.categoryName || "Phụ kiện da"}
                     </Link>
                     <span>/</span>

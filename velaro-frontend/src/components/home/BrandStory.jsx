@@ -20,8 +20,7 @@ export default function BrandStory() {
 
     // 3. Hàm xử lý khi click vào ô thương hiệu
     const handleBrandClick = (brandName) => {
-        // Chuyển hướng sang trang sản phẩm kèm theo state mang tên thương hiệu
-        navigate('/products', { state: { filterBrandName: brandName } });
+        navigate(`/products?brand=${encodeURIComponent(brandName)}`);
     };
 
     return (

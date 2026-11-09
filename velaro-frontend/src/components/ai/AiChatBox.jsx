@@ -1,6 +1,7 @@
 // File: src/components/AiChatBox.jsx
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getProductDetailUrl, getComboDetailUrl } from "../../utils/slugify";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 const CHAT_ENDPOINT = `${API_BASE_URL}/ai/chat`;
@@ -31,7 +32,7 @@ function ProductCard({ product }) {
             </div>
             <div className="border-t border-neutral-100 px-2 py-1.5">
 
-                <a href={`/products/${product.productId}`}
+                <a href={getProductDetailUrl(product)}
                     target="_blank"
                     rel="noreferrer"
                     className="block w-full text-center text-xs font-medium text-amber-600 hover:text-amber-700 py-0.5"
@@ -62,7 +63,7 @@ function ComboCard({ combo }) {
                 </div>
             </div>
             <div className="border-t border-neutral-100 px-2 py-1.5">
-                <a href={`/combo/${combo.comboId}`}
+                <a href={getComboDetailUrl(combo)}
                     target="_blank"
                     rel="noreferrer"
                     className="block w-full text-center text-xs font-medium text-amber-600 hover:text-amber-700 py-0.5"

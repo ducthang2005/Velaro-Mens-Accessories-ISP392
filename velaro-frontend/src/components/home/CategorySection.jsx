@@ -1,5 +1,6 @@
 import { ArrowRight, Compass } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { getCategoryUrl } from "../../utils/slugify";
 import walletImg from "../../assets/images/category/wallet.jpg";
 import watchImg from "../../assets/images/category/watch.jpg";
 import ringImg from "../../assets/images/category/ring.jpg";
@@ -16,7 +17,7 @@ export default function CategorySection() {
   const navigate = useNavigate();
 
   const openCategory = (categoryName) => {
-    navigate("/products", { state: { filterCategoryName: categoryName } });
+    navigate(getCategoryUrl(categoryName));
   };
 
   return (

@@ -65,11 +65,6 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
       newErrors.gender = "Giới tính không hợp lệ.";
     }
 
-    // 5. Address validation
-    if (!formData.address || !formData.address.trim()) {
-      newErrors.address = "Vui lòng nhập địa chỉ.";
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -81,8 +76,6 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
       setErrors(prev => ({ ...prev, [name]: null }));
     }
   };
-
-
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files[0];
@@ -96,7 +89,7 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
       };
       setProfile(updatedProfile);
       updateUser(updatedProfile);
-      toast.success('Tải ảnh đại diện thành công!')
+      toast.success('Tải ảnh đại diện thành công!');
     } catch (err) {
       toast.error("Lỗi khi tải ảnh lên");
     }
@@ -122,8 +115,6 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     }
   };
 
-
-
   return (
     <div className="h-full flex flex-col">
       <h3 className="text-xl font-bold border-b border-borderColor pb-4 mb-6 text-textPrimary">Chỉnh sửa thông tin</h3>
@@ -134,7 +125,6 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
           <input value={profile?.email || ''} disabled className={`${inputStyle} bg-tertiary cursor-not-allowed text-textSecondary`} />
         </div>
 
-        {/* Các trường khác giữ nguyên cấu trúc nhưng đổi class */}
         <div>
           <label className={labelStyle}>Họ và tên</label>
           <input name="fullName" value={formData.fullName} onChange={handleInfoChange} className={inputStyle} required />
@@ -158,19 +148,15 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
         <div>
           <label className={labelStyle}>Ngày sinh</label>
           <input type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleInfoChange} className={inputStyle} />
+          {errors.dateOfBirth && <p className={errorStyle}>{errors.dateOfBirth}</p>}
         </div>
 
-        <div>
-          <label className={labelStyle}>Địa chỉ</label>
-          <textarea name="address" value={formData.address} onChange={handleInfoChange} className={`${inputStyle} min-h-[80px] resize-none`} />
-        </div>
-
-        {/* Nút lưu & hủy đã ở đúng vị trí cuối cùng bên phải */}
+        {/* Nút lưu & hủy */}
         <div className="flex justify-end gap-3 mt-auto pt-6 border-t border-borderColor">
-          <button type="button" onClick={onCancel} className="px-6 py-2 border border-borderColor rounded hover:bg-tertiary transition text-textPrimary">
+          <button type="button" onClick={onCancel} className="px-6 py-2 border border-borderColor rounded hover:bg-tertiary transition text-textPrimary cursor-pointer">
             Hủy
           </button>
-          <button type="submit" disabled={loading} className="px-6 py-2 bg-textPrimary text-primary rounded hover:bg-textSecondary hover:text-white transition">
+          <button type="submit" disabled={loading} className="px-6 py-2 bg-textPrimary text-primary rounded hover:bg-textSecondary hover:text-white transition cursor-pointer">
             {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
           </button>
         </div>

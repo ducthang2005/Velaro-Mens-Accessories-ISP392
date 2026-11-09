@@ -8,7 +8,7 @@ const FALLBACK_IMAGES = [
     "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80",
     "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?w=800&auto=format&fit=crop&q=80",
 ];
-// import { PATHS } from "../../constants/paths"; // Will add PATHS.COMBO_DETAIL later if needed, for now just use string path
+import { PATHS } from "../../constants/paths";
 
 export default function ComboSection() {
     const [combos, setCombos] = useState([]);
@@ -73,7 +73,7 @@ export default function ComboSection() {
                                 <Link
                                     data-scroll-reveal={(index % 3) + 1}
                                     key={combo.comboId}
-                                    to={`/combo/${combo.comboId}`}
+                                    to={PATHS.COMBO_DETAIL(combo)}
                                     className="group cursor-pointer flex flex-col border border-borderColor rounded-2xl overflow-hidden hover:border-accentGold/60 hover:shadow-xl transition-all duration-300 bg-secondary"
                                 >
                                     <div className="relative h-[190px] sm:h-[200px] w-full overflow-hidden bg-tertiary">

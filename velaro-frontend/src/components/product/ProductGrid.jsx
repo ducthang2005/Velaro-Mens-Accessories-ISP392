@@ -55,7 +55,7 @@ export default function ProductGrid({
 
     return (
         <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
                 {visibleProducts.map((product) => (
                     <ProductCard
                         key={product.productId}

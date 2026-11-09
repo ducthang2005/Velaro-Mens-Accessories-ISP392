@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
+import { extractIdFromSlug, getComboDetailUrl } from "../../utils/slugify";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -49,7 +50,8 @@ const getItemImage = (productName = "", categoryName = "") => {
 };
 
 export default function ComboDetail() {
-    const { id } = useParams();
+    const { id: rawId } = useParams();
+    const id = extractIdFromSlug(rawId);
     const navigate = useNavigate();
     const { user } = useAuth();
 
@@ -76,6 +78,12 @@ export default function ComboDetail() {
                 const itemsData = await comboService.getComboItems(id);
 
                 setCombo(comboData);
+
+                // Tự động chuẩn hóa URL hiển thị trên thanh địa chỉ nếu người dùng vào từ link cũ /combo/1
+                const canonicalPath = getComboDetailUrl(comboData);
+                if (window.location.pathname !== canonicalPath) {
+                    window.history.replaceState(null, "", canonicalPath + window.location.search);
+                }
 
                 // 1. Ảnh bìa cover chính của Combo
                 const comboCover = comboData?.imageUrl;

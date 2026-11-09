@@ -24,10 +24,6 @@ export default function ProfileView({ profile, onEditClick, onChangePasswordClic
           <p className="text-xs text-textSecondary uppercase tracking-wider mb-1">Ngày sinh</p>
           <p className="font-medium text-lg">{profile.dateOfBirth || 'Chưa cập nhật'}</p>
         </div>
-        <div className="col-span-1 md:col-span-2">
-          <p className="text-xs text-textSecondary uppercase tracking-wider mb-1">Địa chỉ</p>
-          <p className="font-medium text-lg">{profile.address || 'Chưa cập nhật'}</p>
-        </div>
       </div>
 
       <div className="mt-10 flex items-center gap-6">

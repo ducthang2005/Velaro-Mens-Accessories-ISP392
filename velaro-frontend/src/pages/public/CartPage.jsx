@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import cartService from "../../services/cartService";
 import productService from "../../services/productService";
 import { ROUTES } from "../../constants/routes";
+import { PATHS } from "../../constants/paths";
 import { toast } from "react-toastify";
 
 const formatVND = (n) =>
@@ -170,7 +171,7 @@ export default function CartPage() {
                                     {suggestedProducts.map((prod) => (
                                         <Link
                                             key={prod.productId}
-                                            to={`/product/${prod.productId}`}
+                                            to={PATHS.PRODUCT_DETAIL(prod)}
                                             className="group flex flex-col p-3 rounded-2xl bg-secondary/40 hover:bg-secondary border border-borderColor hover:border-accentGold/60 transition-all duration-300"
                                         >
                                             <div className="aspect-square w-full rounded-xl overflow-hidden bg-tertiary mb-3 relative">

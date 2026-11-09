@@ -74,7 +74,7 @@ export default function FeaturedProduct() {
                             <Link
                                 data-scroll-reveal={index + 1}
                                 key={product.productId}
-                                to={PATHS.PRODUCT_DETAIL(product.productId)}
+                                to={PATHS.PRODUCT_DETAIL(product)}
                                 className="group relative flex flex-col rounded-3xl border border-[#ded8ce]/80 bg-white p-3.5 sm:p-4 shadow-sm hover:shadow-xl hover:border-[#a77d45]/50 transition-all duration-500 dark:border-white/10 dark:bg-[#1e1c19]"
                             >
                                 {/* Image Container */}

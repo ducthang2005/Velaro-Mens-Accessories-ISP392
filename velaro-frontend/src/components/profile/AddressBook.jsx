@@ -4,7 +4,7 @@ import { Plus, MapPin, Trash2, Edit3, Star, X } from "lucide-react";
 import { toast } from "react-toastify";
 import addressService from "../../services/addressService";
 import { shipmentService } from "../../services/shipmentService";
-import { formatTwoTierAddress } from "../../constants/vnAdminMergerMap";
+import { formatTwoTierAddress, vnSelectFilterOption, normalizeVN } from "../../constants/vnAdminMergerMap";
 
 export default function AddressBook({ user, profile }) {
     const userEmail = user?.email || profile?.email || "";
@@ -77,22 +77,43 @@ export default function AddressBook({ user, profile }) {
 
     const openEditModal = async (addr) => {
         setEditingAddress(addr);
+        let matchedProv = addr.mergedProvince || null;
+        if (matchedProv && mergedProvinces.length > 0) {
+            const normP = normalizeVN(matchedProv.name || matchedProv.id || "");
+            const foundP = mergedProvinces.find(
+                (p) => normalizeVN(p.name) === normP || normalizeVN(p.id) === normP
+            );
+            if (foundP) matchedProv = foundP;
+        }
+
         setForm({
             fullName: addr.fullName || "",
             phone: addr.phone || "",
-            mergedProvince: addr.mergedProvince || null,
+            mergedProvince: matchedProv,
             ward: addr.ward || null,
             detailAddress: addr.detailAddress || addr.address || "",
             isDefault: Boolean(addr.isDefault),
         });
         setFormErrors({});
 
-        // Tải danh sách Phường/Xã của tỉnh tương ứng
-        if (addr.mergedProvince) {
+        // Tải danh sách Phường/Xã mới (chuẩn 3.321 xã/phường 2025) của tỉnh tương ứng
+        if (matchedProv) {
             setLoadingWards(true);
             try {
-                const wardList = await shipmentService.getWardsByMergedProvince(addr.mergedProvince);
+                const wardList = await shipmentService.getWardsByMergedProvince(matchedProv);
                 setWards(wardList || []);
+                if (addr.ward && wardList?.length) {
+                    const normW = normalizeVN(addr.ward.WardName || addr.ward.name || "");
+                    const matchedW =
+                        wardList.find((w) => w.code && w.code === addr.ward.code) ||
+                        wardList.find((w) => normalizeVN(w.WardName) === normW) ||
+                        wardList.find((w) =>
+                            (w.oldUnits || []).some((u) => normalizeVN(u).includes(normW))
+                        );
+                    if (matchedW) {
+                        setForm((prev) => ({ ...prev, ward: matchedW }));
+                    }
+                }
             } catch (err) {
                 console.error("Lỗi tải phường xã khi chỉnh sửa:", err);
             } finally {
@@ -348,7 +369,7 @@ export default function AddressBook({ user, profile }) {
                             {editingAddress ? "Chỉnh sửa địa chỉ" : "Thêm địa chỉ nhận hàng"}
                         </h4>
                         <p className="text-xs text-textSecondary mb-5">
-                            Hệ thống áp dụng mô hình địa chỉ 2 cấp mới (Tỉnh/Thành $\rightarrow$ Phường/Xã) và tự động đối chiếu thông tin cũ.
+                            Hệ thống áp dụng mô hình địa chỉ 2 cấp mới (34 Tỉnh/Thành → 3.321 Phường/Xã sau sáp nhập) và tự động đối chiếu thông tin cũ.
                         </p>
 
                         <form onSubmit={handleSave} className="space-y-4">
@@ -388,9 +409,15 @@ export default function AddressBook({ user, profile }) {
                                         Tỉnh / Thành phố <span className="text-red-500">*</span>
                                     </label>
                                     <Select
-                                        value={form.mergedProvince ? { value: form.mergedProvince.id, label: form.mergedProvince.name } : null}
+                                        value={form.mergedProvince ? { value: form.mergedProvince.id, label: form.mergedProvince.name, original: form.mergedProvince } : null}
                                         onChange={handleProvinceChange}
-                                        options={mergedProvinces.map((p) => ({ value: p.id, label: p.name, original: p }))}
+                                        options={mergedProvinces.map((p) => ({
+                                            value: p.id,
+                                            label: p.name,
+                                            searchText: (p.oldProvinces || []).join(" "),
+                                            original: p,
+                                        }))}
+                                        filterOption={vnSelectFilterOption}
                                         placeholder="Chọn Tỉnh / Thành phố"
                                         styles={customSelectStyles}
                                         isSearchable
@@ -403,14 +430,48 @@ export default function AddressBook({ user, profile }) {
                                         Phường / Xã <span className="text-red-500">*</span>
                                     </label>
                                     <Select
-                                        value={form.ward ? { value: form.ward.value || `${form.ward.DistrictID}_${form.ward.WardCode}`, label: form.ward.shortLabel || form.ward.WardName } : null}
+                                        value={
+                                            form.ward
+                                                ? {
+                                                      value: form.ward.value || `${form.ward.code || ""}_${form.ward.DistrictID}_${form.ward.WardCode}`,
+                                                      label: form.ward.shortLabel || form.ward.WardName,
+                                                      shortLabel: form.ward.shortLabel || form.ward.WardName,
+                                                      original: form.ward,
+                                                  }
+                                                : null
+                                        }
                                         onChange={handleWardChange}
                                         options={wards.map((w) => ({
-                                            value: w.value || `${w.DistrictID}_${w.WardCode}`,
+                                            value: w.value || `${w.code || ""}_${w.DistrictID}_${w.WardCode}`,
                                             label: w.label || `${w.WardName} (${w.DistrictName}, ${w.ProvinceName} cũ)`,
                                             shortLabel: w.shortLabel || w.WardName,
+                                            searchText: w.searchText || `${w.WardName} ${w.DistrictName} ${w.ProvinceName} ${w.mergerDetails || ""}`,
                                             original: w,
                                         }))}
+                                        filterOption={vnSelectFilterOption}
+                                        formatOptionLabel={(opt, { context }) => {
+                                            const w = opt.original;
+                                            if (context === "value" || !w) {
+                                                return <span>{opt.shortLabel || opt.label}</span>;
+                                            }
+                                            return (
+                                                <div className="py-0.5 leading-snug">
+                                                    <div className="font-semibold text-xs">
+                                                        {w.WardName}{" "}
+                                                        {w.DistrictName && (
+                                                            <span className="font-normal opacity-80">
+                                                                ({w.DistrictName}{w.ProvinceName ? `, ${w.ProvinceName} cũ` : ""})
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {w.mergerDetails && (
+                                                        <div className="text-[10px] opacity-75 mt-0.5 line-clamp-2">
+                                                            Gộp từ: {w.mergerDetails}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        }}
                                         placeholder={loadingWards ? "Đang tải danh sách..." : "Chọn hoặc gõ tìm Phường / Xã"}
                                         styles={customSelectStyles}
                                         isDisabled={!form.mergedProvince || loadingWards}

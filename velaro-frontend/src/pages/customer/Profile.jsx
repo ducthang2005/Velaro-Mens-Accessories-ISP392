@@ -62,7 +62,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto mt-28 mb-20 p-6 sm:p-8 pt-20 bg-primary rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderColor relative min-h-[440px] transition-colors duration-300">
+    <div className="max-w-3xl mx-auto mt-28 mb-20 px-6 sm:px-10 pb-8 pt-24 sm:pt-24 bg-primary rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderColor relative min-h-[440px] transition-colors duration-300">
       
       {/* Avatar Section */}
       <div className="absolute -top-16 left-1/2 -translate-x-1/2 flex flex-col items-center">
@@ -99,7 +99,7 @@ export default function Profile() {
       </button>
 
       {/* Header Profile Title */}
-      <div className="text-center mt-2 mb-6 border-b border-borderColor pb-5">
+      <div className="text-center mt-3 mb-6 border-b border-borderColor pb-5">
         <h2 className="text-2xl font-bold uppercase tracking-widest text-textPrimary">
           Hồ sơ của tôi
         </h2>

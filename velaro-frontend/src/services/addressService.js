@@ -1,7 +1,58 @@
 // src/services/addressService.js
 import profileService from "./profileService";
+import { findMergedProvinceByOldName, formatTwoTierAddress } from "../constants/vnAdminMergerMap";
 
 const STORAGE_PREFIX = "velaro_address_book_";
+
+/**
+ * Tự động nâng cấp bản ghi địa chỉ cũ (3 cấp) sang cấu trúc 2 cấp kèm dòng [Cũ]
+ */
+export const upgradeAddressRecord = (addr) => {
+    if (!addr) return null;
+
+    // Nếu đã có đủ newAddressText và oldAddressText thì trả về
+    if (addr.newAddressText && addr.oldAddressText && addr.mergedProvince) {
+        return addr;
+    }
+
+    const detail = addr.detailAddress || addr.address || "";
+    const oldProvName = addr.province?.ProvinceName || addr.provinceName || "";
+    const oldDistName = addr.district?.DistrictName || addr.districtName || "";
+    const wardName = addr.ward?.WardName || addr.wardName || "";
+
+    const mergedProvince = addr.mergedProvince || findMergedProvinceByOldName(oldProvName) || {
+        id: `p_${addr.province?.ProvinceID || "custom"}`,
+        name: oldProvName.startsWith("Tỉnh") || oldProvName.startsWith("Thành phố") ? oldProvName : `Tỉnh ${oldProvName}`
+    };
+
+    const wardObj = {
+        ...(addr.ward || {}),
+        WardCode: addr.ward?.WardCode || addr.wardCode || "",
+        WardName: wardName,
+        DistrictID: addr.ward?.DistrictID || addr.district?.DistrictID || addr.districtId || null,
+        DistrictName: oldDistName,
+        ProvinceID: addr.province?.ProvinceID || addr.provinceId || null,
+        ProvinceName: oldProvName,
+        mergedProvinceName: mergedProvince.name,
+    };
+
+    const twoTier = formatTwoTierAddress({
+        detailAddress: detail,
+        ward: wardObj,
+        mergedProvince
+    });
+
+    return {
+        ...addr,
+        mergedProvince,
+        ward: wardObj,
+        detailAddress: detail,
+        address: detail,
+        newAddressText: twoTier.newAddress,
+        oldAddressText: twoTier.oldAddress,
+        fullAddressText: twoTier.newAddress,
+    };
+};
 
 export const addressService = {
     getKey: (email) => `${STORAGE_PREFIX}${email || "guest"}`,
@@ -10,7 +61,22 @@ export const addressService = {
         try {
             const raw = localStorage.getItem(addressService.getKey(email));
             if (!raw) return [];
-            return JSON.parse(raw);
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list)) return [];
+
+            // Tự động nâng cấp toàn bộ các địa chỉ cũ sang chuẩn 2 cấp
+            let hasChanges = false;
+            const upgradedList = list.map((item) => {
+                const upgraded = upgradeAddressRecord(item);
+                if (upgraded !== item) hasChanges = true;
+                return upgraded;
+            });
+
+            if (hasChanges) {
+                localStorage.setItem(addressService.getKey(email), JSON.stringify(upgradedList));
+            }
+
+            return upgradedList;
         } catch (e) {
             console.error("Lỗi đọc sổ địa chỉ:", e);
             return [];
@@ -35,12 +101,16 @@ export const addressService = {
         }));
 
         const existingIndex = updatedList.findIndex((a) => a.id === newId);
-        const formattedAddress = {
+        
+        // Chuẩn hóa và tạo địa chỉ 2 cấp + cũ
+        const baseFormatted = {
             ...addressData,
             id: newId,
             isDefault: willBeDefault,
             updatedAt: new Date().toISOString(),
         };
+
+        const formattedAddress = upgradeAddressRecord(baseFormatted);
 
         if (existingIndex >= 0) {
             updatedList[existingIndex] = formattedAddress;
@@ -54,7 +124,7 @@ export const addressService = {
         if (willBeDefault && syncProfile) {
             try {
                 await profileService.updateProfile({
-                    address: formattedAddress.fullAddressText || formattedAddress.address,
+                    address: formattedAddress.newAddressText || formattedAddress.fullAddressText || formattedAddress.address,
                     phone: formattedAddress.phone,
                     fullName: formattedAddress.fullName,
                 });
@@ -95,7 +165,7 @@ export const addressService = {
         if (defaultAddr) {
             try {
                 await profileService.updateProfile({
-                    address: defaultAddr.fullAddressText || defaultAddr.address,
+                    address: defaultAddr.newAddressText || defaultAddr.fullAddressText || defaultAddr.address,
                     phone: defaultAddr.phone,
                     fullName: defaultAddr.fullName,
                 });
@@ -109,4 +179,3 @@ export const addressService = {
 };
 
 export default addressService;
-

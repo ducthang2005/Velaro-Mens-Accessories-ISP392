@@ -443,9 +443,9 @@ export default function AddressBook({ user, profile }) {
                                         onChange={handleWardChange}
                                         options={wards.map((w) => ({
                                             value: w.value || `${w.code || ""}_${w.DistrictID}_${w.WardCode}`,
-                                            label: w.label || `${w.WardName} (${w.DistrictName}, ${w.ProvinceName} cũ)`,
-                                            shortLabel: w.shortLabel || w.WardName,
-                                            searchText: w.searchText || `${w.WardName} ${w.DistrictName} ${w.ProvinceName} ${w.mergerDetails || ""}`,
+                                            label: w.WardName,
+                                            shortLabel: w.WardName,
+                                            searchText: w.searchText || `${w.WardName} ${w.DistrictName || ''} ${w.ProvinceName || ''} ${w.mergerDetails || ""}`,
                                             original: w,
                                         }))}
                                         filterOption={vnSelectFilterOption}
@@ -457,12 +457,7 @@ export default function AddressBook({ user, profile }) {
                                             return (
                                                 <div className="py-0.5 leading-snug">
                                                     <div className="font-semibold text-xs">
-                                                        {w.WardName}{" "}
-                                                        {w.DistrictName && (
-                                                            <span className="font-normal opacity-80">
-                                                                ({w.DistrictName}{w.ProvinceName ? `, ${w.ProvinceName} cũ` : ""})
-                                                            </span>
-                                                        )}
+                                                        {w.WardName}
                                                     </div>
                                                     {w.mergerDetails && (
                                                         <div className="text-[10px] opacity-75 mt-0.5 line-clamp-2">

@@ -478,7 +478,8 @@ const CheckoutPage = () => {
                 mergedProvince: shippingInfo.mergedProvince
             });
 
-            const addressString = `${twoTier.newAddress} (Cũ: ${twoTier.oldAddress})`;
+            // Chỉ lưu địa chỉ ngắn gọn (không kèm chú thích Cũ hay Gộp từ)
+            const addressString = twoTier.newAddress;
 
             const payload = {
                 amount: totalPayment,
@@ -605,9 +606,9 @@ const CheckoutPage = () => {
                                         onChange={handleWardChange}
                                         options={wards.map(w => ({
                                             value: w.value || `${w.code || ''}_${w.DistrictID}_${w.WardCode}`,
-                                            label: w.label || `${w.WardName} (${w.DistrictName}, ${w.ProvinceName} cũ)`,
-                                            shortLabel: w.shortLabel || w.WardName,
-                                            searchText: w.searchText || `${w.WardName} ${w.DistrictName} ${w.ProvinceName} ${w.mergerDetails || ''}`,
+                                            label: w.WardName,
+                                            shortLabel: w.WardName,
+                                            searchText: w.searchText || `${w.WardName} ${w.DistrictName || ''} ${w.ProvinceName || ''} ${w.mergerDetails || ''}`,
                                             original: w
                                         }))}
                                         filterOption={vnSelectFilterOption}
@@ -619,12 +620,7 @@ const CheckoutPage = () => {
                                             return (
                                                 <div className="py-0.5 leading-snug">
                                                     <div className="font-semibold text-xs">
-                                                        {w.WardName}{' '}
-                                                        {w.DistrictName && (
-                                                            <span className="font-normal opacity-80">
-                                                                ({w.DistrictName}{w.ProvinceName ? `, ${w.ProvinceName} cũ` : ''})
-                                                            </span>
-                                                        )}
+                                                        {w.WardName}
                                                     </div>
                                                     {w.mergerDetails && (
                                                         <div className="text-[10px] opacity-75 mt-0.5 line-clamp-2">
@@ -1049,9 +1045,9 @@ const CheckoutPage = () => {
                                                 onChange={(sel) => setNewAddressForm(prev => ({ ...prev, ward: sel ? sel.original : null }))}
                                                 options={modalWards.map(w => ({
                                                     value: w.value || `${w.code || ''}_${w.DistrictID}_${w.WardCode}`,
-                                                    label: w.label || `${w.WardName} (${w.DistrictName}, ${w.ProvinceName} cũ)`,
-                                                    shortLabel: w.shortLabel || w.WardName,
-                                                    searchText: w.searchText || `${w.WardName} ${w.DistrictName} ${w.ProvinceName} ${w.mergerDetails || ''}`,
+                                                    label: w.WardName,
+                                                    shortLabel: w.WardName,
+                                                    searchText: w.searchText || `${w.WardName} ${w.DistrictName || ''} ${w.ProvinceName || ''} ${w.mergerDetails || ''}`,
                                                     original: w
                                                 }))}
                                                 filterOption={vnSelectFilterOption}
@@ -1063,12 +1059,7 @@ const CheckoutPage = () => {
                                                     return (
                                                         <div className="py-0.5 leading-snug">
                                                             <div className="font-semibold text-xs">
-                                                                {w.WardName}{' '}
-                                                                {w.DistrictName && (
-                                                                    <span className="font-normal opacity-80">
-                                                                        ({w.DistrictName}{w.ProvinceName ? `, ${w.ProvinceName} cũ` : ''})
-                                                                    </span>
-                                                                )}
+                                                                {w.WardName}
                                                             </div>
                                                             {w.mergerDetails && (
                                                                 <div className="text-[10px] opacity-75 mt-0.5 line-clamp-2">

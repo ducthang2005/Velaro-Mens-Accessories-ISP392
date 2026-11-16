@@ -13,6 +13,24 @@ const OrderDetail = () => {
     const [timeLeft, setTimeLeft] = useState(0);
     const [trackingOpen, setTrackingOpen] = useState(false);
 
+    const formatCleanAddress = (raw) => {
+        if (!raw) return 'N/A';
+        // 1. Cắt bỏ các phần chú thích (Cũ: ...) và (Gộp từ: ...)
+        let clean = raw.replace(/\s*\(Cũ:[\s\S]*\)$/i, '');
+        clean = clean.replace(/\s*\(Gộp từ:[\s\S]*\)$/i, '');
+        clean = clean.replace(/\s*\([^)]*cũ[^)]*\)/gi, '');
+
+        // 2. Tách dấu phẩy và loại bỏ các đoạn bị lặp trùng
+        const parts = clean.split(',').map(p => p.trim()).filter(Boolean);
+        const unique = [];
+        for (const p of parts) {
+            if (!unique.some(u => u.toLowerCase() === p.toLowerCase())) {
+                unique.push(p);
+            }
+        }
+        return unique.join(', ') || raw;
+    };
+
     useEffect(() => {
         const fetchOrder = async () => {
             try {
@@ -117,7 +135,7 @@ const OrderDetail = () => {
                         </div>
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-1.5">Địa chỉ</p>
-                            <p className="text-textSecondary text-sm font-light leading-relaxed">{order.customerAddress || 'N/A'}</p>
+                            <p className="text-textSecondary text-sm font-light leading-relaxed">{formatCleanAddress(order.customerAddress)}</p>
                         </div>
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>

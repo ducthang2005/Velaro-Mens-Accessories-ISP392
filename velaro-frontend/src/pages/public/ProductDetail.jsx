@@ -9,6 +9,7 @@ import ProductReviewSection from "../../components/product/ProductReviewSection"
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import { PATHS } from "../../constants/paths";
 import { extractIdFromSlug, getProductDetailUrl } from "../../utils/slugify";
+import { saveViewedProduct } from "../../hooks/useSearchDropdown";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -58,6 +59,14 @@ export default function ProductDetail() {
                     (prodData.images && prodData.images[0]) ||
                     "/assets/images/product1.jpg"
                 );
+
+                // Lưu vào lịch sử sản phẩm vừa xem cho Smart Search
+                saveViewedProduct({
+                    id: prodData.productId || prodData.id,
+                    productName: prodData.productName,
+                    minPrice: prodData.minPrice,
+                    thumbnailUrl: prodData.imageUrl || (prodData.images && prodData.images[0]) || null,
+                });
 
                 // Tự động chuẩn hóa URL hiển thị trên thanh địa chỉ nếu người dùng vào từ link cũ /products/72
                 const canonicalPath = getProductDetailUrl(prodData);

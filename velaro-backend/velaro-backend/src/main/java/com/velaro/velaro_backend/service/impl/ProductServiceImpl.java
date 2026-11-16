@@ -7,10 +7,14 @@ import com.velaro.velaro_backend.repository.*;
 import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -194,6 +198,78 @@ public class ProductServiceImpl implements ProductService {
             variant.setSku(newSku);
         }
         variantRepository.save(variant);
+    }
+
+    @Override
+    public AutocompleteResponse autocomplete(String keyword, int productLimit) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return new AutocompleteResponse(List.of(), List.of());
+        }
+
+        String searchKey = keyword.trim();
+        int maxProducts = productLimit > 0 ? productLimit : 4;
+
+        List<Product> matched = productRepository.searchByNameAndStatus(
+                searchKey, "active", PageRequest.of(0, 10));
+
+        if (matched.isEmpty()) {
+            return new AutocompleteResponse(List.of(), List.of());
+        }
+
+        List<String> suggestions = matched.stream()
+                .map(Product::getProductName)
+                .filter(Objects::nonNull)
+                .distinct()
+                .limit(5)
+                .collect(Collectors.toList());
+
+        List<Product> previewProducts = matched.stream()
+                .limit(maxProducts)
+                .collect(Collectors.toList());
+
+        List<Integer> previewIds = previewProducts.stream()
+                .map(Product::getProductId)
+                .collect(Collectors.toList());
+
+        Map<Integer, List<ProductImage>> imagesMap = productImageRepository
+                .findByProductProductIdIn(previewIds)
+                .stream()
+                .collect(Collectors.groupingBy(img -> img.getProduct().getProductId()));
+
+        Map<Integer, List<ProductVariant>> variantsMap = variantRepository
+                .findByProductProductIdIn(previewIds)
+                .stream()
+                .collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
+
+        List<ProductPreviewDTO> previewDtos = previewProducts.stream().map(p -> {
+            int pid = p.getProductId();
+            List<ProductImage> imgs = imagesMap.getOrDefault(pid, List.of());
+            String thumb = imgs.stream()
+                    .filter(ProductImage::isThumbnail)
+                    .map(ProductImage::getImageUrl)
+                    .findFirst()
+                    .orElse(imgs.isEmpty() ? null : imgs.get(0).getImageUrl());
+
+            List<ProductVariant> vars = variantsMap.getOrDefault(pid, List.of());
+            BigDecimal minPrice = vars.stream()
+                    .filter(v -> !"deleted".equals(v.getStatus()))
+                    .map(ProductVariant::getPrice)
+                    .filter(Objects::nonNull)
+                    .min(BigDecimal::compareTo)
+                    .orElse(BigDecimal.ZERO);
+
+            return ProductPreviewDTO.builder()
+                    .id(pid)
+                    .productName(p.getProductName())
+                    .minPrice(minPrice)
+                    .thumbnailUrl(thumb)
+                    .build();
+        }).collect(Collectors.toList());
+
+        return AutocompleteResponse.builder()
+                .suggestions(suggestions)
+                .products(previewDtos)
+                .build();
     }
 
     // ===== MAPPERS =====

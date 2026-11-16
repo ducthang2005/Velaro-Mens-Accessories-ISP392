@@ -83,6 +83,14 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
+    // --- Autocomplete Search ---
+    @GetMapping("/autocomplete")
+    public ResponseEntity<AutocompleteResponse> autocomplete(
+            @RequestParam(name = "q", required = false, defaultValue = "") String q,
+            @RequestParam(name = "limit", required = false, defaultValue = "4") int limit) {
+        return ResponseEntity.ok(productService.autocomplete(q, limit));
+    }
+
     // --- AI Chatbox Preview ---
     @GetMapping("/preview")
     public ResponseEntity<List<ProductResponse>> getProductPreviews(

@@ -15,6 +15,7 @@ import { ROLES } from "../../constants/role";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { getCategoryUrl } from "../../utils/slugify";
+import SearchBar from "../search/SearchBar";
 
 const navLinkClass = ({ isActive }) =>
     `relative py-6 text-sm transition-colors after:absolute after:bottom-4 after:left-0 after:h-px after:bg-[#a77d45] after:transition-all ${
@@ -60,7 +61,6 @@ export default function Navbar() {
     const dropdownRef = useRef(null);
     const megaMenuTimeoutRef = useRef(null);
 
-    const [search, setSearch] = useState("");
     const [megaSearch, setMegaSearch] = useState("");
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -157,16 +157,6 @@ export default function Navbar() {
         } else {
             navigate(ROUTES.PRODUCTS);
         }
-    };
-
-    const handleSearch = (event) => {
-        event.preventDefault();
-        if (search.trim()) {
-            navigate(`/products?search=${encodeURIComponent(search.trim())}`);
-        } else {
-            navigate(ROUTES.PRODUCTS);
-        }
-        setIsMobileOpen(false);
     };
 
     const handleMegaSearch = (event) => {
@@ -334,16 +324,9 @@ export default function Navbar() {
 
                 {/* Right Controls */}
                 <div className="hidden items-center gap-5 md:flex">
-                    <form onSubmit={handleSearch} className="relative hidden xl:block">
-                        <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#555b60] dark:text-[#8a857d]" />
-                        <input
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Tìm sản phẩm..."
-                            aria-label="Tìm sản phẩm"
-                            className="h-10 w-52 rounded-md border border-[#dfd9cf] bg-transparent pl-10 pr-3 text-xs outline-none transition focus:border-[#a77d45] dark:border-white/15 dark:text-[#f5f0e8] dark:placeholder-[#8a857d]"
-                        />
-                    </form>
+                    <div className="hidden xl:block">
+                        <SearchBar placeholder="Tìm sản phẩm..." />
+                    </div>
 
                     <span className="h-8 w-px bg-[#ded8ce] dark:bg-white/15" />
 
@@ -437,15 +420,13 @@ export default function Navbar() {
             {/* Mobile Navigation Drawer */}
             {isMobileOpen && (
                 <div className="border-t border-[#ded8ce] bg-[#fbf9f5] px-5 py-5 md:hidden dark:border-white/10 dark:bg-[#171614] max-h-[85vh] overflow-y-auto">
-                    <form onSubmit={handleSearch} className="relative mb-4">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a857d]" />
-                        <input
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
+                    <div className="mb-4">
+                        <SearchBar
+                            isMobile={true}
+                            onAfterNavigate={() => setIsMobileOpen(false)}
                             placeholder="Tìm sản phẩm..."
-                            className="h-11 w-full rounded-lg border border-[#ded8ce] bg-transparent pl-10 pr-3 text-sm outline-none dark:border-white/15"
                         />
-                    </form>
+                    </div>
                     <div className="grid gap-1 text-sm font-medium">
                         <Link to={ROUTES.HOME} onClick={() => setIsMobileOpen(false)} className="py-3 border-b border-borderColor/40">
                             Trang chủ

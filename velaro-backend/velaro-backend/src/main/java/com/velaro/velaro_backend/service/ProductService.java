@@ -15,4 +15,6 @@ public interface ProductService {
     ProductVariantResponse createVariant(ProductVariantRequest request);
     ProductVariantResponse updateVariant(int variantId, ProductVariantRequest request);
     void deleteVariant(int variantId);
+
+    AutocompleteResponse autocomplete(String keyword, int productLimit);
 }

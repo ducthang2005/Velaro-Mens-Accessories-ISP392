@@ -17,6 +17,7 @@ export const API_ENDPOINTS = {
 
     // ProductController
     PRODUCTS: "/products",
+    PRODUCT_AUTOCOMPLETE: "/products/autocomplete",
     PRODUCT_DETAIL: (id) => `/products/${id}`,
     PRODUCT_IMAGES: (productId) => `/products/${productId}/images/detail`,
     PRODUCT_UPLOAD_IMAGE: (productId) => `/products/${productId}/images`,

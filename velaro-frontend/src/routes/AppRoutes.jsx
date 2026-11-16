@@ -13,6 +13,9 @@ import ProductDetail from '../pages/public/ProductDetail';
 import ComboDetail from '../pages/public/ComboDetail';
 import ComboPage from '../pages/public/ComboPage';
 import CartPage from '../pages/public/CartPage'
+import ReturnPolicyPage from '../pages/public/ReturnPolicyPage'
+import ShoppingGuidePage from '../pages/public/ShoppingGuidePage'
+import TermsOfServicePage from '../pages/public/TermsOfServicePage'
 
 // CUSTOMER
 import CustomerProfile from '../pages/customer/Profile'
@@ -110,6 +113,32 @@ export default function AppRoutes() {
         element={
           <MainLayout>
             <CartPage />
+          </MainLayout>
+        }
+      />
+
+      {/* ================= POLICIES & DISCOVERY ================= */}
+      <Route
+        path="/policy/returns"
+        element={
+          <MainLayout>
+            <ReturnPolicyPage />
+          </MainLayout>
+        }
+      />
+      <Route
+        path="/policy/guide"
+        element={
+          <MainLayout>
+            <ShoppingGuidePage />
+          </MainLayout>
+        }
+      />
+      <Route
+        path="/policy/terms"
+        element={
+          <MainLayout>
+            <TermsOfServicePage />
           </MainLayout>
         }
       />

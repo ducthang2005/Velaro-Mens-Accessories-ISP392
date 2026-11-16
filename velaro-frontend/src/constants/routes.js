@@ -3,6 +3,11 @@ export const ROUTES = {
     HOME: "/",
     CART: "/cart",
 
+    // Policy & Discovery
+    RETURN_POLICY: "/policy/returns",
+    SHOPPING_GUIDE: "/policy/guide",
+    TERMS_OF_SERVICE: "/policy/terms",
+
     // Product
     PRODUCTS: "/products",
     PRODUCT_DETAIL: "/products/:id",

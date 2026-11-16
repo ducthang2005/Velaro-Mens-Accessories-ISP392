@@ -31,24 +31,40 @@ export default function Footer() {
                     </h3>
                     <ul className="flex flex-col gap-2.5 text-sm text-textSecondary">
                         <li>
-                            <Link to={ROUTES.PRODUCTS} className="hover:text-accentGold transition-colors">
+                            <Link 
+                                to={ROUTES.PRODUCTS} 
+                                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                                className="hover:text-accentGold transition-colors"
+                            >
                                 Sản phẩm cao cấp
                             </Link>
                         </li>
                         <li>
-                            <span className="cursor-pointer hover:text-accentGold transition-colors">
+                            <Link 
+                                to={ROUTES.RETURN_POLICY} 
+                                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                                className="hover:text-accentGold transition-colors"
+                            >
                                 Chính sách đổi trả
-                            </span>
+                            </Link>
                         </li>
                         <li>
-                            <span className="cursor-pointer hover:text-accentGold transition-colors">
+                            <Link 
+                                to={ROUTES.SHOPPING_GUIDE} 
+                                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                                className="hover:text-accentGold transition-colors"
+                            >
                                 Hướng dẫn mua hàng
-                            </span>
+                            </Link>
                         </li>
                         <li>
-                            <span className="cursor-pointer hover:text-accentGold transition-colors">
+                            <Link 
+                                to={ROUTES.TERMS_OF_SERVICE} 
+                                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                                className="hover:text-accentGold transition-colors"
+                            >
                                 Điều khoản dịch vụ
-                            </span>
+                            </Link>
                         </li>
                     </ul>
                 </div>

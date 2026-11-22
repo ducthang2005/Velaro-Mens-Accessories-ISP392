@@ -71,11 +71,13 @@ public class SecurityConfig {
                                                                 "/api/shipment/provinces",
                                                                 "/api/shipment/districts/*",
                                                                 "/api/shipment/wards/*",
-                                                                "/api/shipment/tracking/*")
+                                                                "/api/shipment/tracking/*",
+                                                                "/api/shipment/suggest-address")
                                                 .permitAll()
 
                                                 .requestMatchers(HttpMethod.POST,
                                                                 "/api/shipment/calculate-fee",
+                                                                "/api/shipment/verify-address",
                                                                 "/api/shipment/webhook")
                                                 .permitAll()
 

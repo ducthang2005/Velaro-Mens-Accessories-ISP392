@@ -1,14 +1,18 @@
 package com.velaro.velaro_backend.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.velaro.velaro_backend.dto.request.AddressVerifyRequest;
 import com.velaro.velaro_backend.dto.request.GhnCreateOrderRequest;
 import com.velaro.velaro_backend.dto.request.GhnFeeRequest;
+import com.velaro.velaro_backend.dto.response.AddressSuggestionResponse;
+import com.velaro.velaro_backend.dto.response.AddressVerifyResponse;
 import com.velaro.velaro_backend.entity.Order;
 import com.velaro.velaro_backend.entity.OrderItem;
 import com.velaro.velaro_backend.entity.Combo;
 import com.velaro.velaro_backend.repository.OrderItemRepository;
 import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.repository.ComboRepository;
+import com.velaro.velaro_backend.service.AddressVerificationService;
 import com.velaro.velaro_backend.service.GhnService;
 import com.velaro.velaro_backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -22,10 +26,31 @@ import org.springframework.web.bind.annotation.*;
 public class ShipmentController {
 
     private final GhnService ghnService;
+    private final AddressVerificationService addressVerificationService;
     private final OrderService orderService;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final ComboRepository comboRepository;
+
+    // Gợi ý địa chỉ chi tiết theo khu vực Phường/Xã - Tỉnh/TP đã chọn
+    @GetMapping("/suggest-address")
+    public ResponseEntity<java.util.List<AddressSuggestionResponse>> suggestAddress(
+            @RequestParam String q,
+            @RequestParam(required = false) String provinceId,
+            @RequestParam(required = false) String provinceName,
+            @RequestParam(required = false) String wardCode,
+            @RequestParam(required = false) String wardName
+    ) {
+        return ResponseEntity.ok(addressVerificationService.suggestAddresses(
+                q, provinceId, provinceName, wardCode, wardName
+        ));
+    }
+
+    // Kiểm tra trùng khớp địa chỉ chi tiết với Phường/Xã - Tỉnh/TP đã chọn
+    @PostMapping("/verify-address")
+    public ResponseEntity<AddressVerifyResponse> verifyAddress(@RequestBody AddressVerifyRequest request) {
+        return ResponseEntity.ok(addressVerificationService.verifyAddress(request));
+    }
 
     // Tính phí vận chuyển (public - dùng ở checkout)
     @PostMapping("/calculate-fee")

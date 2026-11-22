@@ -96,4 +96,8 @@ export const API_ENDPOINTS = {
     REVIEW_DELETE: (id) => `/reviews/${id}`,
     REVIEW_PRODUCT_LIST: (productId) => `/reviews/product/${productId}`,
     REVIEW_MY_PRODUCT: (productId) => `/reviews/product/${productId}/mine`,
+
+    // ShipmentController
+    SHIPMENT_SUGGEST_ADDRESS: "/shipment/suggest-address",
+    SHIPMENT_VERIFY_ADDRESS: "/shipment/verify-address",
 };

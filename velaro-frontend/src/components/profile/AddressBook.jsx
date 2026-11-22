@@ -5,6 +5,8 @@ import { toast } from "react-toastify";
 import addressService from "../../services/addressService";
 import { shipmentService } from "../../services/shipmentService";
 import { formatTwoTierAddress, vnSelectFilterOption, normalizeVN } from "../../constants/vnAdminMergerMap";
+import AddressDetailInput from "../shipment/AddressDetailInput";
+import AddressMismatchModal from "../shipment/AddressMismatchModal";
 
 export default function AddressBook({ user, profile }) {
     const userEmail = user?.email || profile?.email || "";
@@ -27,23 +29,17 @@ export default function AddressBook({ user, profile }) {
         isDefault: false,
     });
     const [formErrors, setFormErrors] = useState({});
+    const [verifying, setVerifying] = useState(false);
+    const [suggestionMeta, setSuggestionMeta] = useState(null);
+    const [mismatchModal, setMismatchModal] = useState({ open: false, result: null });
 
-    // Tải danh sách địa chỉ và tự động nâng cấp sang 2 cấp
-    const loadAddresses = () => {
-        let list = addressService.getAddresses(userEmail);
-        if (list.length === 0 && profile?.address) {
-            const initial = {
-                id: `addr_${Date.now()}`,
-                fullName: profile.fullName || user?.fullName || "Khách hàng",
-                phone: profile.phone || "",
-                address: profile.address,
-                fullAddressText: profile.address,
-                detailAddress: profile.address,
-                isDefault: true,
-            };
-            addressService.saveAddress(userEmail, initial, false);
-            list = [initial];
-        }
+    // Tải danh sách địa chỉ và tự động phục hồi địa chỉ 2 cấp chuẩn
+    const loadAddresses = async () => {
+        const list = await addressService.healAddresses(userEmail, {
+            fullName: profile?.fullName || user?.fullName || "Khách hàng",
+            phone: profile?.phone || "",
+            address: profile?.address || "",
+        });
         setAddresses(list);
     };
 
@@ -72,6 +68,8 @@ export default function AddressBook({ user, profile }) {
         });
         setWards([]);
         setFormErrors({});
+        setSuggestionMeta(null);
+        setMismatchModal({ open: false, result: null });
         setIsModalOpen(true);
     };
 
@@ -95,8 +93,10 @@ export default function AddressBook({ user, profile }) {
             isDefault: Boolean(addr.isDefault),
         });
         setFormErrors({});
+        setSuggestionMeta(null);
+        setMismatchModal({ open: false, result: null });
 
-        // Tải danh sách Phường/Xã mới (chuẩn 3.321 xã/phường 2025) của tỉnh tương ứng
+        // Tải danh sách Phường/Xã mới của tỉnh tương ứng
         if (matchedProv) {
             setLoadingWards(true);
             try {
@@ -104,14 +104,16 @@ export default function AddressBook({ user, profile }) {
                 setWards(wardList || []);
                 if (addr.ward && wardList?.length) {
                     const normW = normalizeVN(addr.ward.WardName || addr.ward.name || "");
-                    const matchedW =
-                        wardList.find((w) => w.code && w.code === addr.ward.code) ||
-                        wardList.find((w) => normalizeVN(w.WardName) === normW) ||
-                        wardList.find((w) =>
-                            (w.oldUnits || []).some((u) => normalizeVN(u).includes(normW))
-                        );
-                    if (matchedW) {
-                        setForm((prev) => ({ ...prev, ward: matchedW }));
+                    if (normW) {
+                        const matchedW =
+                            wardList.find((w) => w.code && w.code === addr.ward.code) ||
+                            wardList.find((w) => normalizeVN(w.WardName) === normW) ||
+                            wardList.find((w) =>
+                                (w.oldUnits || []).some((u) => normalizeVN(u).includes(normW))
+                            );
+                        if (matchedW) {
+                            setForm((prev) => ({ ...prev, ward: matchedW }));
+                        }
                     }
                 }
             } catch (err) {
@@ -152,25 +154,7 @@ export default function AddressBook({ user, profile }) {
         }));
     };
 
-    const validate = () => {
-        const errors = {};
-        if (!form.fullName.trim()) errors.fullName = "Vui lòng nhập họ và tên.";
-        const phoneRegex = /(84|0[3|5|7|8|9])+([0-9]{8})\b/;
-        if (!form.phone.trim() || !phoneRegex.test(form.phone.trim())) {
-            errors.phone = "Số điện thoại không hợp lệ (10 số).";
-        }
-        if (!form.mergedProvince) errors.province = "Vui lòng chọn Tỉnh/Thành phố.";
-        if (!form.ward) errors.ward = "Vui lòng chọn Phường/Xã.";
-        if (!form.detailAddress.trim()) errors.detailAddress = "Vui lòng nhập địa chỉ cụ thể.";
-
-        setFormErrors(errors);
-        return Object.keys(errors).length === 0;
-    };
-
-    const handleSave = async (e) => {
-        e.preventDefault();
-        if (!validate()) return;
-
+    const persistAddressRecord = async () => {
         const twoTier = formatTwoTierAddress({
             detailAddress: form.detailAddress,
             ward: form.ward,
@@ -197,6 +181,105 @@ export default function AddressBook({ user, profile }) {
         toast.success(editingAddress ? "Cập nhật địa chỉ thành công!" : "Thêm địa chỉ mới thành công!");
         setIsModalOpen(false);
         loadAddresses();
+    };
+
+    const handleSelectDetailSuggestion = async (item) => {
+        const meta = item.magicKey ? { magicKey: item.magicKey, fullText: item.fullText } : null;
+        setSuggestionMeta(meta);
+
+        if (!item.inSelectedArea && form.mergedProvince && form.ward) {
+            setVerifying(true);
+            try {
+                const res = await shipmentService.verifyAddress({
+                    provinceId: form.mergedProvince.id,
+                    provinceName: form.mergedProvince.name,
+                    wardCode: form.ward.code || form.ward.WardCode,
+                    wardName: form.ward.WardName,
+                    detailAddress: item.detailAddress || item.primaryText || "",
+                    magicKey: item.magicKey || "",
+                    suggestedFullText: item.fullText || "",
+                });
+                if (res?.status === "MISMATCH") {
+                    setMismatchModal({ open: true, result: res });
+                }
+            } catch (err) {
+                console.warn("Lỗi kiểm tra gợi ý địa chỉ:", err);
+            } finally {
+                setVerifying(false);
+            }
+        }
+    };
+
+    const handleApplySuggestedArea = async (result) => {
+        const targetProv = mergedProvinces.find((p) => p.id === result.detectedProvinceId);
+        if (!targetProv) {
+            setMismatchModal({ open: false, result: null });
+            return;
+        }
+        setLoadingWards(true);
+        try {
+            const wardList = await shipmentService.getWardsByMergedProvince(targetProv);
+            setWards(wardList || []);
+            const targetWard =
+                wardList.find((w) => w.code === result.detectedWardCode) ||
+                wardList.find((w) => normalizeVN(w.WardName) === normalizeVN(result.detectedWard));
+
+            setForm((prev) => ({
+                ...prev,
+                mergedProvince: targetProv,
+                ward: targetWard || null,
+            }));
+            setSuggestionMeta(null);
+        } catch (err) {
+            console.error("Lỗi đổi sang khu vực gợi ý:", err);
+        } finally {
+            setLoadingWards(false);
+            setMismatchModal({ open: false, result: null });
+        }
+    };
+
+    const validate = () => {
+        const errors = {};
+        if (!form.fullName.trim()) errors.fullName = "Vui lòng nhập họ và tên.";
+        const phoneRegex = /(84|0[3|5|7|8|9])+([0-9]{8})\b/;
+        if (!form.phone.trim() || !phoneRegex.test(form.phone.trim())) {
+            errors.phone = "Số điện thoại không hợp lệ (10 số).";
+        }
+        if (!form.mergedProvince) errors.province = "Vui lòng chọn Tỉnh/Thành phố.";
+        if (!form.ward) errors.ward = "Vui lòng chọn Phường/Xã.";
+        if (!form.detailAddress.trim()) errors.detailAddress = "Vui lòng nhập địa chỉ cụ thể.";
+
+        setFormErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    const handleSave = async (e) => {
+        e.preventDefault();
+        if (!validate()) return;
+
+        setVerifying(true);
+        try {
+            const res = await shipmentService.verifyAddress({
+                provinceId: form.mergedProvince?.id || "",
+                provinceName: form.mergedProvince?.name || "",
+                wardCode: form.ward?.code || form.ward?.WardCode || "",
+                wardName: form.ward?.WardName || "",
+                detailAddress: form.detailAddress.trim(),
+                magicKey: suggestionMeta?.magicKey || "",
+                suggestedFullText: suggestionMeta?.fullText || "",
+            });
+
+            if (res?.status === "MISMATCH" || res?.status === "NOT_FOUND") {
+                setMismatchModal({ open: true, result: res });
+                return;
+            }
+        } catch (err) {
+            console.warn("Lỗi gọi API kiểm tra địa chỉ, tiếp tục lưu:", err);
+        } finally {
+            setVerifying(false);
+        }
+
+        await persistAddressRecord();
     };
 
     const handleDelete = (id) => {
@@ -253,7 +336,7 @@ export default function AddressBook({ user, profile }) {
                 <div>
                     <h3 className="text-lg font-bold">Sổ địa chỉ của tôi</h3>
                     <p className="text-xs text-textSecondary mt-0.5">
-                        Quản lý các địa chỉ nhận hàng theo chuẩn 2 cấp mới và đối chiếu địa chỉ cũ.
+                        Quản lý các địa chỉ nhận hàng của bạn.
                     </p>
                 </div>
                 <button
@@ -298,7 +381,7 @@ export default function AddressBook({ user, profile }) {
                                         )}
                                     </div>
 
-                                    {/* Dòng chính: Địa chỉ 2 cấp mới */}
+                                    {/* Địa chỉ nhận hàng */}
                                     <div className="flex items-start gap-1.5 pt-0.5 text-xs text-textPrimary leading-relaxed">
                                         <MapPin className="w-3.5 h-3.5 text-accentGold shrink-0 mt-0.5" />
                                         <span>
@@ -306,16 +389,6 @@ export default function AddressBook({ user, profile }) {
                                             {addr.newAddressText || addr.fullAddressText || addr.address}
                                         </span>
                                     </div>
-
-                                    {/* Dòng phụ: Địa chỉ 3 cấp cũ (chuẩn theo ảnh demo) */}
-                                    {addr.oldAddressText && (
-                                        <div className="flex items-start gap-2 pt-0.5 text-xs text-textMuted pl-5">
-                                            <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-tertiary text-textSecondary border border-borderColor shrink-0">
-                                                Cũ
-                                            </span>
-                                            <span className="line-clamp-2">{addr.oldAddressText}</span>
-                                        </div>
-                                    )}
                                 </div>
 
                                 <div className="flex items-center gap-2 pt-1 sm:pt-0">
@@ -365,12 +438,9 @@ export default function AddressBook({ user, profile }) {
                             <X className="w-5 h-5" />
                         </button>
 
-                        <h4 className="text-lg font-bold mb-1">
+                        <h4 className="text-lg font-bold mb-4">
                             {editingAddress ? "Chỉnh sửa địa chỉ" : "Thêm địa chỉ nhận hàng"}
                         </h4>
-                        <p className="text-xs text-textSecondary mb-5">
-                            Hệ thống áp dụng mô hình địa chỉ 2 cấp mới (34 Tỉnh/Thành → 3.321 Phường/Xã sau sáp nhập) và tự động đối chiếu thông tin cũ.
-                        </p>
 
                         <form onSubmit={handleSave} className="space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -459,11 +529,6 @@ export default function AddressBook({ user, profile }) {
                                                     <div className="font-semibold text-xs">
                                                         {w.WardName}
                                                     </div>
-                                                    {w.mergerDetails && (
-                                                        <div className="text-[10px] opacity-75 mt-0.5 line-clamp-2">
-                                                            Gộp từ: {w.mergerDetails}
-                                                        </div>
-                                                    )}
                                                 </div>
                                             );
                                         }}
@@ -481,10 +546,15 @@ export default function AddressBook({ user, profile }) {
                                 <label className="block text-xs font-semibold uppercase tracking-wider text-textSecondary mb-1">
                                     Địa chỉ chi tiết (Số nhà, tên đường...) <span className="text-red-500">*</span>
                                 </label>
-                                <input
-                                    type="text"
+                                <AddressDetailInput
                                     value={form.detailAddress}
-                                    onChange={(e) => setForm({ ...form, detailAddress: e.target.value })}
+                                    onChange={(val) => {
+                                        setSuggestionMeta(null);
+                                        setForm((prev) => ({ ...prev, detailAddress: val }));
+                                    }}
+                                    onSelectSuggestion={handleSelectDetailSuggestion}
+                                    selectedProvince={form.mergedProvince}
+                                    selectedWard={form.ward}
                                     placeholder="VD: 454 – 456 đường 30/4..."
                                     className="w-full bg-secondary border border-borderColor rounded-lg px-3 py-2 text-xs text-textPrimary outline-none focus:border-accentGold"
                                 />
@@ -493,13 +563,13 @@ export default function AddressBook({ user, profile }) {
                                 )}
                             </div>
 
-                            {/* Hộp Preview trực quan 2 cấp + Cũ */}
+                            {/* Hộp Preview địa chỉ */}
                             {form.ward && form.mergedProvince && (
-                                <div className="p-3.5 rounded-xl bg-tertiary/60 border border-borderColor space-y-1.5 text-xs animate-fadeIn">
+                                <div className="p-3.5 rounded-xl bg-tertiary/60 border border-borderColor text-xs animate-fadeIn">
                                     <div className="flex items-start gap-2 text-textPrimary">
                                         <MapPin className="w-3.5 h-3.5 text-accentGold shrink-0 mt-0.5" />
                                         <div>
-                                            <span className="font-bold text-textPrimary">Địa chỉ mới: </span>
+                                            <span className="font-bold text-textPrimary">Địa chỉ: </span>
                                             <span>
                                                 {formatTwoTierAddress({
                                                     detailAddress: form.detailAddress,
@@ -508,18 +578,6 @@ export default function AddressBook({ user, profile }) {
                                                 }).newAddress}
                                             </span>
                                         </div>
-                                    </div>
-                                    <div className="flex items-start gap-2 text-textMuted pl-5">
-                                        <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-tertiary text-textSecondary border border-borderColor shrink-0">
-                                            Cũ
-                                        </span>
-                                        <span className="line-clamp-2">
-                                            {formatTwoTierAddress({
-                                                detailAddress: form.detailAddress,
-                                                ward: form.ward,
-                                                mergedProvince: form.mergedProvince,
-                                            }).oldAddress}
-                                        </span>
                                     </div>
                                 </div>
                             )}
@@ -544,15 +602,28 @@ export default function AddressBook({ user, profile }) {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-accentGold text-black hover:bg-accentHover transition shadow-sm cursor-pointer"
+                                    disabled={verifying}
+                                    className="px-5 py-2 rounded-xl text-xs font-semibold bg-accentGold text-black hover:bg-accentHover transition shadow-sm cursor-pointer disabled:opacity-60"
                                 >
-                                    Lưu địa chỉ
+                                    {verifying ? "Đang kiểm tra địa chỉ..." : "Lưu địa chỉ"}
                                 </button>
                             </div>
                         </form>
                     </div>
                 </div>
             )}
+
+            <AddressMismatchModal
+                isOpen={mismatchModal.open}
+                result={mismatchModal.result}
+                detailAddress={form.detailAddress}
+                onClose={() => setMismatchModal({ open: false, result: null })}
+                onApplySuggestedArea={handleApplySuggestedArea}
+                onForceProceed={async () => {
+                    setMismatchModal({ open: false, result: null });
+                    await persistAddressRecord();
+                }}
+            />
         </div>
     );
 }

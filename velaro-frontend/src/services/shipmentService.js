@@ -1,5 +1,6 @@
 // src/services/shipmentService.js
 import api from './api';
+import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import {
     buildMergedProvinces,
     normalizeVN
@@ -121,33 +122,30 @@ export const shipmentService = {
 
         const dataset = await loadAdmin2025Dataset();
         if (dataset && Array.isArray(dataset)) {
+            const stripProv = (s) => normalizeVN(s).replace(/^(thanh pho|tinh|tp)\s+/, '').trim();
             const normTargetId = normalizeVN(mergedProvince.id || mergedProvince.code || '');
             const normTargetName = normalizeVN(mergedProvince.name || mergedProvince.shortName || '');
+            const strippedTargetName = stripProv(mergedProvince.name || mergedProvince.shortName || '');
 
             const matchedProv = dataset.find(p => {
-                if (normTargetId && (normalizeVN(p.id) === normTargetId || normalizeVN(p.code) === normTargetId)) {
+                if (normTargetId && normTargetId !== 'p custom' && (normalizeVN(p.id) === normTargetId || normalizeVN(p.code) === normTargetId)) {
                     return true;
                 }
+                if (!strippedTargetName || strippedTargetName.length < 2) return false;
                 const pName = normalizeVN(p.name);
                 const pShort = normalizeVN(p.shortName);
-                if (normTargetName && (pName === normTargetName || pShort === normTargetName || pName.includes(normTargetName) || normTargetName.includes(pShort))) {
+                if (pName === normTargetName || pShort === strippedTargetName || pShort.includes(strippedTargetName) || strippedTargetName.includes(pShort)) {
                     return true;
                 }
                 return (p.oldProvinces || []).some(op => {
-                    const nOp = normalizeVN(op);
-                    return nOp && normTargetName && (nOp === normTargetName || normTargetName.includes(nOp));
+                    const nOp = stripProv(op);
+                    return nOp && (nOp === strippedTargetName || strippedTargetName.includes(nOp));
                 });
             });
 
             if (matchedProv && Array.isArray(matchedProv.wards)) {
                 const formattedWards = matchedProv.wards.map(w => {
                     const oldContext = [w.DistrictName, w.ProvinceName ? `${w.ProvinceName} cũ` : ''].filter(Boolean).join(', ');
-                    const mergerNote = w.mergerDetails ? `Gộp: ${w.mergerDetails}` : '';
-                    const fullLabel = [
-                        w.name,
-                        oldContext ? `(${oldContext})` : '',
-                        mergerNote ? `— ${mergerNote}` : ''
-                    ].filter(Boolean).join(' ');
 
                     return {
                         value: `${w.code}_${w.DistrictID}_${w.WardCode}`,
@@ -165,7 +163,7 @@ export const shipmentService = {
                         mergedProvinceName: matchedProv.name,
                         shortLabel: w.name,
                         oldContext,
-                        label: fullLabel,
+                        label: w.name,
                         searchText: `${w.name} ${oldContext} ${w.mergerDetails || ''}`
                     };
                 });
@@ -224,6 +222,118 @@ export const shipmentService = {
             }
         }
         return null;
+    },
+
+    /**
+     * Phân tách chuỗi địa chỉ đầy đủ (VD: "Chùa Lam Sơn Tịnh Độ, Phường Bình Long, Tỉnh Đồng Nai, Việt Nam")
+     * thành { mergedProvince, ward, detailAddress } chuẩn 2 cấp dựa trên vn-admin-2025.json.
+     */
+    parseAddressString: async (rawAddress) => {
+        if (!rawAddress || typeof rawAddress !== 'string') return null;
+        const dataset = await loadAdmin2025Dataset();
+        if (!dataset || !Array.isArray(dataset)) return null;
+
+        const stripProv = (s) => normalizeVN(s).replace(/^(thanh pho|tinh|tp)\s+/, '').trim();
+        const stripWard = (s) => normalizeVN(s).replace(/^(phuong|xa|thi tran|dac khu)\s+/, '').trim();
+
+        const parts = rawAddress.split(',').map(p => p.trim()).filter(Boolean);
+        // Loại bỏ rác ở cuối như "Việt Nam", "VNM", "Tỉnh", "Thành phố"
+        while (parts.length > 0) {
+            const normLast = normalizeVN(parts[parts.length - 1]);
+            if (!normLast || normLast === 'viet nam' || normLast === 'vnm' || normLast === 'tinh' || normLast === 'thanh pho') {
+                parts.pop();
+            } else {
+                break;
+            }
+        }
+        if (parts.length === 0) return null;
+
+        // 1. Tìm Tỉnh/Thành từ cuối chuỗi (có thể lặp lại "Việt Nam" ở giữa nên quét lùi)
+        let matchedProv = null;
+        let provIndex = -1;
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const normPart = normalizeVN(parts[i]);
+            const strippedPart = stripProv(parts[i]);
+            if (!strippedPart || strippedPart.length < 2) continue;
+
+            const found = dataset.find(p => {
+                const pNorm = normalizeVN(p.name);
+                const pShort = normalizeVN(p.shortName);
+                if (pNorm === normPart || pShort === strippedPart) return true;
+                return (p.oldProvinces || []).some(op => stripProv(op) === strippedPart);
+            });
+            if (found) {
+                matchedProv = found;
+                provIndex = i;
+                break;
+            }
+        }
+        if (!matchedProv) return null;
+
+        // Cắt phần từ provIndex trở đi (bao gồm các đoạn lặp phía sau nếu có)
+        parts.splice(provIndex);
+        while (parts.length > 0) {
+            const normLast = normalizeVN(parts[parts.length - 1]);
+            if (!normLast || normLast === 'viet nam' || normLast === 'vnm') {
+                parts.pop();
+            } else {
+                break;
+            }
+        }
+
+        // 2. Tìm Phường/Xã trong tỉnh vừa khớp
+        const mergedProvObj = {
+            id: matchedProv.id,
+            code: matchedProv.code,
+            name: matchedProv.name,
+            shortName: matchedProv.shortName,
+            oldProvinces: matchedProv.oldProvinces || []
+        };
+        const formattedWards = await shipmentService.getWardsByMergedProvince(mergedProvObj);
+
+        let matchedWard = null;
+        for (let step = 0; step < 2 && parts.length > 0 && !matchedWard; step++) {
+            const candidate = parts[parts.length - 1];
+            const normCand = normalizeVN(candidate);
+            const strippedCand = stripWard(candidate);
+
+            if (normCand.startsWith('quan ') || normCand.startsWith('huyen ') || normCand.startsWith('thi xa ')) {
+                parts.pop();
+                continue;
+            }
+
+            matchedWard = formattedWards.find(w =>
+                normalizeVN(w.WardName) === normCand ||
+                (strippedCand && stripWard(w.WardName) === strippedCand) ||
+                (w.oldUnits || []).some(u => normalizeVN(u) === normCand || (strippedCand && stripWard(u) === strippedCand))
+            ) || null;
+
+            if (matchedWard) {
+                parts.pop();
+                break;
+            }
+        }
+
+        return {
+            mergedProvince: mergedProvObj,
+            ward: matchedWard,
+            detailAddress: parts.join(', ').trim(),
+        };
+    },
+
+    // Gợi ý địa chỉ chi tiết theo khu vực Phường/Xã - Tỉnh/TP đã chọn
+    suggestAddress: async ({ q, provinceId, provinceName, wardCode, wardName }, signal) => {
+        const { data } = await api.get(API_ENDPOINTS.SHIPMENT_SUGGEST_ADDRESS, {
+            params: { q, provinceId, provinceName, wardCode, wardName },
+            signal,
+        });
+        return data || [];
+    },
+
+    // Kiểm tra trùng khớp địa chỉ chi tiết với Phường/Xã - Tỉnh/TP đã chọn
+    verifyAddress: async (payload) => {
+        const { data } = await api.post(API_ENDPOINTS.SHIPMENT_VERIFY_ADDRESS, payload);
+        return data;
     },
 
     // Giả lập Webhook để test đổi trạng thái

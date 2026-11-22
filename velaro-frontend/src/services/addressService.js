@@ -1,17 +1,28 @@
 // src/services/addressService.js
 import profileService from "./profileService";
+import { shipmentService } from "./shipmentService";
 import { findMergedProvinceByOldName, formatTwoTierAddress } from "../constants/vnAdminMergerMap";
 
 const STORAGE_PREFIX = "velaro_address_book_";
 
+const isBrokenRecord = (addr) => {
+    if (!addr) return true;
+    const provName = (addr.mergedProvince?.name || "").trim();
+    if (!addr.mergedProvince || addr.mergedProvince.id === "p_custom" || provName === "Tỉnh" || provName === "Thành phố") {
+        return true;
+    }
+    if (!addr.ward?.WardName) return true;
+    if ((addr.newAddressText || "").includes(", Tỉnh ,")) return true;
+    return false;
+};
+
 /**
- * Tự động nâng cấp bản ghi địa chỉ cũ (3 cấp) sang cấu trúc 2 cấp kèm dòng [Cũ]
+ * Tự động nâng cấp bản ghi địa chỉ cũ (3 cấp) sang cấu trúc 2 cấp
  */
 export const upgradeAddressRecord = (addr) => {
     if (!addr) return null;
 
-    // Nếu đã có đủ newAddressText và oldAddressText thì trả về
-    if (addr.newAddressText && addr.oldAddressText && addr.mergedProvince) {
+    if (!isBrokenRecord(addr) && addr.newAddressText) {
         return addr;
     }
 
@@ -20,10 +31,24 @@ export const upgradeAddressRecord = (addr) => {
     const oldDistName = addr.district?.DistrictName || addr.districtName || "";
     const wardName = addr.ward?.WardName || addr.wardName || "";
 
-    const mergedProvince = addr.mergedProvince || findMergedProvinceByOldName(oldProvName) || {
-        id: `p_${addr.province?.ProvinceID || "custom"}`,
-        name: oldProvName.startsWith("Tỉnh") || oldProvName.startsWith("Thành phố") ? oldProvName : `Tỉnh ${oldProvName}`
-    };
+    const validExistingProv =
+        addr.mergedProvince &&
+        addr.mergedProvince.id !== "p_custom" &&
+        (addr.mergedProvince.name || "").trim() !== "Tỉnh"
+            ? addr.mergedProvince
+            : null;
+
+    const mergedProvince = validExistingProv || (oldProvName ? findMergedProvinceByOldName(oldProvName) : null);
+
+    if (!mergedProvince || !wardName) {
+        return {
+            ...addr,
+            mergedProvince: mergedProvince || null,
+            detailAddress: detail,
+            newAddressText: addr.newAddressText || addr.fullAddressText || detail,
+            fullAddressText: addr.fullAddressText || addr.newAddressText || detail,
+        };
+    }
 
     const wardObj = {
         ...(addr.ward || {}),
@@ -86,6 +111,63 @@ export const addressService = {
     getDefaultAddress: (email) => {
         const addresses = addressService.getAddresses(email);
         return addresses.find((a) => a.isDefault) || addresses[0] || null;
+    },
+
+    /**
+     * Tự động phục hồi các bản ghi địa chỉ bị thiếu Tỉnh/Phường hoặc tạo mới từ fallbackProfile.address
+     */
+    healAddresses: async (email, fallbackProfile = null) => {
+        let list = addressService.getAddresses(email);
+        let changed = false;
+
+        if (list.length === 0 && fallbackProfile?.address) {
+            list = [{
+                id: `addr_${Date.now()}`,
+                fullName: fallbackProfile.fullName || "Khách hàng",
+                phone: fallbackProfile.phone || "",
+                detailAddress: fallbackProfile.address,
+                address: fallbackProfile.address,
+                fullAddressText: fallbackProfile.address,
+                newAddressText: fallbackProfile.address,
+                isDefault: true,
+            }];
+            changed = true;
+        }
+
+        const healed = [];
+        for (const item of list) {
+            if (isBrokenRecord(item)) {
+                const rawText = item.newAddressText || item.fullAddressText || item.detailAddress || item.address || "";
+                const parsed = await shipmentService.parseAddressString(rawText);
+                if (parsed?.mergedProvince && parsed?.ward) {
+                    const twoTier = formatTwoTierAddress({
+                        detailAddress: parsed.detailAddress,
+                        ward: parsed.ward,
+                        mergedProvince: parsed.mergedProvince,
+                    });
+                    healed.push({
+                        ...item,
+                        mergedProvince: parsed.mergedProvince,
+                        ward: parsed.ward,
+                        district: { DistrictID: parsed.ward.DistrictID, DistrictName: parsed.ward.DistrictName },
+                        province: { ProvinceID: parsed.ward.ProvinceID, ProvinceName: parsed.ward.ProvinceName },
+                        detailAddress: parsed.detailAddress,
+                        address: twoTier.newAddress,
+                        fullAddressText: twoTier.newAddress,
+                        newAddressText: twoTier.newAddress,
+                        oldAddressText: twoTier.oldAddress,
+                    });
+                    changed = true;
+                    continue;
+                }
+            }
+            healed.push(item);
+        }
+
+        if (changed) {
+            localStorage.setItem(addressService.getKey(email), JSON.stringify(healed));
+        }
+        return healed;
     },
 
     saveAddress: async (email, addressData, syncProfile = true) => {

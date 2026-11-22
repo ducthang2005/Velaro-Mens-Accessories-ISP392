@@ -7,6 +7,8 @@ import profileService from '../../services/profileService';
 import voucherService from '../../services/voucherService';
 import addressService from '../../services/addressService';
 import { formatTwoTierAddress, findMergedProvinceByOldName, vnSelectFilterOption, normalizeVN } from '../../constants/vnAdminMergerMap';
+import AddressDetailInput from '../../components/shipment/AddressDetailInput';
+import AddressMismatchModal from '../../components/shipment/AddressMismatchModal';
 import { MapPin, Plus, Check, Star, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "react-toastify";
@@ -49,6 +51,11 @@ const CheckoutPage = () => {
     });
     const [newAddressErrors, setNewAddressErrors] = useState({});
     const [savingAddress, setSavingAddress] = useState(false);
+    const [verifyingAddress, setVerifyingAddress] = useState(false);
+    const [verifiedAddressKey, setVerifiedAddressKey] = useState('');
+    const [checkoutSuggestionMeta, setCheckoutSuggestionMeta] = useState(null);
+    const [newAddressSuggestionMeta, setNewAddressSuggestionMeta] = useState(null);
+    const [mismatchModal, setMismatchModal] = useState({ open: false, result: null, context: null });
 
     // Dữ liệu Tỉnh/Thành 2 cấp (34 tỉnh mới) và Phường/Xã
     const [mergedProvinces, setMergedProvinces] = useState([]);
@@ -102,11 +109,11 @@ const CheckoutPage = () => {
                 const user = await profileService.getProfile();
                 if (user) {
                     setCurrentUser(user);
-                    const addresses = addressService.getAddresses(user.email);
+                    const addresses = await addressService.healAddresses(user.email, user);
                     setSavedAddresses(addresses);
 
-                    const defaultAddr = addressService.getDefaultAddress(user.email);
-                    if (defaultAddr && (defaultAddr.mergedProvince || defaultAddr.province)) {
+                    const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0] || null;
+                    if (defaultAddr) {
                         await applyAddressToCheckout(defaultAddr, currentAmount);
                         setShippingInfo(prev => ({
                             ...prev,
@@ -246,25 +253,42 @@ const CheckoutPage = () => {
         if (!addr) return;
         const orderAmount = customAmount !== undefined ? customAmount : amount;
 
-        const mergedProv = addr.mergedProvince || findMergedProvinceByOldName(addr.province?.ProvinceName || addr.provinceName);
-        const wardObj = addr.ward ? {
-            ...addr.ward,
-            DistrictID: addr.ward.DistrictID || addr.district?.DistrictID,
-            WardCode: addr.ward.WardCode || addr.wardCode,
-            WardName: addr.ward.WardName || addr.wardName,
-            DistrictName: addr.ward.DistrictName || addr.district?.DistrictName,
-            ProvinceName: addr.ward.ProvinceName || addr.province?.ProvinceName,
+        let workingAddr = addr;
+        if (!addr.mergedProvince || addr.mergedProvince.id === "p_custom" || (addr.mergedProvince.name || "").trim() === "Tỉnh" || !addr.ward?.WardName) {
+            const parsed = await shipmentService.parseAddressString(
+                addr.newAddressText || addr.fullAddressText || addr.detailAddress || addr.address || ""
+            );
+            if (parsed?.mergedProvince && parsed?.ward) {
+                workingAddr = {
+                    ...addr,
+                    mergedProvince: parsed.mergedProvince,
+                    ward: parsed.ward,
+                    detailAddress: parsed.detailAddress,
+                };
+            }
+        }
+
+        const mergedProv =
+            (workingAddr.mergedProvince && workingAddr.mergedProvince.id !== "p_custom" ? workingAddr.mergedProvince : null) ||
+            findMergedProvinceByOldName(workingAddr.province?.ProvinceName || workingAddr.provinceName);
+        const wardObj = workingAddr.ward ? {
+            ...workingAddr.ward,
+            DistrictID: workingAddr.ward.DistrictID || workingAddr.district?.DistrictID,
+            WardCode: workingAddr.ward.WardCode || workingAddr.wardCode,
+            WardName: workingAddr.ward.WardName || workingAddr.wardName,
+            DistrictName: workingAddr.ward.DistrictName || workingAddr.district?.DistrictName,
+            ProvinceName: workingAddr.ward.ProvinceName || workingAddr.province?.ProvinceName,
         } : null;
 
         setShippingInfo(prev => ({
             ...prev,
-            fullName: addr.fullName || prev.fullName,
-            phone: addr.phone || prev.phone,
-            address: addr.detailAddress || addr.address || prev.address,
+            fullName: workingAddr.fullName || prev.fullName,
+            phone: workingAddr.phone || prev.phone,
+            address: workingAddr.detailAddress || workingAddr.address || prev.address,
             mergedProvince: mergedProv,
             ward: wardObj,
-            newAddressText: addr.newAddressText || '',
-            oldAddressText: addr.oldAddressText || ''
+            newAddressText: workingAddr.newAddressText || '',
+            oldAddressText: workingAddr.oldAddressText || ''
         }));
 
         // Tải danh sách Phường/Xã của tỉnh tương ứng
@@ -275,12 +299,14 @@ const CheckoutPage = () => {
                 setWards(wardList || []);
                 if (wardObj && wardList?.length) {
                     const normW = normalizeVN(wardObj.WardName || wardObj.name || '');
-                    const matchedW =
-                        wardList.find(w => w.code && w.code === wardObj.code) ||
-                        wardList.find(w => normalizeVN(w.WardName) === normW) ||
-                        wardList.find(w => (w.oldUnits || []).some(u => normalizeVN(u).includes(normW)));
-                    if (matchedW) {
-                        setShippingInfo(prev => ({ ...prev, ward: matchedW }));
+                    if (normW) {
+                        const matchedW =
+                            wardList.find(w => w.code && w.code === wardObj.code) ||
+                            wardList.find(w => normalizeVN(w.WardName) === normW) ||
+                            wardList.find(w => (w.oldUnits || []).some(u => normalizeVN(u).includes(normW)));
+                        if (matchedW) {
+                            setShippingInfo(prev => ({ ...prev, ward: matchedW }));
+                        }
                     }
                 }
             } catch (e) {
@@ -340,6 +366,7 @@ const CheckoutPage = () => {
         });
         setModalWards([]);
         setNewAddressErrors({});
+        setNewAddressSuggestionMeta(null);
         setShowNewAddressForm(true);
     };
 
@@ -364,19 +391,10 @@ const CheckoutPage = () => {
         }
     };
 
-    const handleSaveNewAddressFromCheckout = async () => {
-        const errs = {};
-        if (!newAddressForm.fullName.trim()) errs.fullName = "Vui lòng nhập họ và tên";
-        if (!newAddressForm.phone.trim()) errs.phone = "Vui lòng nhập số điện thoại";
-        if (!newAddressForm.mergedProvince) errs.province = "Vui lòng chọn Tỉnh/Thành";
-        if (!newAddressForm.ward) errs.ward = "Vui lòng chọn Phường/Xã";
-        if (!newAddressForm.detailAddress.trim()) errs.detailAddress = "Vui lòng nhập địa chỉ cụ thể";
+    const buildVerifyKey = (prov, ward, detail) =>
+        `${prov?.id || ''}|${ward?.code || ward?.WardCode || ''}|${(detail || '').trim().toLowerCase()}`;
 
-        if (Object.keys(errs).length > 0) {
-            setNewAddressErrors(errs);
-            return;
-        }
-
+    const persistNewAddressFromCheckout = async () => {
         setSavingAddress(true);
         try {
             const twoTier = formatTwoTierAddress({
@@ -404,6 +422,7 @@ const CheckoutPage = () => {
             const refreshed = addressService.getAddresses(currentUser?.email);
             setSavedAddresses(refreshed);
             await applyAddressToCheckout(saved);
+            setVerifiedAddressKey(buildVerifyKey(newAddressForm.mergedProvince, newAddressForm.ward, newAddressForm.detailAddress));
             setShowAddressModal(false);
             setShowNewAddressForm(false);
             toast.success("Đã thêm và áp dụng địa chỉ giao hàng!");
@@ -412,6 +431,134 @@ const CheckoutPage = () => {
             toast.error("Không thể lưu địa chỉ, vui lòng thử lại.");
         } finally {
             setSavingAddress(false);
+        }
+    };
+
+    const handleSaveNewAddressFromCheckout = async () => {
+        const errs = {};
+        if (!newAddressForm.fullName.trim()) errs.fullName = "Vui lòng nhập họ và tên";
+        if (!newAddressForm.phone.trim()) errs.phone = "Vui lòng nhập số điện thoại";
+        if (!newAddressForm.mergedProvince) errs.province = "Vui lòng chọn Tỉnh/Thành";
+        if (!newAddressForm.ward) errs.ward = "Vui lòng chọn Phường/Xã";
+        if (!newAddressForm.detailAddress.trim()) errs.detailAddress = "Vui lòng nhập địa chỉ cụ thể";
+
+        if (Object.keys(errs).length > 0) {
+            setNewAddressErrors(errs);
+            return;
+        }
+
+        setVerifyingAddress(true);
+        try {
+            const res = await shipmentService.verifyAddress({
+                provinceId: newAddressForm.mergedProvince?.id || '',
+                provinceName: newAddressForm.mergedProvince?.name || '',
+                wardCode: newAddressForm.ward?.code || newAddressForm.ward?.WardCode || '',
+                wardName: newAddressForm.ward?.WardName || '',
+                detailAddress: newAddressForm.detailAddress.trim(),
+                magicKey: newAddressSuggestionMeta?.magicKey || '',
+                suggestedFullText: newAddressSuggestionMeta?.fullText || '',
+            });
+            if (res?.status === "MISMATCH" || res?.status === "NOT_FOUND") {
+                setMismatchModal({ open: true, result: res, context: "checkout-modal" });
+                return;
+            }
+        } catch (err) {
+            console.warn("Lỗi kiểm tra địa chỉ modal, tiếp tục lưu:", err);
+        } finally {
+            setVerifyingAddress(false);
+        }
+
+        await persistNewAddressFromCheckout();
+    };
+
+    const handleSelectCheckoutSuggestion = async (item) => {
+        const meta = item.magicKey ? { magicKey: item.magicKey, fullText: item.fullText } : null;
+        setCheckoutSuggestionMeta(meta);
+        if (!item.inSelectedArea && shippingInfo.mergedProvince && shippingInfo.ward) {
+            setVerifyingAddress(true);
+            try {
+                const res = await shipmentService.verifyAddress({
+                    provinceId: shippingInfo.mergedProvince.id,
+                    provinceName: shippingInfo.mergedProvince.name,
+                    wardCode: shippingInfo.ward.code || shippingInfo.ward.WardCode,
+                    wardName: shippingInfo.ward.WardName,
+                    detailAddress: item.detailAddress || item.primaryText || '',
+                    magicKey: item.magicKey || '',
+                    suggestedFullText: item.fullText || '',
+                });
+                if (res?.status === "MISMATCH") {
+                    setMismatchModal({ open: true, result: res, context: "checkout-form" });
+                }
+            } catch (err) {
+                console.warn("Lỗi kiểm tra gợi ý địa chỉ checkout:", err);
+            } finally {
+                setVerifyingAddress(false);
+            }
+        }
+    };
+
+    const handleSelectModalSuggestion = async (item) => {
+        const meta = item.magicKey ? { magicKey: item.magicKey, fullText: item.fullText } : null;
+        setNewAddressSuggestionMeta(meta);
+        if (!item.inSelectedArea && newAddressForm.mergedProvince && newAddressForm.ward) {
+            setVerifyingAddress(true);
+            try {
+                const res = await shipmentService.verifyAddress({
+                    provinceId: newAddressForm.mergedProvince.id,
+                    provinceName: newAddressForm.mergedProvince.name,
+                    wardCode: newAddressForm.ward.code || newAddressForm.ward.WardCode,
+                    wardName: newAddressForm.ward.WardName,
+                    detailAddress: item.detailAddress || item.primaryText || '',
+                    magicKey: item.magicKey || '',
+                    suggestedFullText: item.fullText || '',
+                });
+                if (res?.status === "MISMATCH") {
+                    setMismatchModal({ open: true, result: res, context: "checkout-modal" });
+                }
+            } catch (err) {
+                console.warn("Lỗi kiểm tra gợi ý địa chỉ modal:", err);
+            } finally {
+                setVerifyingAddress(false);
+            }
+        }
+    };
+
+    const handleApplySuggestedArea = async (result) => {
+        const targetProv = mergedProvinces.find(p => p.id === result.detectedProvinceId);
+        if (!targetProv) {
+            setMismatchModal({ open: false, result: null, context: null });
+            return;
+        }
+        try {
+            const wardList = await shipmentService.getWardsByMergedProvince(targetProv);
+            const targetWard =
+                wardList.find(w => w.code === result.detectedWardCode) ||
+                wardList.find(w => normalizeVN(w.WardName) === normalizeVN(result.detectedWard));
+
+            if (mismatchModal.context === "checkout-modal") {
+                setModalWards(wardList || []);
+                setNewAddressForm(prev => ({
+                    ...prev,
+                    mergedProvince: targetProv,
+                    ward: targetWard || null,
+                }));
+                setNewAddressSuggestionMeta(null);
+            } else {
+                setWards(wardList || []);
+                setShippingInfo(prev => ({
+                    ...prev,
+                    mergedProvince: targetProv,
+                    ward: targetWard || null,
+                }));
+                setCheckoutSuggestionMeta(null);
+                if (targetWard?.DistrictID && targetWard?.WardCode) {
+                    await handleWardChange({ original: targetWard });
+                }
+            }
+        } catch (err) {
+            console.error("Lỗi đổi sang khu vực gợi ý:", err);
+        } finally {
+            setMismatchModal({ open: false, result: null, context: null });
         }
     };
 
@@ -465,8 +612,7 @@ const CheckoutPage = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handlePayment = async () => {
-        if (!validateForm()) return;
+    const executePayment = async () => {
         setLoading(true);
 
         try {
@@ -526,6 +672,37 @@ const CheckoutPage = () => {
         } finally {
             setLoading(false);
         }
+    };
+
+    const handlePayment = async () => {
+        if (!validateForm()) return;
+
+        const currentKey = buildVerifyKey(shippingInfo.mergedProvince, shippingInfo.ward, shippingInfo.address);
+        if (verifiedAddressKey !== currentKey) {
+            setVerifyingAddress(true);
+            try {
+                const res = await shipmentService.verifyAddress({
+                    provinceId: shippingInfo.mergedProvince?.id || '',
+                    provinceName: shippingInfo.mergedProvince?.name || '',
+                    wardCode: shippingInfo.ward?.code || shippingInfo.ward?.WardCode || '',
+                    wardName: shippingInfo.ward?.WardName || '',
+                    detailAddress: shippingInfo.address.trim(),
+                    magicKey: checkoutSuggestionMeta?.magicKey || '',
+                    suggestedFullText: checkoutSuggestionMeta?.fullText || '',
+                });
+                if (res?.status === "MISMATCH" || res?.status === "NOT_FOUND") {
+                    setMismatchModal({ open: true, result: res, context: "checkout-form" });
+                    return;
+                }
+                setVerifiedAddressKey(currentKey);
+            } catch (err) {
+                console.warn("Lỗi kiểm tra địa chỉ thanh toán, tiếp tục đặt hàng:", err);
+            } finally {
+                setVerifyingAddress(false);
+            }
+        }
+
+        await executePayment();
     };
 
     const inputClass = "w-full bg-transparent border-0 border-b border-borderColor focus:ring-0 focus:border-textPrimary px-0 py-2 sm:py-2.5 text-sm text-textPrimary font-medium placeholder-textMuted/60 transition-colors";
@@ -622,11 +799,6 @@ const CheckoutPage = () => {
                                                     <div className="font-semibold text-xs">
                                                         {w.WardName}
                                                     </div>
-                                                    {w.mergerDetails && (
-                                                        <div className="text-[10px] opacity-75 mt-0.5 line-clamp-2">
-                                                            Gộp từ: {w.mergerDetails}
-                                                        </div>
-                                                    )}
                                                 </div>
                                             );
                                         }}
@@ -641,13 +813,25 @@ const CheckoutPage = () => {
 
                                 <div className="md:col-span-2">
                                     <label className={labelClass}>Địa chỉ chi tiết <span className="text-red-500">*</span></label>
-                                    <input type="text" name="address" value={shippingInfo.address} onChange={handleInputChange} className={inputClass} placeholder="Số nhà, tên đường, khu dân cư..." />
+                                    <AddressDetailInput
+                                        value={shippingInfo.address}
+                                        onChange={(val) => {
+                                            setCheckoutSuggestionMeta(null);
+                                            setVerifiedAddressKey('');
+                                            setShippingInfo(prev => ({ ...prev, address: val }));
+                                        }}
+                                        onSelectSuggestion={handleSelectCheckoutSuggestion}
+                                        selectedProvince={shippingInfo.mergedProvince}
+                                        selectedWard={shippingInfo.ward}
+                                        placeholder="Số nhà, tên đường, khu dân cư..."
+                                        className={inputClass}
+                                    />
                                     {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address}</p>}
                                 </div>
 
-                                {/* Hộp Preview địa chỉ 2 cấp kèm dòng Cũ chuẩn theo ảnh demo */}
+                                {/* Hộp Preview địa chỉ */}
                                 {shippingInfo.ward && shippingInfo.mergedProvince && (
-                                    <div className="md:col-span-2 p-3.5 rounded-xl bg-secondary/80 border border-borderColor space-y-1.5 text-xs animate-fadeIn">
+                                    <div className="md:col-span-2 p-3.5 rounded-xl bg-secondary/80 border border-borderColor text-xs animate-fadeIn">
                                         <div className="flex items-start gap-2 text-textPrimary leading-relaxed">
                                             <MapPin size={15} className="text-accentGold shrink-0 mt-0.5" />
                                             <div>
@@ -660,18 +844,6 @@ const CheckoutPage = () => {
                                                     }).newAddress}
                                                 </span>
                                             </div>
-                                        </div>
-                                        <div className="flex items-start gap-2 text-textMuted pl-5">
-                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-tertiary text-textSecondary border border-borderColor shrink-0">
-                                                Cũ
-                                            </span>
-                                            <span className="line-clamp-2">
-                                                {formatTwoTierAddress({
-                                                    detailAddress: shippingInfo.address,
-                                                    ward: shippingInfo.ward,
-                                                    mergedProvince: shippingInfo.mergedProvince
-                                                }).oldAddress}
-                                            </span>
                                         </div>
                                     </div>
                                 )}
@@ -936,14 +1108,14 @@ const CheckoutPage = () => {
                             <button
                                 type="button"
                                 onClick={handlePayment}
-                                disabled={loading || amount <= 0 || (shippingInfo.ward && shippingFee === 0)}
+                                disabled={loading || verifyingAddress || amount <= 0 || (shippingInfo.ward && shippingFee === 0)}
                                 className={`w-full py-3.5 rounded-xl font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 shadow-md ${
-                                    (loading || amount <= 0)
+                                    (loading || verifyingAddress || amount <= 0)
                                         ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
                                         : 'bg-accentGold hover:bg-accentHover text-black hover:shadow-xl cursor-pointer'
                                 }`}
                             >
-                                {loading ? 'Đang xử lý...' : 'Hoàn tất đặt hàng'}
+                                {verifyingAddress ? 'Đang kiểm tra địa chỉ...' : (loading ? 'Đang xử lý...' : 'Hoàn tất đặt hàng')}
                             </button>
                         </div>
                     </div>
@@ -1061,11 +1233,6 @@ const CheckoutPage = () => {
                                                             <div className="font-semibold text-xs">
                                                                 {w.WardName}
                                                             </div>
-                                                            {w.mergerDetails && (
-                                                                <div className="text-[10px] opacity-75 mt-0.5 line-clamp-2">
-                                                                    Gộp từ: {w.mergerDetails}
-                                                                </div>
-                                                            )}
                                                         </div>
                                                     );
                                                 }}
@@ -1083,10 +1250,15 @@ const CheckoutPage = () => {
                                         <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wider mb-1">
                                             Địa chỉ chi tiết (Số nhà, đường...) <span className="text-red-500">*</span>
                                         </label>
-                                        <input
-                                            type="text"
+                                        <AddressDetailInput
                                             value={newAddressForm.detailAddress}
-                                            onChange={(e) => setNewAddressForm(prev => ({ ...prev, detailAddress: e.target.value }))}
+                                            onChange={(val) => {
+                                                setNewAddressSuggestionMeta(null);
+                                                setNewAddressForm(prev => ({ ...prev, detailAddress: val }));
+                                            }}
+                                            onSelectSuggestion={handleSelectModalSuggestion}
+                                            selectedProvince={newAddressForm.mergedProvince}
+                                            selectedWard={newAddressForm.ward}
                                             placeholder="VD: 454 – 456 đường 30/4..."
                                             className="w-full bg-secondary/30 border border-borderColor rounded-xl px-3.5 py-2.5 text-sm text-textPrimary focus:outline-none focus:border-accentGold transition-colors"
                                         />
@@ -1094,11 +1266,11 @@ const CheckoutPage = () => {
                                     </div>
 
                                     {newAddressForm.ward && newAddressForm.mergedProvince && (
-                                        <div className="p-3.5 rounded-xl bg-secondary/80 border border-borderColor space-y-1.5 text-xs animate-fadeIn">
+                                        <div className="p-3.5 rounded-xl bg-secondary/80 border border-borderColor text-xs animate-fadeIn">
                                             <div className="flex items-start gap-2 text-textPrimary">
                                                 <MapPin size={15} className="text-accentGold shrink-0 mt-0.5" />
                                                 <div>
-                                                    <span className="font-bold text-textPrimary">Địa chỉ mới: </span>
+                                                    <span className="font-bold text-textPrimary">Địa chỉ: </span>
                                                     <span>
                                                         {formatTwoTierAddress({
                                                             detailAddress: newAddressForm.detailAddress,
@@ -1107,18 +1279,6 @@ const CheckoutPage = () => {
                                                         }).newAddress}
                                                     </span>
                                                 </div>
-                                            </div>
-                                            <div className="flex items-start gap-2 text-textMuted pl-5">
-                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-tertiary text-textSecondary border border-borderColor shrink-0">
-                                                    Cũ
-                                                </span>
-                                                <span className="line-clamp-2">
-                                                    {formatTwoTierAddress({
-                                                        detailAddress: newAddressForm.detailAddress,
-                                                        ward: newAddressForm.ward,
-                                                        mergedProvince: newAddressForm.mergedProvince
-                                                    }).oldAddress}
-                                                </span>
                                             </div>
                                         </div>
                                     )}
@@ -1144,10 +1304,10 @@ const CheckoutPage = () => {
                                         <button
                                             type="button"
                                             onClick={handleSaveNewAddressFromCheckout}
-                                            disabled={savingAddress}
+                                            disabled={savingAddress || verifyingAddress}
                                             className="flex-1 py-2.5 rounded-xl bg-accentGold hover:bg-accentHover text-black text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 cursor-pointer"
                                         >
-                                            {savingAddress ? "Đang lưu..." : "Lưu & Sử dụng"}
+                                            {verifyingAddress ? "Đang kiểm tra địa chỉ..." : (savingAddress ? "Đang lưu..." : "Lưu & Sử dụng")}
                                         </button>
                                     </div>
                                 </div>
@@ -1204,14 +1364,6 @@ const CheckoutPage = () => {
                                                                 <strong className="text-textSecondary font-semibold">Địa chỉ: </strong>
                                                                 {addr.newAddressText || addr.fullAddressText || addr.address}
                                                             </div>
-                                                            {addr.oldAddressText && (
-                                                                <div className="flex items-start gap-2 pt-0.5 text-xs text-textMuted">
-                                                                    <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-tertiary text-textSecondary border border-borderColor shrink-0">
-                                                                        Cũ
-                                                                    </span>
-                                                                    <span className="line-clamp-2">{addr.oldAddressText}</span>
-                                                                </div>
-                                                            )}
                                                         </div>
                                                     </div>
 
@@ -1249,6 +1401,30 @@ const CheckoutPage = () => {
                     </div>
                 </div>
             )}
+
+            <AddressMismatchModal
+                isOpen={mismatchModal.open}
+                result={mismatchModal.result}
+                detailAddress={
+                    mismatchModal.context === "checkout-modal"
+                        ? newAddressForm.detailAddress
+                        : shippingInfo.address
+                }
+                onClose={() => setMismatchModal({ open: false, result: null, context: null })}
+                onApplySuggestedArea={handleApplySuggestedArea}
+                onForceProceed={async () => {
+                    const ctx = mismatchModal.context;
+                    setMismatchModal({ open: false, result: null, context: null });
+                    if (ctx === "checkout-modal") {
+                        await persistNewAddressFromCheckout();
+                    } else {
+                        setVerifiedAddressKey(
+                            buildVerifyKey(shippingInfo.mergedProvince, shippingInfo.ward, shippingInfo.address)
+                        );
+                        await executePayment();
+                    }
+                }}
+            />
         </div>
     );
 };

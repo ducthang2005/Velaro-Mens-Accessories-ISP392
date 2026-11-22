@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useParams, Link, useLocation } from "react-router-dom";
-import { ChevronDown, ChevronUp, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronUp, RotateCcw, ShieldCheck, Truck, Zap } from "lucide-react";
 import cartService from "../../services/cartService";
 import productService from "../../services/productService";
 import { useAuth } from "../../context/AuthContext";
@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import { PATHS } from "../../constants/paths";
+import { ROUTES } from "../../constants/routes";
 import { extractIdFromSlug, getProductDetailUrl } from "../../utils/slugify";
 import { saveViewedProduct } from "../../hooks/useSearchDropdown";
 
@@ -28,9 +29,11 @@ export default function ProductDetail() {
     const [quantity, setQuantity] = useState(1);
     const [isZoomOpen, setIsZoomOpen] = useState(false);
     const [isDescExpanded, setIsDescExpanded] = useState(false);
+    const [buyingNow, setBuyingNow] = useState(false);
 
     const { user } = useAuth();
     const location = useLocation();
+    const navigate = useNavigate();
 
     const avgRating = product?.averageRating || 0;
     const reviewCount = product?.reviewCount || 0;
@@ -120,20 +123,20 @@ export default function ProductDetail() {
         return min === max ? formatVND(min) : `${formatVND(min)} - ${formatVND(max)}`;
     };
 
-    const handleAddToCart = async () => {
+    const validateAndAddSelectedVariant = async () => {
         if (colors.length > 0 && !selectedColor) {
             toast.warning("Vui lòng chọn màu");
-            return;
+            return false;
         }
 
         if (sizes.length > 0 && !selectedSize) {
             toast.warning("Vui lòng chọn kích thước");
-            return;
+            return false;
         }
 
         if (!selectedVariant) {
             toast.error("Phiên bản này hiện chưa có sẵn");
-            return;
+            return false;
         }
 
         try {
@@ -145,10 +148,36 @@ export default function ProductDetail() {
                 color: selectedVariant.color,
                 price: selectedVariant.price
             });
-            toast.success("Đã thêm vào giỏ hàng!");
+            return true;
         } catch (err) {
             console.error("Lỗi thêm vào giỏ:", err);
             toast.error("Không thể thêm vào giỏ hàng");
+            return false;
+        }
+    };
+
+    const handleAddToCart = async () => {
+        const added = await validateAndAddSelectedVariant();
+        if (added) {
+            toast.success("Đã thêm vào giỏ hàng!");
+        }
+    };
+
+    const handleBuyNow = async () => {
+        if (buyingNow || isOutOfStock) return;
+        setBuyingNow(true);
+        try {
+            const added = await validateAndAddSelectedVariant();
+            if (!added) return;
+
+            if (localStorage.getItem("token")) {
+                navigate(ROUTES.CHECKOUT);
+            } else {
+                toast.info("Vui lòng đăng nhập để tiến hành thanh toán.");
+                navigate(ROUTES.LOGIN, { state: { from: ROUTES.CHECKOUT } });
+            }
+        } finally {
+            setBuyingNow(false);
         }
     };
 
@@ -345,8 +374,8 @@ export default function ProductDetail() {
                             </div>
                         )}
 
-                        {/* SỐ LƯỢNG & NÚT THÊM VÀO GIỎ HÀNG (Cùng hàng, nổi bật ngay màn hình đầu tiên) */}
-                        <div className="mt-5 flex items-center gap-3">
+                        {/* SỐ LƯỢNG, THÊM VÀO GIỎ HÀNG & MUA NGAY */}
+                        <div className="mt-5 flex flex-wrap sm:flex-nowrap items-center gap-2.5">
                             <div className="flex items-center border border-borderColor rounded-sm bg-secondary h-11 shrink-0">
                                 <button
                                     type="button"
@@ -370,17 +399,31 @@ export default function ProductDetail() {
                             <button
                                 type="button"
                                 onClick={handleAddToCart}
-                                disabled={isOutOfStock}
-                                className={`flex-1 h-11 text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 rounded-sm transition-all duration-300 shadow-sm ${
-                                    isOutOfStock
+                                disabled={isOutOfStock || buyingNow}
+                                className={`flex-1 min-w-[150px] h-11 px-3 text-xs font-bold uppercase tracking-[0.12em] flex items-center justify-center gap-2 rounded-sm border transition-all duration-300 ${
+                                    isOutOfStock || buyingNow
+                                        ? "bg-tertiary border-borderColor text-textMuted cursor-not-allowed"
+                                        : "bg-secondary border-accentGold/60 text-textPrimary hover:border-accentGold hover:bg-accentGold/10 cursor-pointer"
+                                }`}
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-4 h-4 shrink-0">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                                </svg>
+                                <span>{isOutOfStock ? "Hết hàng" : "Thêm vào giỏ hàng"}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleBuyNow}
+                                disabled={isOutOfStock || buyingNow}
+                                className={`flex-1 min-w-[130px] h-11 px-3 text-xs font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 rounded-sm transition-all duration-300 shadow-sm ${
+                                    isOutOfStock || buyingNow
                                         ? "bg-tertiary text-textMuted cursor-not-allowed"
                                         : "bg-accentGold hover:bg-accentHover text-black hover:shadow-md cursor-pointer"
                                 }`}
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-4 h-4">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                                </svg>
-                                {isOutOfStock ? "Hết hàng" : "Thêm vào giỏ hàng"}
+                                <Zap className="w-4 h-4 shrink-0" />
+                                <span>{isOutOfStock ? "Hết hàng" : (buyingNow ? "Đang xử lý..." : "Mua ngay")}</span>
                             </button>
                         </div>
 

@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "../../constants/routes";
 import { useAuth } from "../../context/AuthContext";
 
 export default function Sidebar({
@@ -8,6 +10,12 @@ export default function Sidebar({
     onChangePasswordClick,
     onAvatarUpload }) {
     const { logout } = useAuth();
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        logout();
+        navigate(ROUTES.LOGIN);
+    };
     return (
         <div className="flex flex-col items-center">
             <div className="relative group">
@@ -52,7 +60,7 @@ export default function Sidebar({
                 Đổi mật khẩu
             </button>
 
-            <button onClick={logout} className="w-full mt-3 py-2 border border-red-200 text-red-500 rounded hover:bg-red-500 hover:text-white transition">
+            <button onClick={handleLogout} className="w-full mt-3 py-2 border border-red-200 text-red-500 rounded hover:bg-red-500 hover:text-white transition">
                 Đăng xuất
             </button>
         </div>

@@ -384,6 +384,7 @@ export default function Navbar() {
                                     onClick={() => {
                                         setIsDropdownOpen(false);
                                         logout();
+                                        navigate(ROUTES.LOGIN);
                                     }}
                                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
                                 >

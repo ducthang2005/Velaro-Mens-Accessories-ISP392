@@ -1,10 +1,10 @@
 import { useNavigate } from 'react-router-dom'; // 1. Import hook điều hướng
-import LVlogo from '../../assets/images/brands/LVlogo.jpg';
-import CDlogo from '../../assets/images/brands/CDlogo.jpg';
-import ChanelLogo from '../../assets/images/brands/chanel.png';
-import BurberryLogo from '../../assets/images/brands/burberry.png';
-import HermesLogo from '../../assets/images/brands/hermes.jpg';
-import LacosteLogo from '../../assets/images/brands/lacoste.jpg';
+import LVlogo from '../../assets/images/brands/LVlogo.webp';
+import CDlogo from '../../assets/images/brands/CDlogo.webp';
+import ChanelLogo from '../../assets/images/brands/chanel.webp';
+import BurberryLogo from '../../assets/images/brands/burberry.webp';
+import HermesLogo from '../../assets/images/brands/hermes.webp';
+import LacosteLogo from '../../assets/images/brands/lacoste.webp';
 
 export default function BrandStory() {
     const navigate = useNavigate(); // 2. Khởi tạo điều hướng
@@ -48,6 +48,8 @@ export default function BrandStory() {
                                     <img
                                         src={item.img}
                                         alt={item.logo}
+                                        loading="lazy"
+                                        decoding="async"
                                         className="w-full h-full p-8 object-contain opacity-30 group-hover:opacity-100 transition-all duration-500 grayscale group-hover:grayscale-0"
                                     />
                                 ) : (

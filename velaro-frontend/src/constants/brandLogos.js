@@ -1,12 +1,12 @@
-import burberryLogo from "../assets/images/brands/burberry.png";
-import cdLogo from "../assets/images/brands/CDlogo.jpg";
-import chanelLogo from "../assets/images/brands/chanel.png";
+import burberryLogo from "../assets/images/brands/burberry.webp";
+import cdLogo from "../assets/images/brands/CDlogo.webp";
+import chanelLogo from "../assets/images/brands/chanel.webp";
 import fossilLogo from "../assets/images/brands/Flogo.jpg";
-import hermesLogo from "../assets/images/brands/hermes.jpg";
-import lacosteLogo from "../assets/images/brands/lacoste.jpg";
+import hermesLogo from "../assets/images/brands/hermes.webp";
+import lacosteLogo from "../assets/images/brands/lacoste.webp";
 import lecosLogo from "../assets/images/brands/Llogo.jpg";
-import lvLogo from "../assets/images/brands/LVlogo.jpg";
-import velaroLogo from "../assets/images/velaro-gold-crest.png";
+import lvLogo from "../assets/images/brands/LVlogo.webp";
+import velaroLogo from "../assets/images/velaro-gold-crest.webp";
 import { slugify } from "../utils/slugify";
 
 export const LOCAL_BRAND_LOGOS = {

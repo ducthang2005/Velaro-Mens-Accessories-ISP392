@@ -1,6 +1,6 @@
 import React from "react";
 import { slugify } from "../../utils/slugify";
-import velaroGoldCrest from "../../assets/images/velaro-gold-crest.png";
+import velaroGoldCrest from "../../assets/images/velaro-gold-crest.webp";
 
 /**
  * Component hiển thị Logo thương hiệu chuẩn 100% vector SVG sắc nét:

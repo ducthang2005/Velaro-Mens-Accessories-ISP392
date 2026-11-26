@@ -1,10 +1,10 @@
 import { ArrowRight, Compass } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getCategoryUrl } from "../../utils/slugify";
-import walletImg from "../../assets/images/category/wallet.jpg";
-import watchImg from "../../assets/images/category/watch.jpg";
-import ringImg from "../../assets/images/category/ring.jpg";
-import beltImg from "../../assets/images/category/belt.jpg";
+import walletImg from "../../assets/images/category/wallet.webp";
+import watchImg from "../../assets/images/category/watch.webp";
+import ringImg from "../../assets/images/category/ring.webp";
+import beltImg from "../../assets/images/category/belt.webp";
 
 const CATEGORIES = [
   { title: "Ví da", description: "Thanh lịch mỗi ngày", image: walletImg, tag: "Handmade Leather" },
@@ -66,6 +66,8 @@ export default function CategorySection() {
                 <img
                   src={category.image}
                   alt={category.title}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />

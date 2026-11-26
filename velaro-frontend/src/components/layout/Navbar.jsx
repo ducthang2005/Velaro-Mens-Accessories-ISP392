@@ -4,11 +4,11 @@ import {
     ArrowRight, ChevronDown, LayoutDashboard, LogOut, Menu, Moon,
     Package, Search, ShoppingBag, Sparkles, Sun, Ticket, UserRound, X,
 } from "lucide-react";
-import velaroCrest from "../../assets/images/velaro-gold-crest.png";
-import walletImg from "../../assets/images/category/wallet.jpg";
-import beltImg from "../../assets/images/category/belt.jpg";
-import watchImg from "../../assets/images/category/watch.jpg";
-import ringImg from "../../assets/images/category/ring.jpg";
+import velaroCrest from "../../assets/images/velaro-gold-crest.webp";
+import walletImg from "../../assets/images/category/wallet.webp";
+import beltImg from "../../assets/images/category/belt.webp";
+import watchImg from "../../assets/images/category/watch.webp";
+import ringImg from "../../assets/images/category/ring.webp";
 import categoryService from "../../services/categoryService";
 import { ROUTES } from "../../constants/routes";
 import { ROLES } from "../../constants/role";
@@ -197,6 +197,9 @@ export default function Navbar() {
                     <img
                         src={velaroCrest}
                         alt="VELARO Emblem"
+                        width="40"
+                        height="40"
+                        decoding="async"
                         className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(167,125,69,0.25)]"
                     />
                     <div className="flex flex-col">
@@ -273,6 +276,7 @@ export default function Navbar() {
                                                     alt={item.label}
                                                     className="h-full w-full rounded-lg object-cover"
                                                     loading="lazy"
+                                                    decoding="async"
                                                 />
                                             </div>
                                             <span className="text-center text-[10.5px] font-semibold uppercase tracking-wider text-[#33373a] transition-colors group-hover:text-[#a77d45] dark:text-[#ddd6ca] dark:group-hover:text-[#cca43b] line-clamp-1">

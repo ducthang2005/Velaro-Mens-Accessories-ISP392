@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../constants/routes";
-import velaroCrest from "../../assets/images/velaro-gold-crest.png";
+import velaroCrest from "../../assets/images/velaro-gold-crest.webp";
 
 export default function Footer() {
     return (
@@ -13,6 +13,8 @@ export default function Footer() {
                         <img
                             src={velaroCrest}
                             alt="VELARO"
+                            loading="lazy"
+                            decoding="async"
                             className="h-8 w-auto object-contain drop-shadow-[0_2px_6px_rgba(167,125,69,0.25)]"
                         />
                         <span className="font-luxury text-2xl font-bold tracking-[0.22em] text-textPrimary leading-none">

@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowRight, Award, Feather, ShieldCheck, Sparkles, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
-import walletImg from "../../assets/images/category/wallet.jpg";
-import watchImg from "../../assets/images/category/watch.jpg";
-import beltImg from "../../assets/images/category/belt.jpg";
-import ringImg from "../../assets/images/category/ring.jpg";
+import walletImg from "../../assets/images/category/wallet.webp";
+import watchImg from "../../assets/images/category/watch.webp";
+import beltImg from "../../assets/images/category/belt.webp";
+import ringImg from "../../assets/images/category/ring.webp";
 
 const CRAFT_STEPS = [
   {
@@ -45,19 +45,36 @@ const CRAFT_STEPS = [
 ];
 
 export default function CraftsmanshipShowcase() {
+  const sectionRef = useRef(null);
   const [activeStep, setActiveStep] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isInView, setIsInView] = useState(false);
   const current = CRAFT_STEPS[activeStep];
   const Icon = current.icon;
 
-  // Tự động chuyển đổi nhẹ nhàng sau 6 giây, tạm dừng khi người dùng rê chuột vào
+  // Chỉ chạy timer tự động khi section đang hiển thị trong viewport
   useEffect(() => {
-    if (isPaused) return;
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Tự động chuyển đổi nhẹ nhàng sau 6 giây, tạm dừng khi người dùng rê chuột vào hoặc ngoài viewport
+  useEffect(() => {
+    if (isPaused || !isInView) return;
     const timer = setInterval(() => {
       setActiveStep((prev) => (prev + 1) % CRAFT_STEPS.length);
     }, 6000);
     return () => clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, isInView]);
 
   const handlePrev = () => {
     setActiveStep((prev) => (prev === 0 ? CRAFT_STEPS.length - 1 : prev - 1));
@@ -69,6 +86,7 @@ export default function CraftsmanshipShowcase() {
 
   return (
     <section
+      ref={sectionRef}
       id="craftsmanship"
       className="border-y border-[#ded8ce] bg-[#f8f5ee] py-14 sm:py-18 lg:py-24 dark:border-white/10 dark:bg-[#181614] transition-colors"
       aria-labelledby="craft-heading"
@@ -124,14 +142,14 @@ export default function CraftsmanshipShowcase() {
                 key={step.number}
                 aria-selected={isSelected}
                 onClick={() => setActiveStep(index)}
-                className={`group flex items-center gap-2.5 rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-medium transition-all duration-300 cursor-pointer ${
+                className={`group flex items-center gap-2.5 rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border cursor-pointer ${
                   isSelected
-                    ? "bg-[#a77d45] text-white shadow-md shadow-[#a77d45]/25 font-semibold scale-[1.02]"
-                    : "bg-white/80 dark:bg-white/5 text-textSecondary hover:text-textPrimary hover:border-[#a77d45]/60 border border-[#ded8ce] dark:border-white/10"
+                    ? "border-transparent bg-[#a77d45] text-white shadow-md shadow-[#a77d45]/25 scale-[1.02]"
+                    : "border-[#ded8ce] dark:border-white/10 bg-white/80 dark:bg-white/5 text-textSecondary hover:text-textPrimary hover:border-[#a77d45]/60"
                 }`}
               >
                 <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
                     isSelected ? "bg-white/25 text-white" : "bg-black/5 dark:bg-white/10 text-[#a77d45]"
                   }`}
                 >
@@ -155,7 +173,9 @@ export default function CraftsmanshipShowcase() {
                 key={step.number}
                 src={step.image}
                 alt={step.title}
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out ${
+                loading="lazy"
+                decoding="async"
+                className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 ease-out ${
                   activeStep === index ? "scale-100 opacity-100" : "pointer-events-none scale-105 opacity-0"
                 }`}
               />

@@ -49,6 +49,8 @@ export default function HeroSection() {
                 <img
                     src={boutiqueHero}
                     alt="Không gian trưng bày phụ kiện nam Velaro"
+                    fetchPriority="high"
+                    decoding="async"
                     className="absolute inset-0 h-full w-full object-cover object-center"
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#f8f5ef]/25 via-transparent to-black/5 dark:from-[#151412]/30" />

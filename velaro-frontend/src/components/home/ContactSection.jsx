@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
-import contactImg from '../../assets/images/contact_img.png';
+import contactImg from '../../assets/images/contact_img.webp';
 
 export default function ContactSection() {
     const [formData, setFormData] = useState({
@@ -104,6 +104,8 @@ export default function ContactSection() {
                             <img
                                 src={contactImg}
                                 alt="Velaro Showroom"
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover opacity-85 hover:scale-102 transition-transform duration-500"
                             />
                         </div>

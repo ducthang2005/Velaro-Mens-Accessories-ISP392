@@ -57,20 +57,14 @@
     .home-scroll-root { overflow-x: clip; }
     .home-scroll-enabled [data-scroll-reveal] {
         opacity: var(--reveal-opacity, 1);
-        translate: 0 var(--reveal-shift, 0px);
-        scale: var(--reveal-scale, 1);
-        filter: blur(var(--reveal-blur, 0px));
+        transform: translate3d(0, var(--reveal-shift, 0px), 0) scale(var(--reveal-scale, 1));
         transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-                    translate 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-                    scale 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-                    filter 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        will-change: opacity, translate, scale, filter;
+                    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
     }
     .home-scroll-enabled [data-scroll-reveal][data-revealed="true"] {
         opacity: 1 !important;
-        translate: 0 0 !important;
-        scale: 1 !important;
-        filter: none !important;
+        transform: none !important;
         will-change: auto !important;
         transition: none !important;
     }
@@ -114,9 +108,7 @@
     @media (prefers-reduced-motion: reduce) {
         .home-scroll-enabled [data-scroll-reveal] {
             opacity: 1;
-            translate: none;
-            scale: none;
-            filter: none;
+            transform: none;
         }
     }
 

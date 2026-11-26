@@ -4,13 +4,14 @@ import CategorySection from "../../components/home/CategorySection";
 import CraftsmanshipShowcase from "../../components/home/CraftsmanshipShowcase";
 import ComboSection from "../../components/home/ComboSection";
 import ProductList from "../../components/home/FeaturedProduct";
-import AiChatBox from "../../components/ai/AiChatBox";
 import BrandStory from '../../components/home/BrandStory';
 import ContactSection from '../../components/home/ContactSection';
 
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import useHomeScrollReveal from "../../hooks/useHomeScrollReveal";
 import { useLocation } from "react-router-dom";
+
+const AiChatBox = lazy(() => import("../../components/ai/AiChatBox"));
 
 export default function HomePage() {
   const location = useLocation();
@@ -57,7 +58,9 @@ export default function HomePage() {
           <ContactSection />
         </div>
       </main>
-      <AiChatBox />
+      <Suspense fallback={null}>
+        <AiChatBox />
+      </Suspense>
     </div>
   );
 }

@@ -33,7 +33,6 @@ export default function useHomeScrollReveal(rootRef) {
         element.style.setProperty("--reveal-opacity", "1");
         element.style.setProperty("--reveal-shift", "0px");
         element.style.setProperty("--reveal-scale", "1");
-        element.style.setProperty("--reveal-blur", "0px");
         shifts.set(element, 0);
         return;
       }
@@ -42,12 +41,10 @@ export default function useHomeScrollReveal(rootRef) {
       const eased = 1 - Math.pow(1 - p, 3);
       const shift = (1 - eased) * 68;
       const scale = 0.92 + eased * 0.08;
-      const blur = (1 - eased) * 4.5;
 
       element.style.setProperty("--reveal-opacity", eased.toFixed(3));
       element.style.setProperty("--reveal-shift", `${shift.toFixed(2)}px`);
       element.style.setProperty("--reveal-scale", scale.toFixed(4));
-      element.style.setProperty("--reveal-blur", `${blur.toFixed(2)}px`);
       shifts.set(element, shift);
     };
 
@@ -58,15 +55,44 @@ export default function useHomeScrollReveal(rootRef) {
       const stickyTop = 72;
       const canPinDesktop = width >= 1024 && height >= 660 && !preference.matches;
 
-      stages.forEach(({ stage, viewport, items }) => {
+      // Phase 1: Batch all DOM geometry reads before any style/class writes to prevent forced reflow
+      const stagePlans = stages.map(({ stage, viewport, items }) => {
         const stageRect = stage.getBoundingClientRect();
         const viewportHeight = viewport ? viewport.offsetHeight : stageRect.height;
         const fitsInViewport = viewportHeight <= height - stickyTop + 40;
         const isPinnedStage = canPinDesktop && Boolean(viewport) && fitsInViewport;
-
-        stage.classList.toggle("is-pinned-stage", isPinnedStage);
-
         const pendingItems = items.filter((item) => !revealedSet.has(item));
+
+        let itemTops = null;
+        if (!isPinnedStage && pendingItems.length > 0) {
+          itemTops = pendingItems.map((item) => ({
+            item,
+            top: item.getBoundingClientRect().top - (shifts.get(item) || 0),
+          }));
+        }
+
+        return {
+          stage,
+          stageRect,
+          viewportHeight,
+          isPinnedStage,
+          items,
+          pendingItems,
+          itemTops,
+        };
+      });
+
+      const pendingStandalone = standaloneElements.filter((el) => !revealedSet.has(el));
+      const standalonePlans = pendingStandalone.map((element) => ({
+        element,
+        top: element.getBoundingClientRect().top - (shifts.get(element) || 0),
+      }));
+
+      // Phase 2: Batch all DOM class, custom property, and event writes
+      stagePlans.forEach(({ stage, stageRect, viewportHeight, isPinnedStage, items, pendingItems, itemTops }) => {
+        if (stage.classList.contains("is-pinned-stage") !== isPinnedStage) {
+          stage.classList.toggle("is-pinned-stage", isPinnedStage);
+        }
 
         if (isPinnedStage) {
           const pinDistance = Math.max(120, stageRect.height - viewportHeight);
@@ -120,10 +146,8 @@ export default function useHomeScrollReveal(rootRef) {
           maxStageProgressMap.set(stage, stageProgress);
           stage.style.setProperty("--stage-progress", stageProgress.toFixed(4));
 
-          if (pendingItems.length > 0) {
-            pendingItems.forEach((item) => {
-              const currentShift = shifts.get(item) || 0;
-              const top = item.getBoundingClientRect().top - currentShift;
+          if (itemTops) {
+            itemTops.forEach(({ item, top }) => {
               const stagger = Math.min(Number(item.dataset.scrollReveal) || 0, 6) * 75;
               // Reveal right in the active viewing zone (78% -> 38% of viewport height)
               const progress = (height * 0.8 - top - stagger) / (height * 0.38);
@@ -133,16 +157,11 @@ export default function useHomeScrollReveal(rootRef) {
         }
       });
 
-      const pendingStandalone = standaloneElements.filter((el) => !revealedSet.has(el));
-      if (pendingStandalone.length > 0) {
-        pendingStandalone.forEach((element) => {
-          const currentShift = shifts.get(element) || 0;
-          const top = element.getBoundingClientRect().top - currentShift;
-          const stagger = Math.min(Number(element.dataset.scrollReveal) || 0, 6) * 75;
-          const progress = (height * 0.8 - top - stagger) / (height * 0.38);
-          applyElementState(element, progress);
-        });
-      }
+      standalonePlans.forEach(({ element, top }) => {
+        const stagger = Math.min(Number(element.dataset.scrollReveal) || 0, 6) * 75;
+        const progress = (height * 0.8 - top - stagger) / (height * 0.38);
+        applyElementState(element, progress);
+      });
     };
 
     const schedule = () => {

@@ -1,65 +1,59 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ROLES } from '../constants/role';
 
-// AUTH
-import Login from '../pages/auth/Login'
-import Register from '../pages/auth/Register'
-import ForgotPassword from '../pages/auth/ForgotPassword'
-import ProductsPage from '../pages/public/ProductsPage'
-
-// PUBLIC
+// PUBLIC (Eager cho trang chủ để bảo vệ LCP)
 import HomePage from '../pages/public/HomePage'
-import ProductDetail from '../pages/public/ProductDetail';
-import ComboDetail from '../pages/public/ComboDetail';
-import ComboPage from '../pages/public/ComboPage';
-import CartPage from '../pages/public/CartPage'
-import ReturnPolicyPage from '../pages/public/ReturnPolicyPage'
-import ShoppingGuidePage from '../pages/public/ShoppingGuidePage'
-import TermsOfServicePage from '../pages/public/TermsOfServicePage'
 
-// CUSTOMER
-import CustomerProfile from '../pages/customer/Profile'
-import MyVouchersPage from '../pages/customer/MyVouchersPage'
-import CheckoutPage from '../pages/customer/CheckoutPage'
-import BankTransferPage from '../pages/customer/BankTransferPage'
-import PaymentReturnPage from '../pages/customer/PaymentReturnPage'
-import OrderPage from '../pages/customer/OrderPage'
-import OrderDetail from '../pages/customer/OrderDetail'
-import MySupportTickets from '../pages/customer/MySupportTickets'
-
-// DASHBOARDS
-import SecurityLogs from '../pages/admin/SecurityLogs'
-import StaffDashboard from '../pages/staff/Dashboard'
-import ManagerDashboard from '../pages/manager/Dashboard'
-
-// LAYOUTS
+// LAYOUTS & GUARD (Eager cho MainLayout & ProtectedRoute)
 import MainLayout from '../layouts/MainLayout'
-import AuthLayout from '../layouts/AuthLayout'
-import AdminLayout from '../layouts/AdminLayout'
-
-// GUARD
 import ProtectedRoute from '../guards/ProtectedRoute'
 
-// MANAGER PAGES
-import ProductList from '../pages/manager/ProductList'
-import BrandListPage from '../pages/manager/BrandListPage' // Đã chuyển sang import từ thư mục manager
-import CustomerList from '../pages/manager/CustomerList'
-import ShipmentPage from '../pages/manager/ShipmentPage'
-import ReturnManagement from '../pages/manager/ReturnManagement'
-import VoucherManagePage from '../pages/manager/VoucherManagePage'
+// LAZY ROUTES (Code-splitting toàn bộ các route ngoài trang chủ)
+const AuthLayout = lazy(() => import('../layouts/AuthLayout'));
+const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
 
-// ADMIN PAGES
-import InternalAccounts from '../pages/admin/InternalAccounts'
+// AUTH
+const Login = lazy(() => import('../pages/auth/Login'));
+const Register = lazy(() => import('../pages/auth/Register'));
+const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'));
 
-//CATEGORY
-import CategoryList from '../pages/manager/CategoryList'
+// PUBLIC / CATALOG
+const ProductsPage = lazy(() => import('../pages/public/ProductsPage'));
+const ProductDetail = lazy(() => import('../pages/public/ProductDetail'));
+const ComboDetail = lazy(() => import('../pages/public/ComboDetail'));
+const ComboPage = lazy(() => import('../pages/public/ComboPage'));
+const CartPage = lazy(() => import('../pages/public/CartPage'));
+const ReturnPolicyPage = lazy(() => import('../pages/public/ReturnPolicyPage'));
+const ShoppingGuidePage = lazy(() => import('../pages/public/ShoppingGuidePage'));
+const TermsOfServicePage = lazy(() => import('../pages/public/TermsOfServicePage'));
 
-// INVENTORY
-import InventoryPage from '../pages/manager/InventoryPage'
+// CUSTOMER
+const CustomerProfile = lazy(() => import('../pages/customer/Profile'));
+const MyVouchersPage = lazy(() => import('../pages/customer/MyVouchersPage'));
+const CheckoutPage = lazy(() => import('../pages/customer/CheckoutPage'));
+const BankTransferPage = lazy(() => import('../pages/customer/BankTransferPage'));
+const PaymentReturnPage = lazy(() => import('../pages/customer/PaymentReturnPage'));
+const OrderPage = lazy(() => import('../pages/customer/OrderPage'));
+const OrderDetail = lazy(() => import('../pages/customer/OrderDetail'));
+const MySupportTickets = lazy(() => import('../pages/customer/MySupportTickets'));
+
+// DASHBOARDS & ADMIN
+const SecurityLogs = lazy(() => import('../pages/admin/SecurityLogs'));
+const InternalAccounts = lazy(() => import('../pages/admin/InternalAccounts'));
+const StaffDashboard = lazy(() => import('../pages/staff/Dashboard'));
+const ManagerDashboard = lazy(() => import('../pages/manager/Dashboard'));
+
+const PageLoader = () => (
+  <div className="min-h-[60vh] flex items-center justify-center text-sm text-textSecondary">
+    Đang tải...
+  </div>
+);
 
 export default function AppRoutes() {
   return (
-    <Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
 
       {/* ================= PUBLIC ================= */}
       <Route
@@ -242,6 +236,7 @@ export default function AppRoutes() {
         />
       ))}
 
-    </Routes>
+      </Routes>
+    </Suspense>
   )
 }

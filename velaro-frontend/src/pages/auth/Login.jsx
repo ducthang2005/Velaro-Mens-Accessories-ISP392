@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useGoogleLogin } from '@react-oauth/google';
+import { GoogleOAuthProvider, useGoogleLogin } from '@react-oauth/google';
 import { ArrowLeft } from 'lucide-react';
 import { login, loginWithGoogle } from '../../services/authService';
 import { useAuth } from '../../context/AuthContext';
@@ -9,7 +9,7 @@ import { redirectByRole } from '../../utils/redirectByRole';
 import cartService from '../../services/cartService';
 import boutiqueHero from "../../assets/images/velaro-boutique-hero.webp";
 
-export default function Login() {
+function LoginContent() {
   const navigate = useNavigate();
   const { login: authLogin } = useAuth();
 
@@ -208,5 +208,13 @@ export default function Login() {
 
       </section>
     </main>
+  );
+}
+
+export default function Login() {
+  return (
+    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+      <LoginContent />
+    </GoogleOAuthProvider>
   );
 }

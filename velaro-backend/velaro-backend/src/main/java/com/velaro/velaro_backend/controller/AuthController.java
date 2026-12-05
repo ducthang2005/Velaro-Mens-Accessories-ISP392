@@ -8,6 +8,8 @@ import com.velaro.velaro_backend.dto.request.VerifyOtpRequest;
 import com.velaro.velaro_backend.dto.response.LoginResponse;
 
 import com.velaro.velaro_backend.service.AuthService;
+import com.velaro.velaro_backend.service.SessionActivityService;
+import com.velaro.velaro_backend.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -23,6 +25,8 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtUtil jwtUtil;
+    private final SessionActivityService sessionActivityService;
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
@@ -82,5 +86,22 @@ public class AuthController {
     @PostMapping("/google")
     public ResponseEntity<LoginResponse> googleLogin(@Valid @RequestBody com.velaro.velaro_backend.dto.request.GoogleLoginRequest request) {
         return ResponseEntity.ok(authService.googleLogin(request));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, String>> logout(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7).trim();
+            if (jwtUtil.isTokenValid(token)) {
+                String email = jwtUtil.extractEmail(token);
+                if (email != null) {
+                    sessionActivityService.invalidateSession(email);
+                }
+                long remainingMs = jwtUtil.getRemainingExpirationMs(token);
+                sessionActivityService.blacklistToken(token, remainingMs);
+            }
+        }
+        return ResponseEntity.ok(Map.of("message", "Đăng xuất thành công"));
     }
 }

@@ -8,6 +8,8 @@ import com.velaro.velaro_backend.service.BrandService;
 import com.velaro.velaro_backend.service.R2StorageService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +25,7 @@ public class BrandServiceImpl implements BrandService {
     private final R2StorageService r2StorageService;
 
     @Override
+    @Cacheable(value = "brands", unless = "#result == null || #result.isEmpty()")
     public List<BrandResponse> getAllBrands() {
         return brandRepository.findAll().stream()
                 .map(brand -> modelMapper.map(brand, BrandResponse.class))
@@ -30,6 +33,7 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
+    @CacheEvict(value = "brands", allEntries = true)
     public BrandResponse createBrand(BrandRequest request) {
         Brand brand = modelMapper.map(request, Brand.class);
         Brand savedBrand = brandRepository.save(brand);
@@ -37,6 +41,7 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
+    @CacheEvict(value = "brands", allEntries = true)
     public BrandResponse updateBrand(int id, BrandRequest request) {
         Brand brand = brandRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy thương hiệu với ID: " + id));
@@ -55,6 +60,7 @@ public class BrandServiceImpl implements BrandService {
     }
 
     @Override
+    @CacheEvict(value = "brands", allEntries = true)
     public void deleteBrand(int id) {
         try {
             Brand brand = brandRepository.findById(id)

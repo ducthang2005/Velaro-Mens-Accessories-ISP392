@@ -7,11 +7,14 @@ import com.velaro.velaro_backend.repository.*;
 import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,12 +34,13 @@ public class ProductServiceImpl implements ProductService {
     // ===== PRODUCT =====
 
     @Override
+    @Cacheable(value = "products", unless = "#result == null || #result.isEmpty()")
     public List<ProductResponse> getAllProducts() {
         List<Product> products = productRepository.findAll().stream()
                 .filter(p -> !"inactive".equals(p.getStatus()))
                 .collect(Collectors.toList());
         if (products.isEmpty())
-            return List.of();
+            return new ArrayList<>();
 
         List<Integer> productIds = products.stream().map(Product::getProductId).toList();
 
@@ -70,6 +74,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Cacheable(value = "productDetail", key = "#id")
     public ProductResponse getProductById(int id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + id));
@@ -77,6 +82,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public ProductResponse createProduct(ProductRequest request) {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new RuntimeException("Category not found"));
@@ -96,6 +102,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public ProductResponse updateProduct(int id, ProductRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + id));
@@ -117,6 +124,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public void deleteProduct(int id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + id));
@@ -138,6 +146,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public ProductVariantResponse createVariant(ProductVariantRequest request) {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
@@ -162,6 +171,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public ProductVariantResponse updateVariant(int variantId, ProductVariantRequest request) {
         ProductVariant variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new RuntimeException("Variant not found: " + variantId));
@@ -187,6 +197,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public void deleteVariant(int variantId) {
         ProductVariant variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new RuntimeException("Variant not found: " + variantId));

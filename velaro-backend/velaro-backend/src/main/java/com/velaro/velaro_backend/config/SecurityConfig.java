@@ -51,6 +51,8 @@ public class SecurityConfig {
 
                                                 // Public
                                                 .requestMatchers(
+                                                                "/actuator/health",
+                                                                "/actuator/prometheus",
                                                                 "/swagger-ui/**",
                                                                 "/v3/api-docs/**",
                                                                 "/api/public/contact")

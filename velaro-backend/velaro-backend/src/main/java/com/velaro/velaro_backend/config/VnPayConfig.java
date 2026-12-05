@@ -20,7 +20,7 @@ public class VnPayConfig {
     @Value("${vnpay.tmnCode:INZJDEGM}")
     private String vnpTmnCode;
 
-    @Value("${vnpay.hashSecret:VCFPGBXYHTOUAXVRXXIOUAMNJGLYARKN}")
+    @Value("${vnpay.hashSecret:}")
     private String vnpHashSecret;
 
     @Value("${vnpay.returnUrl:https://velaro-mens-accessories.vercel.app/customer/payments/return}")

@@ -7,6 +7,7 @@ import com.velaro.velaro_backend.repository.ProductRepository;
 import com.velaro.velaro_backend.service.ProductImageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -34,6 +35,7 @@ public class ProductImageServiceImpl implements ProductImageService {
     private String publicUrl;
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public String uploadImage(int productId, MultipartFile file, boolean isThumbnail) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + productId));
@@ -99,6 +101,7 @@ public class ProductImageServiceImpl implements ProductImageService {
     }
 
     @Override
+    @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
     public void deleteImage(int imageId) {
         ProductImage image = productImageRepository.findById(imageId)
                 .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));

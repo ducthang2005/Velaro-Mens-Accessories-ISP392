@@ -1,0 +1,174 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: velaro-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - velaro-net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: velaro-postgres
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-velaro}
+      POSTGRES_USER: ${POSTGRES_USER:-velaro}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-velaro_local_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-velaro} -d ${POSTGRES_DB:-velaro}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - velaro-net
+
+  backend:
+    build:
+      context: ./velaro-backend/velaro-backend
+      dockerfile: Dockerfile
+    container_name: velaro-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/velaro}
+      DB_USERNAME: ${DB_USERNAME:-velaro}
+      DB_PASSWORD: ${DB_PASSWORD:-velaro_local_pass}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-env-min-32-characters-long}
+      REDIS_ENABLED: ${REDIS_ENABLED:-true}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      BACKEND_URL: ${BACKEND_URL:-http://localhost/api}
+      CLOUDFLARE_R2_ACCOUNT_ID: ${CLOUDFLARE_R2_ACCOUNT_ID:-}
+      CLOUDFLARE_R2_ACCESS_KEY: ${CLOUDFLARE_R2_ACCESS_KEY:-}
+      CLOUDFLARE_R2_SECRET_KEY: ${CLOUDFLARE_R2_SECRET_KEY:-}
+      CLOUDFLARE_R2_BUCKET_NAME: ${CLOUDFLARE_R2_BUCKET_NAME:-velaro-avatars}
+      CLOUDFLARE_R2_BACKUP_BUCKET_NAME: ${CLOUDFLARE_R2_BACKUP_BUCKET_NAME:-velaro-database-backups}
+      CLOUDFLARE_R2_PUBLIC_URL: ${CLOUDFLARE_R2_PUBLIC_URL:-}
+      CLOUDFLARE_R2_BRAND_BUCKET_NAME: ${CLOUDFLARE_R2_BRAND_BUCKET_NAME:-velaro-brands}
+      CLOUDFLARE_R2_BRAND_PUBLIC_URL: ${CLOUDFLARE_R2_BRAND_PUBLIC_URL:-}
+      CLOUDFLARE_R2_PRODUCT_BUCKET_NAME: ${CLOUDFLARE_R2_PRODUCT_BUCKET_NAME:-velaro-products}
+      CLOUDFLARE_R2_PRODUCT_PUBLIC_URL: ${CLOUDFLARE_R2_PRODUCT_PUBLIC_URL:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-velaro.fpt@gmail.com}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Velaro Men's Accessories}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      GHN_TOKEN: ${GHN_TOKEN:-}
+      GHN_SHOP_ID: ${GHN_SHOP_ID:-200840}
+    expose:
+      - "8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 5
+    networks:
+      - velaro-net
+
+  frontend:
+    build:
+      context: ./velaro-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    container_name: velaro-frontend
+    restart: unless-stopped
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    networks:
+      - velaro-net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: velaro-nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - velaro-net
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: velaro-prometheus
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - velaro-net
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: velaro-grafana
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - velaro-net
+
+networks:
+  velaro-net:
+    driver: bridge
+
+volumes:
+  redis_data:
+  postgres_data:
+  grafana_data:

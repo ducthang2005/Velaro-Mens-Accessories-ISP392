@@ -53,6 +53,15 @@ public class JwtFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
             if (jwtUtil.isTokenValid(token)) {
+                if (sessionActivityService.isTokenBlacklisted(token)) {
+                    if (isPublicPath) {
+                        filterChain.doFilter(request, response);
+                        return;
+                    }
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token đã đăng xuất");
+                    return;
+                }
+
                 String email = jwtUtil.extractEmail(token);
                 String role = jwtUtil.extractRole(token);
 

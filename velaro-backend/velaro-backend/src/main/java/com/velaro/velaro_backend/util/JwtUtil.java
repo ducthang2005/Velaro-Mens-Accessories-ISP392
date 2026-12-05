@@ -16,14 +16,14 @@ public class JwtUtil {
     private final long expiration;
 
     public JwtUtil(
-            @Value("${jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}") String secret,
+            @Value("${jwt.secret:}") String secret,
             @Value("${jwt.expiration-ms:86400000}") long expiration) {
         if (secret == null || secret.trim().isEmpty()) {
-            secret = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
+            secret = "velaro-dev-placeholder-secret-please-set-jwt-secret-env-var";
         }
         byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < 32) {
-            secret = (secret + "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970").substring(0, 64);
+            secret = (secret + "0".repeat(32)).substring(0, 32);
             secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         }
         this.key = Keys.hmacShaKeyFor(secretBytes);
@@ -54,6 +54,18 @@ public class JwtUtil {
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             return false;
+        }
+    }
+
+    public long getRemainingExpirationMs(String token) {
+        try {
+            Date expirationDate = getClaims(token).getExpiration();
+            if (expirationDate == null) {
+                return 0L;
+            }
+            return Math.max(0L, expirationDate.getTime() - System.currentTimeMillis());
+        } catch (JwtException | IllegalArgumentException e) {
+            return 0L;
         }
     }
 

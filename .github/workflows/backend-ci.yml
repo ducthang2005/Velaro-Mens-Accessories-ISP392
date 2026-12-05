@@ -1,16 +1,48 @@
-name: Backend CI/CD Build & Push
+name: Backend CI/CD
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: ["**"]
     paths:
-      - 'velaro-backend/**'
-      - '.github/workflows/backend-ci.yml'
+      - "velaro-backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: ["main", "master"]
+    paths:
+      - "velaro-backend/**"
+      - ".github/workflows/backend-ci.yml"
   workflow_dispatch:
 
 jobs:
-  build-and-push:
-    name: Build & Push Docker Image
+  test:
+    name: Backend JUnit 5 Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "maven"
+          cache-dependency-path: velaro-backend/velaro-backend/pom.xml
+
+      - name: Run Maven tests
+        run: mvn -f velaro-backend/velaro-backend/pom.xml -B test
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: velaro-backend/velaro-backend/target/surefire-reports
+
+  docker-build-and-deploy:
+    name: Build Docker Image & Deploy
+    needs: test
     runs-on: ubuntu-latest
 
     steps:
@@ -21,25 +53,39 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
+        if: >
+          github.event_name == 'push' &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+          env.DOCKERHUB_USERNAME != '' &&
+          env.DOCKERHUB_TOKEN != ''
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push Spring Boot Docker image
+      - name: Build (and push on main) Spring Boot Docker image
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         uses: docker/build-push-action@v5
         with:
           context: ./velaro-backend/velaro-backend
           file: ./velaro-backend/velaro-backend/Dockerfile
-          push: true
+          push: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/velaro-backend:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/velaro-backend:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/velaro-backend:latest
+            ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/velaro-backend:${{ github.sha }}
 
       - name: Trigger Auto-Deploy on Koyeb
-        if: env.KOYEB_DEPLOY_HOOK != ''
+        if: >
+          github.event_name == 'push' &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+          env.KOYEB_DEPLOY_HOOK != ''
         env:
           KOYEB_DEPLOY_HOOK: ${{ secrets.KOYEB_DEPLOY_HOOK }}
         run: |
           echo "Triggering Koyeb deployment webhook..."
-          curl -X POST "$KOYEB_DEPLOY_HOOK"
+          curl -fsS -X POST "$KOYEB_DEPLOY_HOOK"

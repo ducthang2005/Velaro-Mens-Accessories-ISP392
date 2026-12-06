@@ -50,6 +50,8 @@ services:
       DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/velaro}
       DB_USERNAME: ${DB_USERNAME:-velaro}
       DB_PASSWORD: ${DB_PASSWORD:-velaro_local_pass}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-validate}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-true}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-env-min-32-characters-long}
       REDIS_ENABLED: ${REDIS_ENABLED:-true}
       REDIS_HOST: ${REDIS_HOST:-redis}

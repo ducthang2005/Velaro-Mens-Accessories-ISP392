@@ -55,7 +55,7 @@ export default function ProductGrid({
 
     return (
         <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
                 {visibleProducts.map((product) => (
                     <ProductCard
                         key={product.productId}
@@ -74,13 +74,13 @@ export default function ProductGrid({
                         Hiển thị {startIndex + 1}–{Math.min(startIndex + PRODUCTS_PER_PAGE, products.length)} trên {products.length} sản phẩm
                     </p>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
                         <button
                             type="button"
                             onClick={() => goToPage(currentPage - 1)}
                             disabled={currentPage === 1}
                             aria-label="Trang trước"
-                            className="h-10 px-4 border border-borderColor text-xs uppercase tracking-wider text-textPrimary hover:border-accentGold hover:text-accentGold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-borderColor disabled:hover:text-textPrimary transition-colors"
+                            className="h-9 px-3 sm:h-10 sm:px-4 border border-borderColor text-xs uppercase tracking-wider text-textPrimary hover:border-accentGold hover:text-accentGold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-borderColor disabled:hover:text-textPrimary transition-colors"
                         >
                             Trước
                         </button>
@@ -101,7 +101,7 @@ export default function ProductGrid({
                                     onClick={() => goToPage(item)}
                                     aria-label={`Trang ${item}`}
                                     aria-current={currentPage === item ? "page" : undefined}
-                                    className={`w-10 h-10 border text-sm transition-colors ${
+                                    className={`w-9 h-9 sm:w-10 sm:h-10 border text-xs sm:text-sm transition-colors ${
                                         currentPage === item
                                             ? "bg-accentGold border-accentGold text-white"
                                             : "border-borderColor text-textPrimary hover:border-accentGold hover:text-accentGold"
@@ -117,7 +117,7 @@ export default function ProductGrid({
                             onClick={() => goToPage(currentPage + 1)}
                             disabled={currentPage === totalPages}
                             aria-label="Trang sau"
-                            className="h-10 px-4 border border-borderColor text-xs uppercase tracking-wider text-textPrimary hover:border-accentGold hover:text-accentGold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-borderColor disabled:hover:text-textPrimary transition-colors"
+                            className="h-9 px-3 sm:h-10 sm:px-4 border border-borderColor text-xs uppercase tracking-wider text-textPrimary hover:border-accentGold hover:text-accentGold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-borderColor disabled:hover:text-textPrimary transition-colors"
                         >
                             Sau
                         </button>

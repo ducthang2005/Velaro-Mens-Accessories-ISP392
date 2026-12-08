@@ -47,7 +47,7 @@ public class AuthService {
 
         securityLogService.logAction(request.getEmail(), "LOGIN_SUCCESS", "Đăng nhập thành công");
         String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
-        return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
+        return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl(), account.getFullName());
     }
 
     public void register(RegisterRequest request) {
@@ -191,7 +191,7 @@ public class AuthService {
             }
 
             String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
-            return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl());
+            return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl(), account.getFullName());
         } catch (Exception e) {
             throw new RuntimeException("Lỗi xác thực Google: " + e.getMessage());
         }

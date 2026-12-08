@@ -3,7 +3,6 @@ import { useState } from "react";
 import { PATHS } from "../../constants/paths";
 
 export default function ProductCard({ product, onAddToCart }) {
-    console.log("ProductCard:", product);
     const [isWishlist, setIsWishlist] = useState(false);
 
     const avgRating = product?.averageRating || 0;
@@ -40,33 +39,33 @@ export default function ProductCard({ product, onAddToCart }) {
                     />
 
                     {/* Left Status Badge */}
-                    <div className="absolute top-4 left-4 flex items-center gap-1.5 drop-shadow-md">
+                    <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 flex items-center gap-1 sm:gap-1.5 drop-shadow-md">
                         <span className={`h-1.5 w-1.5 rounded-full ${product.status === "active" && product.totalStock > 0 ? "bg-accentGold" : "bg-red-500"}`}></span>
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-textPrimary opacity-80">
+                        <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest text-textPrimary opacity-80">
                             {product.status === "active" ? (product.totalStock > 0 || product.totalStock === undefined ? "Còn hàng" : "Hết hàng") : "Ngừng bán"}
                         </span>
                     </div>
 
                     {/* Right Tag (NEW) */}
-                    <div className="absolute top-4 right-4 bg-accentGold text-black text-[9px] font-extrabold uppercase tracking-[0.2em] px-2.5 py-1 shadow-md">
+                    <div className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 bg-accentGold text-black text-[8px] sm:text-[9px] font-extrabold uppercase tracking-[0.16em] sm:tracking-[0.2em] px-2 py-0.5 sm:px-2.5 sm:py-1 shadow-md">
                         NEW
                     </div>
                 </div>
 
                 {/* Info Section*/}
-                <div className="p-5 flex flex-col flex-1 bg-secondary rounded-b-xl">
+                <div className="p-3 sm:p-5 flex flex-col flex-1 bg-secondary rounded-b-xl">
                     {/* Nhóm thương hiệu & tên sản phẩm */}
-                    <div className="space-y-1.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-textMuted">
+                    <div className="space-y-1 sm:space-y-1.5">
+                        <p className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] text-textMuted truncate">
                             {product.brandName || "THE VAULT"} — {product.categoryName || "WATCHES"}
                         </p>
-                        <h4 className="text-[18px] font-semibold font-light text-textPrimary leading-tight line-clamp-2 h-[2.5em] group-hover:text-accentGold transition-colors duration-300">
+                        <h4 className="text-sm sm:text-[17px] font-medium text-textPrimary leading-snug line-clamp-2 min-h-[2.5em] group-hover:text-accentGold transition-colors duration-300">
                             {product.productName}
                         </h4>
 
-                        <div className="h-5 flex items-center">
+                        <div className="h-4 sm:h-5 flex items-center">
                             <div className="flex gap-0.5 items-center tracking-wide">
-                                <div className="text-accentGold text-[20px] flex gap-0.5">
+                                <div className="text-accentGold text-sm sm:text-[18px] flex gap-0.5">
                                     {[1, 2, 3, 4, 5].map((star) => (
                                         <span key={star}>
                                             {star <= Math.round(avgRating) ? "★" : "☆"}
@@ -75,7 +74,7 @@ export default function ProductCard({ product, onAddToCart }) {
                                 </div>
 
                                 {reviewCount > 0 && (
-                                    <span className="text-textMuted text-[15px] ml-1.5 font-medium">
+                                    <span className="text-textMuted text-xs sm:text-[14px] ml-1 sm:ml-1.5 font-medium">
                                         ({reviewCount})
                                     </span>
                                 )}
@@ -84,8 +83,8 @@ export default function ProductCard({ product, onAddToCart }) {
                     </div>
 
                     {/* Nhóm giá tiền */}
-                    <div className="mt-4 pt-3 border-t border-borderColor flex items-center justify-between">
-                        <p className="text-[17px] font-bold text-textPrimary tracking-wide">
+                    <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-borderColor flex items-center justify-between">
+                        <p className="text-sm sm:text-[17px] font-bold text-textPrimary tracking-wide">
                             {product.minPrice?.toLocaleString("vi-VN")}₫
                         </p>
                     </div>

@@ -32,7 +32,7 @@ export default function FeaturedProduct() {
     return (
         <section
             id="featured-products"
-            className="bg-[#fbf9f5] px-4 sm:px-8 lg:px-12 py-16 text-[#232629] dark:bg-[#161513] dark:text-[#f5f0e8] transition-colors"
+            className="bg-[#fbf9f5] px-4 sm:px-8 lg:px-12 py-10 sm:py-14 lg:py-16 text-[#232629] dark:bg-[#161513] dark:text-[#f5f0e8] transition-colors"
         >
             <div className="mx-auto max-w-[1400px]">
                 {/* Header */}
@@ -59,7 +59,7 @@ export default function FeaturedProduct() {
 
                 {/* Product Grid */}
                 {loading ? (
-                    <div className="grid gap-6 md:grid-cols-3">
+                    <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
                         {[1, 2, 3].map((item) => (
                             <div key={item} className="aspect-[4/4.2] rounded-3xl animate-pulse bg-[#e8e0d5] dark:bg-white/10" />
                         ))}
@@ -69,7 +69,7 @@ export default function FeaturedProduct() {
                         Chưa có sản phẩm nổi bật.
                     </div>
                 ) : (
-                    <div className="grid gap-6 md:grid-cols-3">
+                    <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
                         {products.map((product, index) => (
                             <Link
                                 data-scroll-reveal={index + 1}

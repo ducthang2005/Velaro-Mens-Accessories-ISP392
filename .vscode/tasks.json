@@ -31,6 +31,18 @@
 			],
 			"isBackground": true,
 			"problemMatcher": []
+		},
+		{
+			"label": "Velaro: Chrome Remote Debugging (Port 9222)",
+			"type": "shell",
+			"command": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+			"args": [
+				"--remote-debugging-port=9222",
+				"--user-data-dir=${env:TEMP}\\velaro-chrome-debug-profile",
+				"http://127.0.0.1:3000"
+			],
+			"isBackground": true,
+			"problemMatcher": []
 		}
 	]
 }

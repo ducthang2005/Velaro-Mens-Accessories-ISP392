@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
-    ArrowRight, ChevronDown, LayoutDashboard, LogOut, Menu, Moon,
+    ArrowRight, ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, Moon,
     Package, Search, ShoppingBag, Sparkles, Sun, Ticket, UserRound, X,
 } from "lucide-react";
 import velaroCrest from "../../assets/images/velaro-gold-crest.webp";
@@ -18,7 +18,7 @@ import { getCategoryUrl } from "../../utils/slugify";
 import SearchBar from "../search/SearchBar";
 
 const navLinkClass = ({ isActive }) =>
-    `relative py-6 text-sm transition-colors after:absolute after:bottom-4 after:left-0 after:h-px after:bg-[#a77d45] after:transition-all ${
+    `relative whitespace-nowrap py-6 text-sm transition-colors after:absolute after:bottom-4 after:left-0 after:h-px after:bg-[#a77d45] after:transition-all ${
         isActive
             ? "text-[#9b7541] dark:text-[#cca43b] after:w-full"
             : "text-[#33373a] hover:text-[#9b7541] after:w-0 hover:after:w-full dark:text-[#e8e3da] dark:hover:text-[#cca43b]"
@@ -66,6 +66,7 @@ export default function Navbar() {
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const [isMobileCatOpen, setIsMobileCatOpen] = useState(false);
     const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
+    const [isTabletSearchOpen, setIsTabletSearchOpen] = useState(false);
     const [categories, setCategories] = useState([]);
 
     const role = user?.role?.toLowerCase();
@@ -86,14 +87,15 @@ export default function Navbar() {
                 : "Dashboard";
 
     const userRoleLabel = role === ROLES.ADMIN
-        ? "Admin"
+        ? "Quản trị viên"
         : role === ROLES.MANAGER
-            ? "Manager"
+            ? "Quản lý"
             : role === ROLES.STAFF
-                ? "Staff"
-                : "Khách hàng";
+                ? "Nhân viên"
+                : "Người dùng";
 
-    const userDisplayName = user?.fullName || userRoleLabel;
+    const accountName = user?.fullName?.trim() || user?.email?.split("@")[0] || userRoleLabel;
+    const userDisplayName = accountName;
 
     const guestCartCount = (() => {
         if (user) return 0;
@@ -134,6 +136,7 @@ export default function Navbar() {
     useEffect(() => {
         setIsMegaMenuOpen(false);
         setIsMobileOpen(false);
+        setIsTabletSearchOpen(false);
     }, [location.pathname, location.search]);
 
     const handleMouseEnter = () => {
@@ -190,42 +193,42 @@ export default function Navbar() {
 
     return (
         <header className="fixed inset-x-0 top-0 z-50 border-b border-[#ded8ce] bg-[#fbf9f5]/95 text-[#25282b] shadow-[0_2px_18px_rgba(49,39,27,0.04)] backdrop-blur-xl dark:border-white/10 dark:bg-[#171614]/95 dark:text-[#f5f0e8] transition-colors duration-300">
-            <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
+            <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-2 sm:gap-4 px-3.5 sm:px-6 lg:px-10 xl:px-12">
                 
                 {/* Brand Logo */}
-                <Link to={ROUTES.HOME} className="flex items-center gap-3 shrink-0 py-1.5 group select-none" aria-label="Velaro - Trang chủ">
+                <Link to={ROUTES.HOME} className="flex items-center gap-2 sm:gap-3 shrink-0 py-1.5 group select-none" aria-label="Velaro - Trang chủ">
                     <img
                         src={velaroCrest}
                         alt="VELARO Emblem"
                         width="40"
                         height="40"
                         decoding="async"
-                        className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(167,125,69,0.25)]"
+                        className="h-8 sm:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(167,125,69,0.25)]"
                     />
                     <div className="flex flex-col">
-                        <span className="font-luxury text-2xl font-bold tracking-[0.24em] text-[#25282b] dark:text-[#f7f2e9] leading-none transition-colors">
+                        <span className="font-luxury text-lg sm:text-2xl font-bold tracking-[0.18em] sm:tracking-[0.24em] text-[#25282b] dark:text-[#f7f2e9] leading-none transition-colors">
                             VELARO
                         </span>
-                        <span className="text-[9px] uppercase tracking-[0.32em] text-[#a77d45] dark:text-[#cca43b] font-semibold mt-1 transition-colors">
+                        <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.22em] sm:tracking-[0.32em] text-[#a77d45] dark:text-[#cca43b] font-semibold mt-0.5 sm:mt-1 transition-colors">
                             Men's Accessories
                         </span>
                     </div>
                 </Link>
 
-                {/* Desktop Nav */}
-                <nav className="hidden items-center gap-10 lg:flex">
+                {/* Desktop & Split-Screen Nav (>= md) */}
+                <nav className="hidden items-center gap-5 lg:gap-8 xl:gap-10 md:flex shrink-0">
                     <NavLink to={ROUTES.HOME} className={navLinkClass}>Trang chủ</NavLink>
                     
-                    {/* Mục Sản phẩm với Trigger Dropdown gọn 1/3 màn hình */}
+                    {/* Mục Sản phẩm với Trigger Dropdown gọn */}
                     <div
-                        className="relative"
+                        className="relative flex items-center"
                         onMouseEnter={handleMouseEnter}
                         onMouseLeave={handleMouseLeave}
                     >
                         <NavLink
                             to={ROUTES.PRODUCTS}
                             className={({ isActive }) =>
-                                `relative flex items-center gap-1.5 py-6 text-sm transition-colors after:absolute after:bottom-4 after:left-0 after:h-px after:bg-[#a77d45] after:transition-all ${
+                                `relative flex items-center gap-1 whitespace-nowrap py-6 text-sm transition-colors after:absolute after:bottom-4 after:left-0 after:h-px after:bg-[#a77d45] after:transition-all ${
                                     isActive || isMegaMenuOpen
                                         ? "text-[#9b7541] dark:text-[#cca43b] after:w-full"
                                         : "text-[#33373a] hover:text-[#9b7541] after:w-0 hover:after:w-full dark:text-[#e8e3da] dark:hover:text-[#cca43b]"
@@ -233,19 +236,27 @@ export default function Navbar() {
                             }
                         >
                             <span>Sản phẩm</span>
+                        </NavLink>
+                        <button
+                            type="button"
+                            onClick={() => setIsMegaMenuOpen((open) => !open)}
+                            aria-label="Mở danh mục sản phẩm"
+                            aria-expanded={isMegaMenuOpen}
+                            className="p-1 text-[#33373a] hover:text-[#9b7541] dark:text-[#e8e3da] dark:hover:text-[#cca43b] transition-colors cursor-pointer"
+                        >
                             <ChevronDown
                                 className={`h-3.5 w-3.5 transition-transform duration-300 ${
                                     isMegaMenuOpen ? "rotate-180 text-[#9b7541] dark:text-[#cca43b]" : ""
                                 }`}
                             />
-                        </NavLink>
+                        </button>
 
-                        {/* Dropdown gọn chiếm ~1/3 màn hình (500px), neo ngay dưới mục Sản phẩm */}
+                        {/* Dropdown gọn nằm trong viewport mọi kích thước md+ */}
                         {isMegaMenuOpen && (
                             <div
                                 onMouseEnter={handleMouseEnter}
                                 onMouseLeave={handleMouseLeave}
-                                className="absolute left-1/2 -translate-x-[35%] top-[calc(100%-8px)] w-[500px] max-w-[90vw] rounded-2xl border border-[#ded8ce] bg-[#fbf9f5]/98 p-4 shadow-[0_16px_50px_rgba(0,0,0,0.12)] backdrop-blur-2xl transition-all duration-200 dark:border-white/10 dark:bg-[#181614]/98 z-50 animate-fadeIn"
+                                className="absolute left-0 lg:left-1/2 lg:-translate-x-[35%] top-[calc(100%-8px)] w-[min(500px,calc(100vw-2rem))] rounded-2xl border border-[#ded8ce] bg-[#fbf9f5]/98 p-4 shadow-[0_16px_50px_rgba(0,0,0,0.12)] backdrop-blur-2xl transition-all duration-200 dark:border-white/10 dark:bg-[#181614]/98 z-50 animate-fadeIn"
                             >
                                 {/* Header gọn */}
                                 <div className="flex items-center justify-between pb-3 mb-2.5 border-b border-[#ded8ce]/70 dark:border-white/10">
@@ -261,8 +272,8 @@ export default function Navbar() {
                                     </button>
                                 </div>
 
-                                {/* Lưới 4 cột gọn gàng x 3 hàng = 12 danh mục */}
-                                <div className="grid grid-cols-4 gap-2">
+                                {/* Lưới danh mục */}
+                                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                                     {displayCategories.map((item) => (
                                         <button
                                             type="button"
@@ -326,80 +337,115 @@ export default function Navbar() {
                     </div>
                 </nav>
 
-                {/* Right Controls */}
-                <div className="hidden items-center gap-5 md:flex">
+                {/* Right Controls (>= md) */}
+                <div className="hidden items-center gap-2.5 lg:gap-4 xl:gap-5 md:flex shrink-0">
                     <div className="hidden xl:block">
                         <SearchBar placeholder="Tìm sản phẩm..." />
                     </div>
 
-                    <span className="h-8 w-px bg-[#ded8ce] dark:bg-white/15" />
+                    {/* Nút Search gọn cho Split-Screen / Laptop nhỏ (768px - 1279px) */}
+                    <button
+                        type="button"
+                        onClick={() => setIsTabletSearchOpen((open) => !open)}
+                        aria-label="Tìm kiếm sản phẩm"
+                        aria-expanded={isTabletSearchOpen}
+                        className="inline-flex xl:hidden items-center justify-center rounded-full p-2 text-[#33373a] hover:text-[#9b7541] hover:bg-[#efe9df]/60 dark:text-[#e8e3da] dark:hover:text-[#cca43b] dark:hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                        {isTabletSearchOpen ? <X className="h-[18px] w-[18px]" /> : <Search className="h-[18px] w-[18px]" />}
+                    </button>
 
-                    <div className="relative" ref={dropdownRef}>
-                        <button
-                            type="button"
-                            onClick={() => user ? setIsDropdownOpen((open) => !open) : navigate(ROUTES.LOGIN)}
-                            className="flex items-center gap-2 text-xs font-medium hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors"
-                        >
-                            <UserRound className="h-5 w-5 stroke-[1.6]" />
-                            <span>{user?.fullName?.split(" ").pop() || (role && role !== ROLES.CUSTOMER ? userRoleLabel : "Tài khoản")}</span>
-                        </button>
+                    <span className="hidden lg:block h-8 w-px bg-[#ded8ce] dark:bg-white/15" />
 
-                        {user && isDropdownOpen && (
-                            <div className="absolute right-0 top-10 w-60 rounded-md border border-[#ded8ce] bg-[#fbf9f5] p-2 shadow-xl dark:border-white/10 dark:bg-[#22201d]">
-                                <div className="border-b border-[#ded8ce] px-3 py-2.5 dark:border-white/10">
-                                    <p className="truncate text-sm font-semibold">{userDisplayName}</p>
-                                    <p className="mt-0.5 truncate text-xs text-textSecondary">{user.email}</p>
-                                </div>
-                                {role === ROLES.CUSTOMER && (
-                                    <>
+                    {user ? (
+                        <div className="relative" ref={dropdownRef}>
+                            <button
+                                type="button"
+                                onClick={() => setIsDropdownOpen((open) => !open)}
+                                title={`${userDisplayName} (${userRoleLabel})`}
+                                className="flex items-center gap-2 text-xs font-medium hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors cursor-pointer"
+                            >
+                                <UserRound className="h-5 w-5 shrink-0 stroke-[1.6]" />
+                                <span className="max-w-[92px] lg:max-w-[140px] truncate">{userDisplayName}</span>
+                            </button>
+
+                            {isDropdownOpen && (
+                                <div className="absolute right-0 top-10 w-64 rounded-md border border-[#ded8ce] bg-[#fbf9f5] p-2 shadow-xl dark:border-white/10 dark:bg-[#22201d]">
+                                    <div className="border-b border-[#ded8ce] px-3 py-2.5 dark:border-white/10">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <p className="truncate text-sm font-semibold text-[#25282b] dark:text-[#f5f0e8]">{userDisplayName}</p>
+                                            <span className="shrink-0 rounded-full border border-[#a77d45]/35 bg-[#a77d45]/10 px-2 py-0.5 text-[10px] font-semibold text-[#9b7541] dark:border-[#cca43b]/40 dark:bg-[#cca43b]/15 dark:text-[#cca43b]">
+                                                {userRoleLabel}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 truncate text-xs text-textSecondary">{user.email}</p>
+                                    </div>
+                                    {role === ROLES.CUSTOMER && (
+                                        <>
+                                            <Link
+                                                to={ROUTES.CUSTOMER_PROFILE}
+                                                onClick={() => setIsDropdownOpen(false)}
+                                                className="mt-1 flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
+                                            >
+                                                <UserRound className="h-4 w-4 text-[#a77d45]" /> Hồ sơ của tôi
+                                            </Link>
+                                            <Link
+                                                to={ROUTES.CUSTOMER_VOUCHERS}
+                                                onClick={() => setIsDropdownOpen(false)}
+                                                className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
+                                            >
+                                                <Ticket className="h-4 w-4 text-[#a77d45]" /> Kho voucher
+                                            </Link>
+                                            <Link
+                                                to={ROUTES.ORDERS}
+                                                onClick={() => setIsDropdownOpen(false)}
+                                                className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
+                                            >
+                                                <Package className="h-4 w-4 text-[#a77d45]" /> Đơn hàng đã mua
+                                            </Link>
+                                        </>
+                                    )}
+                                    {dashboardRoute && (
                                         <Link
-                                            to={ROUTES.CUSTOMER_PROFILE}
+                                            to={dashboardRoute}
                                             onClick={() => setIsDropdownOpen(false)}
-                                            className="mt-1 flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
+                                            className="mt-1 flex items-center gap-3 px-3 py-2.5 text-xs font-medium hover:bg-[#f0ebe2] dark:hover:bg-white/5"
                                         >
-                                            <UserRound className="h-4 w-4 text-[#a77d45]" /> Hồ sơ của tôi
+                                            <LayoutDashboard className="h-4 w-4 text-[#a77d45]" /> {dashboardTitle}
                                         </Link>
-                                        <Link
-                                            to={ROUTES.CUSTOMER_VOUCHERS}
-                                            onClick={() => setIsDropdownOpen(false)}
-                                            className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
-                                        >
-                                            <Ticket className="h-4 w-4 text-[#a77d45]" /> Kho voucher
-                                        </Link>
-                                        <Link
-                                            to={ROUTES.ORDERS}
-                                            onClick={() => setIsDropdownOpen(false)}
-                                            className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
-                                        >
-                                            <Package className="h-4 w-4 text-[#a77d45]" /> Đơn hàng đã mua
-                                        </Link>
-                                    </>
-                                )}
-                                {dashboardRoute && (
-                                    <Link
-                                        to={dashboardRoute}
-                                        onClick={() => setIsDropdownOpen(false)}
-                                        className="mt-1 flex items-center gap-3 px-3 py-2.5 text-xs font-medium hover:bg-[#f0ebe2] dark:hover:bg-white/5"
+                                    )}
+                                    <button
+                                        onClick={() => {
+                                            setIsDropdownOpen(false);
+                                            logout();
+                                            navigate(ROUTES.LOGIN);
+                                        }}
+                                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
                                     >
-                                        <LayoutDashboard className="h-4 w-4 text-[#a77d45]" /> {dashboardTitle}
-                                    </Link>
-                                )}
-                                <button
-                                    onClick={() => {
-                                        setIsDropdownOpen(false);
-                                        logout();
-                                        navigate(ROUTES.LOGIN);
-                                    }}
-                                    className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
-                                >
-                                    <LogOut className="h-4 w-4" /> Đăng xuất
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                                        <LogOut className="h-4 w-4" /> Đăng xuất
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+                            <Link
+                                to={ROUTES.LOGIN}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#ded8ce] px-2.5 lg:px-3.5 py-1.5 text-xs font-medium text-[#25282b] hover:border-[#a77d45] hover:text-[#9b7541] dark:border-white/15 dark:text-[#e8e3da] dark:hover:border-[#cca43b] dark:hover:text-[#cca43b] transition-colors whitespace-nowrap"
+                            >
+                                <LogIn className="h-3.5 w-3.5 shrink-0 stroke-[1.8]" />
+                                <span>Đăng nhập</span>
+                            </Link>
+                            <Link
+                                to={ROUTES.REGISTER}
+                                className="inline-flex items-center justify-center rounded-full bg-[#25282b] px-3 lg:px-4 py-1.5 text-xs font-semibold text-[#fbf9f5] hover:bg-[#a77d45] dark:bg-[#cca43b] dark:text-[#171614] dark:hover:bg-[#d8b454] transition-colors whitespace-nowrap shadow-2xs"
+                            >
+                                Đăng ký
+                            </Link>
+                        </div>
+                    )}
 
                     {(!user || role === ROLES.CUSTOMER) && (
-                        <Link to={ROUTES.CART} className="relative border-l border-[#ded8ce] pl-5 hover:text-[#9b7541] dark:border-white/15 dark:hover:text-[#cca43b] transition-colors" aria-label="Giỏ hàng">
+                        <Link to={ROUTES.CART} className="relative border-l border-[#ded8ce] pl-3 lg:pl-5 hover:text-[#9b7541] dark:border-white/15 dark:hover:text-[#cca43b] transition-colors" aria-label="Giỏ hàng">
                             <ShoppingBag className="h-5 w-5 stroke-[1.6]" />
                             {guestCartCount > 0 && (
                                 <span className="absolute -right-2.5 -top-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#a77d45] px-1 text-[10px] font-bold text-white">
@@ -409,16 +455,61 @@ export default function Navbar() {
                         </Link>
                     )}
 
-                    <button onClick={toggleTheme} className="hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors" aria-label="Đổi giao diện">
+                    <button onClick={toggleTheme} className="hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors cursor-pointer" aria-label="Đổi giao diện">
                         {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
                     </button>
                 </div>
 
-                {/* Mobile Hamburger Toggle */}
-                <button type="button" onClick={() => setIsMobileOpen((open) => !open)} className="p-2 md:hidden" aria-label="Mở menu">
-                    {isMobileOpen ? <X /> : <Menu />}
-                </button>
+                {/* Mobile Top Actions (< md) */}
+                <div className="flex items-center gap-1 sm:gap-2 md:hidden shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => setIsMobileOpen(true)}
+                        className="flex h-10 w-10 items-center justify-center rounded-full hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors"
+                        aria-label="Tìm kiếm sản phẩm"
+                    >
+                        <Search className="h-5 w-5 stroke-[1.6]" />
+                    </button>
+
+                    {(!user || role === ROLES.CUSTOMER) && (
+                        <Link
+                            to={ROUTES.CART}
+                            className="relative flex h-10 w-10 items-center justify-center rounded-full hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors"
+                            aria-label="Giỏ hàng"
+                        >
+                            <ShoppingBag className="h-5 w-5 stroke-[1.6]" />
+                            {guestCartCount > 0 && (
+                                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#a77d45] px-1 text-[9px] font-bold text-white">
+                                    {guestCartCount}
+                                </span>
+                            )}
+                        </Link>
+                    )}
+
+                    <button
+                        type="button"
+                        onClick={() => setIsMobileOpen((open) => !open)}
+                        className="flex h-10 w-10 items-center justify-center rounded-full hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors"
+                        aria-label={isMobileOpen ? "Đóng menu" : "Mở menu"}
+                        aria-expanded={isMobileOpen}
+                    >
+                        {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                    </button>
+                </div>
             </div>
+
+            {/* Expandable Search Bar for Split-Screen & Small Laptops (768px - 1279px) */}
+            {isTabletSearchOpen && (
+                <div className="hidden md:block xl:hidden border-t border-[#ded8ce] bg-[#fbf9f5]/98 px-6 py-3 dark:border-white/10 dark:bg-[#171614]/98 animate-fadeIn">
+                    <div className="mx-auto max-w-xl">
+                        <SearchBar
+                            isMobile={true}
+                            onAfterNavigate={() => setIsTabletSearchOpen(false)}
+                            placeholder="Tìm sản phẩm..."
+                        />
+                    </div>
+                </div>
+            )}
 
 
 
@@ -507,9 +598,63 @@ export default function Navbar() {
                                 </Link>
                             </>
                         )}
-                        <Link to={user ? ROUTES.CUSTOMER_PROFILE : ROUTES.LOGIN} onClick={() => setIsMobileOpen(false)} className="py-3">
-                            {user ? "Hồ sơ của tôi" : "Đăng nhập"}
-                        </Link>
+                        {user ? (
+                            <>
+                                <div className="flex items-center justify-between gap-2 py-3 border-b border-borderColor/40">
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-semibold text-textPrimary">{userDisplayName}</p>
+                                        <p className="truncate text-xs text-textSecondary">{user.email}</p>
+                                    </div>
+                                    <span className="shrink-0 rounded-full border border-[#a77d45]/35 bg-[#a77d45]/10 px-2 py-0.5 text-[10px] font-semibold text-[#9b7541] dark:border-[#cca43b]/40 dark:bg-[#cca43b]/15 dark:text-[#cca43b]">
+                                        {userRoleLabel}
+                                    </span>
+                                </div>
+                                <Link to={ROUTES.CUSTOMER_PROFILE} onClick={() => setIsMobileOpen(false)} className="py-3 border-b border-borderColor/40 flex items-center justify-between">
+                                    <span>Hồ sơ của tôi</span>
+                                    <UserRound className="w-4 h-4 text-accentGold" />
+                                </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsMobileOpen(false);
+                                        logout();
+                                        navigate(ROUTES.LOGIN);
+                                    }}
+                                    className="py-3 border-b border-borderColor/40 flex w-full items-center justify-between text-left text-red-600 dark:text-red-400"
+                                >
+                                    <span>Đăng xuất</span>
+                                    <LogOut className="w-4 h-4" />
+                                </button>
+                            </>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-2.5 py-3 border-b border-borderColor/40">
+                                <Link
+                                    to={ROUTES.LOGIN}
+                                    onClick={() => setIsMobileOpen(false)}
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#ded8ce] px-4 py-2.5 text-xs font-semibold text-[#25282b] hover:border-[#a77d45] hover:text-[#9b7541] dark:border-white/15 dark:text-[#f5f0e8] dark:hover:border-[#cca43b] dark:hover:text-[#cca43b] transition-colors"
+                                >
+                                    <LogIn className="h-3.5 w-3.5 shrink-0 stroke-[1.8]" />
+                                    <span>Đăng nhập</span>
+                                </Link>
+                                <Link
+                                    to={ROUTES.REGISTER}
+                                    onClick={() => setIsMobileOpen(false)}
+                                    className="inline-flex items-center justify-center rounded-full bg-[#25282b] px-4 py-2.5 text-xs font-semibold text-[#fbf9f5] hover:bg-[#a77d45] dark:bg-[#cca43b] dark:text-[#171614] dark:hover:bg-[#d8b454] transition-colors shadow-2xs"
+                                >
+                                    Đăng ký
+                                </Link>
+                            </div>
+                        )}
+
+                        {/* Đổi giao diện Sáng / Tối trên Mobile */}
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className="mt-1 flex w-full items-center justify-between py-3 text-left text-sm font-medium text-textPrimary hover:text-[#9b7541] dark:hover:text-[#cca43b] transition-colors"
+                        >
+                            <span>{theme === "dark" ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối"}</span>
+                            {theme === "dark" ? <Sun className="h-4 w-4 text-[#cca43b]" /> : <Moon className="h-4 w-4 text-[#a77d45]" />}
+                        </button>
                     </div>
                 </div>
             )}

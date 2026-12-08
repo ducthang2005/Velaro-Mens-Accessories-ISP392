@@ -88,7 +88,7 @@ export default function CraftsmanshipShowcase() {
     <section
       ref={sectionRef}
       id="craftsmanship"
-      className="border-y border-[#ded8ce] bg-[#f8f5ee] py-14 sm:py-18 lg:py-24 dark:border-white/10 dark:bg-[#181614] transition-colors"
+      className="border-y border-[#ded8ce] bg-[#f8f5ee] py-10 sm:py-16 lg:py-24 dark:border-white/10 dark:bg-[#181614] transition-colors"
       aria-labelledby="craft-heading"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
@@ -142,7 +142,7 @@ export default function CraftsmanshipShowcase() {
                 key={step.number}
                 aria-selected={isSelected}
                 onClick={() => setActiveStep(index)}
-                className={`group flex items-center gap-2.5 rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold border cursor-pointer ${
+                className={`group flex items-center gap-2 sm:gap-2.5 rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold border cursor-pointer ${
                   isSelected
                     ? "border-transparent bg-[#a77d45] text-white shadow-md shadow-[#a77d45]/25 scale-[1.02]"
                     : "border-[#ded8ce] dark:border-white/10 bg-white/80 dark:bg-white/5 text-textSecondary hover:text-textPrimary hover:border-[#a77d45]/60"
@@ -167,7 +167,7 @@ export default function CraftsmanshipShowcase() {
           className="mt-8 grid items-stretch overflow-hidden rounded-3xl border border-[#ded8ce] bg-white dark:border-white/10 dark:bg-[#201d19] shadow-xl shadow-black/5 lg:grid-cols-12"
         >
           {/* Left Column: Image with Smooth Crossfade */}
-          <div className="relative min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] lg:col-span-7 overflow-hidden bg-black/5">
+          <div className="relative min-h-[260px] sm:min-h-[380px] lg:min-h-[500px] lg:col-span-7 overflow-hidden bg-black/5">
             {CRAFT_STEPS.map((step, index) => (
               <img
                 key={step.number}
@@ -194,7 +194,7 @@ export default function CraftsmanshipShowcase() {
           </div>
 
           {/* Right Column: Detailed Craft Content */}
-          <div className="flex flex-col justify-between p-7 sm:p-10 lg:p-12 lg:col-span-5 bg-[#fbf9f5] dark:bg-[#1d1b17] border-t lg:border-t-0 lg:border-l border-[#ded8ce] dark:border-white/10">
+          <div className="flex flex-col justify-between p-5 sm:p-10 lg:p-12 lg:col-span-5 bg-[#fbf9f5] dark:bg-[#1d1b17] border-t lg:border-t-0 lg:border-l border-[#ded8ce] dark:border-white/10">
             <div>
               {/* Badge & Step Label */}
               <div className="mb-5 flex items-center gap-3 text-[#a77d45]">

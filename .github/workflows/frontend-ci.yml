@@ -7,7 +7,7 @@ on:
       - "velaro-frontend/**"
       - ".github/workflows/frontend-ci.yml"
   pull_request:
-    branches: ["main", "master"]
+    branches: ["main", "master", "dev", "production"]
     paths:
       - "velaro-frontend/**"
       - ".github/workflows/frontend-ci.yml"

@@ -1,0 +1,21 @@
+{
+  "channel": "stable",
+  "headless": false,
+  "viewport": "1440x900",
+  "categoryInput": true,
+  "categoryNavigation": true,
+  "categoryEmulation": true,
+  "categoryPerformance": true,
+  "categoryNetwork": true,
+  "categoryNetworkMocks": true,
+  "categoryDebugging": true,
+  "categoryMemory": true,
+  "memoryDebugging": true,
+  "categoryExtensions": true,
+  "categoryWebauthn": true,
+  "sourceMaps": true,
+  "performanceCrux": true,
+  "maxNavigationSaved": 10,
+  "pageIdRouting": true,
+  "usageStatistics": false
+}

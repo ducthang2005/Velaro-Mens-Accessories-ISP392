@@ -6,6 +6,22 @@ import ReturnRequestModal from '../../components/order/ReturnRequestModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import { toast } from 'react-toastify';
 
+const ORDER_STATUS_META = {
+    failed: { label: 'Thất Bại', badgeClass: 'border-red-300 text-red-600 bg-red-50 dark:border-[#7f1d1d] dark:text-[#f87171] dark:bg-[#7f1d1d]/10' },
+    cancelled: { label: 'Đã Hủy', badgeClass: 'border-red-300 text-red-600 bg-red-50 dark:border-[#7f1d1d] dark:text-[#f87171] dark:bg-[#7f1d1d]/10' },
+    delivered: { label: 'Đã Giao Hàng', badgeClass: 'border-green-300 text-green-700 bg-green-50 dark:border-[#1e5235] dark:text-[#4ade80] dark:bg-[#1e5235]/10' },
+    completed: { label: 'Hoàn Thành', badgeClass: 'border-green-300 text-green-700 bg-green-50 dark:border-[#1e5235] dark:text-[#4ade80] dark:bg-[#1e5235]/10' },
+    shipping: { label: 'Đang Giao Hàng', badgeClass: 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-900 dark:text-blue-400 dark:bg-blue-950/20' },
+    paid: { label: 'Đã Thanh Toán', badgeClass: 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-700 dark:text-blue-400 dark:bg-blue-900/20' },
+    confirmed: { label: 'Đã Xác Nhận', badgeClass: 'border-cyan-300 text-cyan-700 bg-cyan-50 dark:border-cyan-700 dark:text-cyan-400 dark:bg-cyan-900/20' },
+    processing: { label: 'Đang Chuẩn Bị', badgeClass: 'border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-900 dark:text-amber-400 dark:bg-amber-950/20' },
+    returning: { label: 'Đang Hoàn Trả', badgeClass: 'border-purple-300 text-purple-600 bg-purple-50 dark:border-purple-700 dark:text-purple-400 dark:bg-purple-900/20' },
+    returned: { label: 'Hoàn Trả Thành Công', badgeClass: 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:bg-emerald-900/10' },
+};
+
+const getOrderStatusMeta = (status) =>
+    ORDER_STATUS_META[status] || { label: 'Chờ Xử Lý', badgeClass: 'border-borderColor text-textSecondary bg-tertiary' };
+
 const OrderPage = () => {
     const location = useLocation();
     const justPaidOrderCode = location.state?.justPaidOrderCode;
@@ -110,13 +126,13 @@ const OrderPage = () => {
 
     return (
         <div className="bg-primary min-h-screen text-textPrimary font-sans antialiased selection:bg-[#c2a45a]/30">
-            <div className="max-w-6xl mx-auto px-6 py-12">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
 
                 {/* Header */}
-                <h1 className="text-4xl font-luxury text-textPrimary mb-6 leading-tight tracking-normal">
+                <h1 className="text-2xl sm:text-4xl font-luxury text-textPrimary mb-3 sm:mb-6 leading-tight tracking-normal">
                     Lịch sử Đơn hàng
                 </h1>
-                <p className="text-textSecondary mb-10 text-[14px]">
+                <p className="text-textSecondary mb-6 sm:mb-10 text-xs sm:text-[14px]">
                     Danh sách các đơn hàng bạn đã đặt trên hệ thống của Velaro.
                 </p>
 
@@ -125,121 +141,176 @@ const OrderPage = () => {
                         Bạn chưa có đơn hàng nào.
                     </div>
                 ) : (
-                    /* Table Container */
-                    <div className="bg-secondary/40 border border-borderColor rounded-sm overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead>
-                                    <tr className="border-b border-borderColor text-textSecondary text-[12px] uppercase tracking-wider font-semibold">
-                                        <th className="py-5 px-6 font-medium w-[25%]">Mã Đơn</th>
-                                        <th className="py-5 px-6 font-medium w-[20%]">Ngày Đặt</th>
-                                        <th className="py-5 px-6 font-medium w-[20%]">Tổng Tiền</th>
-                                        <th className="py-5 px-6 font-medium w-[20%]">Trạng Thái</th>
-                                        <th className="py-5 px-6 font-medium w-[15%]">Hành Động</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="text-textPrimary text-[14px] divide-y divide-borderColor">
-                                    {currentOrders.map(order => {
-                                        const normalizedStatus = (order.orderStatus || '').toLowerCase();
-                                        const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
-                                        const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
-                                        const canReturn = normalizedStatus === 'delivered';
-                                        const canCancel = normalizedStatus === 'pending' || normalizedStatus === 'paid';
+                    <>
+                        {/* Mobile Card View (< md) */}
+                        <div className="md:hidden space-y-3.5">
+                            {currentOrders.map((order) => {
+                                const normalizedStatus = (order.orderStatus || '').toLowerCase();
+                                const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
+                                const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
+                                const canReturn = normalizedStatus === 'delivered';
+                                const canCancel = normalizedStatus === 'pending' || normalizedStatus === 'paid';
+                                const statusMeta = getOrderStatusMeta(order.orderStatus);
 
-                                        return (
-                                            <tr key={order.orderId} className="hover:bg-textPrimary/5 transition-colors">
-                                                {/* Mã Đơn */}
-                                                <td className="py-5 px-6 font-bold text-textPrimary tracking-wide">
-                                                    {order.orderCode}
-                                                </td>
-
-                                                {/* Ngày Đặt */}
-                                                <td className="py-5 px-6 text-textSecondary">
+                                return (
+                                    <div key={order.orderId} className="rounded-xl border border-borderColor bg-secondary/40 p-4 space-y-3">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <p className="text-sm font-bold text-textPrimary tracking-wide">{order.orderCode}</p>
+                                                <p className="text-xs text-textSecondary mt-0.5">
                                                     {new Date(order.createdAt).toLocaleDateString('vi-VN')}
-                                                </td>
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-col items-end">
+                                                <span className={`inline-flex items-center justify-center px-3 py-0.5 rounded-full text-[10px] font-medium tracking-wide uppercase border ${statusMeta.badgeClass}`}>
+                                                    {statusMeta.label}
+                                                </span>
+                                                {renderTimer(order)}
+                                            </div>
+                                        </div>
 
-                                                {/* Tổng Tiền */}
-                                                <td className="py-5 px-6 font-bold text-[#c2a45a] text-[15px]">
-                                                    {order.totalAmount.toLocaleString('vi-VN')} đ
-                                                </td>
+                                        <div className="flex items-center justify-between pt-2.5 border-t border-borderColor/60">
+                                            <span className="text-xs text-textSecondary">Tổng tiền</span>
+                                            <span className="font-bold text-[#c2a45a] text-sm">
+                                                {order.totalAmount.toLocaleString('vi-VN')} đ
+                                            </span>
+                                        </div>
 
-                                                {/* Trạng Thái & Link Đánh Giá */}
-                                                <td className="py-5 px-6">
-                                                    <div className="inline-flex flex-col items-start">
-                                                        <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${order.orderStatus === 'delivered' || order.orderStatus === 'completed' ? 'border-green-300 text-green-700 bg-green-50 dark:border-[#1e5235] dark:text-[#4ade80] dark:bg-[#1e5235]/10' :
-                                                                order.orderStatus === 'shipping' ? 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-900 dark:text-blue-400 dark:bg-blue-950/20' :
-                                                                    order.orderStatus === 'paid' ? 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-700 dark:text-blue-400 dark:bg-blue-900/20' :
-                                                                        order.orderStatus === 'confirmed' ? 'border-cyan-300 text-cyan-700 bg-cyan-50 dark:border-cyan-700 dark:text-cyan-400 dark:bg-cyan-900/20' :
-                                                                            order.orderStatus === 'failed' || order.orderStatus === 'cancelled' ? 'border-red-300 text-red-600 bg-red-50 dark:border-[#7f1d1d] dark:text-[#f87171] dark:bg-[#7f1d1d]/10' :
-                                                                                order.orderStatus === 'processing' ? 'border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-900 dark:text-amber-400 dark:bg-amber-950/20' :
-                                                                                    order.orderStatus === 'returning' ? 'border-purple-300 text-purple-600 bg-purple-50 dark:border-purple-700 dark:text-purple-400 dark:bg-purple-900/20' :
-                                                                                        order.orderStatus === 'returned' ? 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:bg-emerald-900/10' :
-                                                                                            'border-borderColor text-textSecondary bg-tertiary'
-                                                            }`}>
-                                                            {order.orderStatus === 'failed' ? 'Thất Bại' :
-                                                                order.orderStatus === 'cancelled' ? 'Đã Hủy' :
-                                                                    order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
-                                                                        order.orderStatus === 'completed' ? 'Hoàn Thành' :
-                                                                            order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
-                                                                                order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
-                                                                                    order.orderStatus === 'confirmed' ? 'Đã Xác Nhận' :
-                                                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị' :
-                                                                                            order.orderStatus === 'returning' ? 'Đang Hoàn Trả' :
-                                                                                                order.orderStatus === 'returned' ? 'Hoàn Trả Thành Công' : 'Chờ Xử Lý'}
-                                                        </span>
-
-                                                        {/*LINK ĐÁNH GIÁ*/}
-                                                        {canReview && (
-                                                            <Link
-                                                                to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
-                                                                className="text-[#c2a45a] hover:text-textPrimary text-[11px] mt-1.5 underline underline-offset-4 tracking-wide transition-colors duration-200"
-                                                            >
-                                                                Viết đánh giá
-                                                            </Link>
-                                                        )}
-
-                                                        {renderTimer(order)}
-                                                    </div>
-                                                </td>
-
-                                                {/* Hành Động */}
-                                                <td className="py-5 px-6">
-                                                    <div className="flex flex-col gap-1.5 items-start">
-                                                        <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
-                                                            Xem Chi Tiết
-                                                        </Link>
-                                                        {canCancel && (
-                                                            <button
-                                                                onClick={() => openCancelModal(order.orderId, order.orderCode)}
-                                                                className="text-red-400 hover:text-red-300 text-[13px] font-medium transition-colors"
-                                                            >
-                                                                Hủy đơn hàng
-                                                            </button>
-                                                        )}
-                                                        {canReturn && (
-                                                            <button
-                                                                onClick={() => setReturnModalOrder(order)}
-                                                                className="text-orange-400 hover:text-orange-300 text-[13px] font-medium transition-colors"
-                                                            >
-                                                                Yêu cầu trả hàng
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-
-                                    {/* Giữ chiều cao cố định cho Table */}
-                                    {Array.from({ length: itemsPerPage - currentOrders.length }).map((_, i) => (
-                                        <tr key={`empty-${i}`} className="h-[65px]">
-                                            <td colSpan="5">&nbsp;</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-borderColor/60 text-xs font-medium">
+                                            <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465]">
+                                                Xem Chi Tiết
+                                            </Link>
+                                            {canReview && (
+                                                <Link
+                                                    to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
+                                                    className="text-[#c2a45a] hover:text-textPrimary underline underline-offset-4"
+                                                >
+                                                    Viết đánh giá
+                                                </Link>
+                                            )}
+                                            {canCancel && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openCancelModal(order.orderId, order.orderCode)}
+                                                    className="text-red-400 hover:text-red-300"
+                                                >
+                                                    Hủy đơn hàng
+                                                </button>
+                                            )}
+                                            {canReturn && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setReturnModalOrder(order)}
+                                                    className="text-orange-400 hover:text-orange-300"
+                                                >
+                                                    Yêu cầu trả hàng
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
-                    </div>
+
+                        {/* Desktop Table Container (>= md) */}
+                        <div className="hidden md:block bg-secondary/40 border border-borderColor rounded-sm overflow-hidden">
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="border-b border-borderColor text-textSecondary text-[12px] uppercase tracking-wider font-semibold">
+                                            <th className="py-5 px-6 font-medium w-[25%]">Mã Đơn</th>
+                                            <th className="py-5 px-6 font-medium w-[20%]">Ngày Đặt</th>
+                                            <th className="py-5 px-6 font-medium w-[20%]">Tổng Tiền</th>
+                                            <th className="py-5 px-6 font-medium w-[20%]">Trạng Thái</th>
+                                            <th className="py-5 px-6 font-medium w-[15%]">Hành Động</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="text-textPrimary text-[14px] divide-y divide-borderColor">
+                                        {currentOrders.map(order => {
+                                            const normalizedStatus = (order.orderStatus || '').toLowerCase();
+                                            const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
+                                            const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
+                                            const canReturn = normalizedStatus === 'delivered';
+                                            const canCancel = normalizedStatus === 'pending' || normalizedStatus === 'paid';
+                                            const statusMeta = getOrderStatusMeta(order.orderStatus);
+
+                                            return (
+                                                <tr key={order.orderId} className="hover:bg-textPrimary/5 transition-colors">
+                                                    {/* Mã Đơn */}
+                                                    <td className="py-5 px-6 font-bold text-textPrimary tracking-wide">
+                                                        {order.orderCode}
+                                                    </td>
+
+                                                    {/* Ngày Đặt */}
+                                                    <td className="py-5 px-6 text-textSecondary">
+                                                        {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                                                    </td>
+
+                                                    {/* Tổng Tiền */}
+                                                    <td className="py-5 px-6 font-bold text-[#c2a45a] text-[15px]">
+                                                        {order.totalAmount.toLocaleString('vi-VN')} đ
+                                                    </td>
+
+                                                    {/* Trạng Thái & Link Đánh Giá */}
+                                                    <td className="py-5 px-6">
+                                                        <div className="inline-flex flex-col items-start">
+                                                            <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${statusMeta.badgeClass}`}>
+                                                                {statusMeta.label}
+                                                            </span>
+
+                                                            {/*LINK ĐÁNH GIÁ*/}
+                                                            {canReview && (
+                                                                <Link
+                                                                    to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
+                                                                    className="text-[#c2a45a] hover:text-textPrimary text-[11px] mt-1.5 underline underline-offset-4 tracking-wide transition-colors duration-200"
+                                                                >
+                                                                    Viết đánh giá
+                                                                </Link>
+                                                            )}
+
+                                                            {renderTimer(order)}
+                                                        </div>
+                                                    </td>
+
+                                                    {/* Hành Động */}
+                                                    <td className="py-5 px-6">
+                                                        <div className="flex flex-col gap-1.5 items-start">
+                                                            <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
+                                                                Xem Chi Tiết
+                                                            </Link>
+                                                            {canCancel && (
+                                                                <button
+                                                                    onClick={() => openCancelModal(order.orderId, order.orderCode)}
+                                                                    className="text-red-400 hover:text-red-300 text-[13px] font-medium transition-colors"
+                                                                >
+                                                                    Hủy đơn hàng
+                                                                </button>
+                                                            )}
+                                                            {canReturn && (
+                                                                <button
+                                                                    onClick={() => setReturnModalOrder(order)}
+                                                                    className="text-orange-400 hover:text-orange-300 text-[13px] font-medium transition-colors"
+                                                                >
+                                                                    Yêu cầu trả hàng
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+
+                                        {/* Giữ chiều cao cố định cho Table */}
+                                        {Array.from({ length: itemsPerPage - currentOrders.length }).map((_, i) => (
+                                            <tr key={`empty-${i}`} className="h-[65px]">
+                                                <td colSpan="5">&nbsp;</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </>
                 )}
 
                 {/* Pagination */}

@@ -38,26 +38,26 @@ export default function HomePage() {
       <BenefitsStrip />
       <ProductList />
 
-      <main className="space-y-24 bg-primary py-20">
-        <div className="px-6 md:px-20">
+      <div className="space-y-12 sm:space-y-16 lg:space-y-24 bg-primary py-10 sm:py-16 lg:py-20">
+        <div className="px-4 sm:px-6 md:px-12 lg:px-20">
           <CategorySection />
         </div>
 
         {/* Compact interactive craftsmanship showcase */}
         <CraftsmanshipShowcase />
 
-        <div className="px-6 md:px-20">
+        <div className="px-4 sm:px-6 md:px-12 lg:px-20">
           <ComboSection />
         </div>
 
-        <div className="px-6 md:px-20">
+        <div className="px-4 sm:px-6 md:px-12 lg:px-20">
           <BrandStory />
         </div>
 
-        <div className="px-6 md:px-20">
+        <div className="px-4 sm:px-6 md:px-12 lg:px-20">
           <ContactSection />
         </div>
-      </main>
+      </div>
       <Suspense fallback={null}>
         <AiChatBox />
       </Suspense>

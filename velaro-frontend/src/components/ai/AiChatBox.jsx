@@ -326,9 +326,9 @@ export default function AiChatBox() {
     };
 
     return (
-        <div className="fixed bottom-5 right-5 z-50 font-body">
+        <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 font-body">
             {isOpen && (
-                <div className="relative mb-3 flex h-[560px] max-h-[82vh] w-[calc(100vw-2rem)] sm:w-[380px] flex-col overflow-hidden rounded-2xl border border-borderColor bg-primary shadow-[0_20px_60px_rgba(0,0,0,0.22)] animate-fadeIn">
+                <div className="relative mb-3 flex h-[520px] max-h-[78dvh] w-[calc(100vw-2rem)] sm:w-[380px] flex-col overflow-hidden rounded-2xl border border-borderColor bg-primary shadow-[0_20px_60px_rgba(0,0,0,0.22)] animate-fadeIn">
                     {/* Luxury Header */}
                     <div className="flex items-center justify-between bg-[#181613] border-b border-accentGold/30 px-4 py-3.5">
                         <div className="flex items-center gap-2.5 min-w-0">

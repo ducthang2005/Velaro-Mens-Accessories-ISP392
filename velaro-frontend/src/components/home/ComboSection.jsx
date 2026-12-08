@@ -43,11 +43,11 @@ export default function ComboSection() {
     return (
         <section
             id="combo-section"
-            className="text-textPrimary bg-primary py-16 -mx-6 md:-mx-20 px-6 md:px-20 transition-colors duration-300"
+            className="text-textPrimary bg-primary py-10 sm:py-14 lg:py-16 -mx-4 sm:-mx-6 md:-mx-12 lg:-mx-20 px-4 sm:px-6 md:px-12 lg:px-20 transition-colors duration-300"
         >
             <div className="home-sticky-viewport max-w-[1440px] mx-auto py-4">
-                <div data-scroll-reveal="0" className="home-pin-heading mb-12 flex flex-col items-center text-center">
-                    <h2 className="text-4xl font-luxury text-textPrimary mb-4 leading-tight tracking-wide">
+                <div data-scroll-reveal="0" className="home-pin-heading mb-8 sm:mb-12 flex flex-col items-center text-center">
+                    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-luxury text-textPrimary mb-3 sm:mb-4 leading-tight tracking-wide">
                         Combo Thời Trang Velaro
                     </h2>
                     <p className="text-textSecondary mb-6 max-w-2xl text-sm md:text-base">

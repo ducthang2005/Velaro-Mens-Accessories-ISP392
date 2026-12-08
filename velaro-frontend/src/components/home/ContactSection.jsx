@@ -42,7 +42,7 @@ export default function ContactSection() {
     };
 
     return (
-        <section className="bg-secondary text-textPrimary py-10 md:py-14 px-6 md:px-12 border-t border-borderColor/60 transition-colors duration-300">
+        <section className="bg-secondary text-textPrimary py-8 md:py-14 px-4 sm:px-6 md:px-12 rounded-2xl border border-borderColor/60 transition-colors duration-300">
             <div className="max-w-[1140px] mx-auto">
                 {/* Tiêu đề mục liên hệ tinh gọn */}
                 <div className="mb-8 md:mb-10">
@@ -112,7 +112,7 @@ export default function ContactSection() {
                     </div>
 
                     {/* Cột phải: Form Gửi liên hệ (7/12 cột) */}
-                    <div className="md:col-span-7 bg-tertiary/70 border border-borderColor/70 p-6 sm:p-8 rounded-2xl shadow-sm backdrop-blur-xs">
+                    <div className="md:col-span-7 bg-tertiary/70 border border-borderColor/70 p-4 sm:p-6 md:p-8 rounded-2xl shadow-sm backdrop-blur-xs">
                         <h3 className="text-xl sm:text-2xl font-luxury font-semibold mb-5 text-textPrimary">
                             Gửi liên hệ
                         </h3>

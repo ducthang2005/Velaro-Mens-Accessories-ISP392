@@ -78,9 +78,9 @@ export default function ProductTopFilters({
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
                     {/* Ô TÌM KIẾM NHANH */}
-                    <div className="relative flex-1 sm:w-64">
+                    <div className="relative min-w-[200px] flex-1 sm:w-64">
                         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-textMuted" />
                         <input
                             type="text"
@@ -283,10 +283,10 @@ export default function ProductTopFilters({
 
             {/* ── MODAL "TẤT CẢ BỘ LỌC" (Chuẩn 100% Ảnh 2 Thế Giới Di Động) ── */}
             {isAllFiltersOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-                    <div className="w-full max-w-2xl bg-primary border border-borderColor rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+                    <div className="w-full max-w-2xl bg-primary border border-borderColor rounded-2xl shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden">
                         {/* Header Modal */}
-                        <div className="px-6 py-4 border-b border-borderColor flex items-center justify-between">
+                        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-borderColor flex items-center justify-between">
                             <h3 className="text-base font-bold text-textPrimary uppercase tracking-wider flex items-center gap-2">
                                 <SlidersHorizontal className="w-4 h-4 text-accentGold" />
                                 <span>Tất cả bộ lọc</span>
@@ -302,7 +302,7 @@ export default function ProductTopFilters({
                         </div>
 
                         {/* Nội dung cuộn được */}
-                        <div className="p-6 overflow-y-auto space-y-6 flex-1 custom-scrollbar">
+                        <div className="p-4 sm:p-6 overflow-y-auto space-y-6 flex-1 custom-scrollbar">
                             {/* 1. THƯƠNG HIỆU */}
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
@@ -459,7 +459,7 @@ export default function ProductTopFilters({
                         </div>
 
                         {/* Footer Modal: Bỏ chọn & Xem kết quả */}
-                        <div className="px-6 py-4 bg-secondary/60 border-t border-borderColor flex items-center justify-between gap-3">
+                        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-secondary/60 border-t border-borderColor flex items-center justify-between gap-3">
                             <button
                                 type="button"
                                 onClick={onClearAll}

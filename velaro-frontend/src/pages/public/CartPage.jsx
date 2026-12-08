@@ -119,7 +119,7 @@ export default function CartPage() {
 
     return (
         <div className="bg-primary text-textPrimary min-h-screen">
-            <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-8 md:py-12">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-6 md:py-12">
                 
                 {/* =========================================================================
                     TRƯỜNG HỢP 1: GIỎ HÀNG TRỐNG (EMPTY CART STATE)
@@ -260,48 +260,50 @@ export default function CartPage() {
                                     {items.map((item) => (
                                         <div
                                             key={item.cartItemId}
-                                            className={`p-4 sm:p-5 rounded-2xl border border-borderColor bg-secondary/50 hover:bg-secondary transition-all duration-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 relative group shadow-xs ${
+                                            className={`p-4 sm:p-5 rounded-2xl border border-borderColor bg-secondary/50 hover:bg-secondary transition-all duration-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 relative group shadow-xs ${
                                                 updatingItemId === item.cartItemId ? "opacity-60 pointer-events-none" : ""
                                             }`}
                                         >
-                                            {/* Ảnh sản phẩm */}
-                                            <img
-                                                src={item.imageUrl || "/assets/images/product1.jpg"}
-                                                alt={item.productName || item.comboName}
-                                                className="w-20 h-20 sm:w-22 sm:h-22 object-cover rounded-xl bg-tertiary border border-borderColor/60 shrink-0"
-                                            />
+                                            <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 flex-1 min-w-0">
+                                                {/* Ảnh sản phẩm */}
+                                                <img
+                                                    src={item.imageUrl || "/assets/images/product1.jpg"}
+                                                    alt={item.productName || item.comboName}
+                                                    className="w-20 h-20 sm:w-22 sm:h-22 object-cover rounded-xl bg-tertiary border border-borderColor/60 shrink-0"
+                                                />
 
-                                            {/* Thông tin sản phẩm */}
-                                            <div className="flex-1 min-w-0 pr-8 sm:pr-0">
-                                                <h3 className="text-sm sm:text-base font-semibold text-textPrimary leading-snug truncate">
-                                                    {item.comboName ? item.comboName : item.productName}
-                                                </h3>
+                                                {/* Thông tin sản phẩm */}
+                                                <div className="flex-1 min-w-0 pr-8 sm:pr-0">
+                                                    <h3 className="text-sm sm:text-base font-semibold text-textPrimary leading-snug line-clamp-2 sm:truncate">
+                                                        {item.comboName ? item.comboName : item.productName}
+                                                    </h3>
 
-                                                {/* Variant chi tiết */}
-                                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-textSecondary">
-                                                    {item.comboId ? (
-                                                        <span className="text-[11px] px-2 py-0.5 rounded bg-tertiary text-textSecondary font-medium whitespace-pre-wrap">
-                                                            {item.comboSelections?.replace(/ \| /g, ' • ')}
-                                                        </span>
-                                                    ) : (
-                                                        <>
-                                                            {item.color && (
-                                                                <span className="text-[11px] px-2 py-0.5 rounded bg-tertiary text-textSecondary font-medium">
-                                                                    Màu: {item.color}
-                                                                </span>
-                                                            )}
-                                                            {item.size && (
-                                                                <span className="text-[11px] px-2 py-0.5 rounded bg-tertiary text-textSecondary font-medium">
-                                                                    Size: {item.size}
-                                                                </span>
-                                                            )}
-                                                        </>
-                                                    )}
+                                                    {/* Variant chi tiết */}
+                                                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-textSecondary">
+                                                        {item.comboId ? (
+                                                            <span className="text-[11px] px-2 py-0.5 rounded bg-tertiary text-textSecondary font-medium whitespace-pre-wrap">
+                                                                {item.comboSelections?.replace(/ \| /g, ' • ')}
+                                                            </span>
+                                                        ) : (
+                                                            <>
+                                                                {item.color && (
+                                                                    <span className="text-[11px] px-2 py-0.5 rounded bg-tertiary text-textSecondary font-medium">
+                                                                        Màu: {item.color}
+                                                                    </span>
+                                                                )}
+                                                                {item.size && (
+                                                                    <span className="text-[11px] px-2 py-0.5 rounded bg-tertiary text-textSecondary font-medium">
+                                                                        Size: {item.size}
+                                                                    </span>
+                                                                )}
+                                                            </>
+                                                        )}
+                                                    </div>
+
+                                                    <p className="text-xs font-medium text-textSecondary mt-1 sm:hidden">
+                                                        Đơn giá: {formatVND(item.price)}
+                                                    </p>
                                                 </div>
-
-                                                <p className="text-xs font-medium text-textSecondary mt-1 sm:hidden">
-                                                    Đơn giá: {formatVND(item.price)}
-                                                </p>
                                             </div>
 
                                             {/* Đơn giá (desktop) */}
@@ -310,43 +312,46 @@ export default function CartPage() {
                                                 <p className="text-xs font-semibold text-textPrimary">{formatVND(item.price)}</p>
                                             </div>
 
-                                            {/* Bộ đếm số lượng (+ / -) */}
-                                            <div className="flex items-center border border-borderColor rounded-lg bg-primary h-9 shrink-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleQuantityChange(item.cartItemId, item.quantity - 1)}
-                                                    disabled={item.quantity <= 1}
-                                                    className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary disabled:opacity-30 disabled:hover:bg-transparent transition text-sm rounded-l-lg"
-                                                    aria-label="Giảm số lượng"
-                                                >
-                                                    <Minus className="w-3.5 h-3.5" />
-                                                </button>
-                                                <span className="w-9 text-center text-xs font-bold text-textPrimary select-none">
-                                                    {item.quantity}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleQuantityChange(item.cartItemId, item.quantity + 1)}
-                                                    className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-sm rounded-r-lg"
-                                                    aria-label="Tăng số lượng"
-                                                >
-                                                    <Plus className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
+                                            {/* Số lượng & Thành tiền: 1 hàng gọn trên mobile, giữ nguyên cột trên desktop */}
+                                            <div className="flex items-center justify-between gap-3 pt-2 border-t border-borderColor/40 sm:pt-0 sm:border-t-0 sm:contents">
+                                                {/* Bộ đếm số lượng (+ / -) */}
+                                                <div className="flex items-center border border-borderColor rounded-lg bg-primary h-9 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleQuantityChange(item.cartItemId, item.quantity - 1)}
+                                                        disabled={item.quantity <= 1}
+                                                        className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary disabled:opacity-30 disabled:hover:bg-transparent transition text-sm rounded-l-lg"
+                                                        aria-label="Giảm số lượng"
+                                                    >
+                                                        <Minus className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <span className="w-9 text-center text-xs font-bold text-textPrimary select-none">
+                                                        {item.quantity}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleQuantityChange(item.cartItemId, item.quantity + 1)}
+                                                        className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-sm rounded-r-lg"
+                                                        aria-label="Tăng số lượng"
+                                                    >
+                                                        <Plus className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
 
-                                            {/* Thành tiền */}
-                                            <div className="text-right sm:w-28 flex-1 sm:flex-initial">
-                                                <span className="text-[10px] text-textSecondary sm:hidden">Thành tiền: </span>
-                                                <span className="text-sm sm:text-base font-bold text-accentGold">
-                                                    {formatVND(item.subtotal)}
-                                                </span>
+                                                {/* Thành tiền */}
+                                                <div className="text-right sm:w-28 flex-1 sm:flex-initial">
+                                                    <span className="text-[10px] text-textSecondary sm:hidden">Thành tiền: </span>
+                                                    <span className="text-sm sm:text-base font-bold text-accentGold">
+                                                        {formatVND(item.subtotal)}
+                                                    </span>
+                                                </div>
                                             </div>
 
                                             {/* Nút xóa */}
                                             <button
                                                 type="button"
                                                 onClick={() => handleRemove(item.cartItemId)}
-                                                className="absolute top-4 right-4 sm:static sm:w-8 sm:h-8 flex items-center justify-center text-textSecondary hover:text-red-500 hover:bg-red-500/10 rounded-lg transition"
+                                                className="absolute top-3.5 right-3.5 sm:static sm:w-8 sm:h-8 flex items-center justify-center text-textSecondary hover:text-red-500 hover:bg-red-500/10 rounded-lg transition p-1.5 sm:p-0"
                                                 title="Xóa sản phẩm"
                                                 aria-label="Xóa sản phẩm"
                                             >
@@ -358,7 +363,7 @@ export default function CartPage() {
                             </div>
 
                             {/* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG STICKY (Chiếm 4/12 cột) */}
-                            <div className="lg:col-span-4 sticky top-28 space-y-4">
+                            <div className="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
                                 <div className="p-6 rounded-2xl border border-borderColor bg-secondary/80 shadow-lg backdrop-blur-md space-y-5">
                                     <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-textPrimary pb-3 border-b border-borderColor">
                                         Tóm Tắt Đơn Hàng

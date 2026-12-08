@@ -22,7 +22,7 @@ export default function CategorySection() {
 
   return (
     <section
-      className="mx-auto w-full max-w-[1400px] px-4 sm:px-8 lg:px-12 py-4 sm:py-6"
+      className="mx-auto w-full max-w-[1400px] px-0 sm:px-4 lg:px-8 py-2 sm:py-6"
       aria-labelledby="category-heading"
     >
       <div>
@@ -51,18 +51,18 @@ export default function CategorySection() {
         </div>
 
         {/* 4 Category Cards */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
           {CATEGORIES.map((category, index) => (
             <button
               data-scroll-reveal={index + 1}
               type="button"
               key={category.title}
               onClick={() => openCategory(category.title)}
-              className="group relative flex flex-col rounded-3xl border border-[#ded8ce]/80 bg-white p-3.5 shadow-sm hover:shadow-xl hover:border-[#a77d45]/50 transition-all duration-500 dark:border-white/10 dark:bg-[#1e1c19] text-left cursor-pointer"
+              className="group relative flex flex-col rounded-2xl sm:rounded-3xl border border-[#ded8ce]/80 bg-white p-2.5 sm:p-3.5 shadow-sm hover:shadow-xl hover:border-[#a77d45]/50 transition-all duration-500 dark:border-white/10 dark:bg-[#1e1c19] text-left cursor-pointer"
               aria-label={`Xem sản phẩm ${category.title}`}
             >
               {/* Image Container with Luxury Frame */}
-              <div className="relative aspect-[3/3.5] w-full overflow-hidden rounded-2xl bg-[#f4efe7] dark:bg-[#151412]">
+              <div className="relative aspect-[3/3.4] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-[#f4efe7] dark:bg-[#151412]">
                 <img
                   src={category.image}
                   alt={category.title}
@@ -73,25 +73,25 @@ export default function CategorySection() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity" />
                 
                 {/* Floating Tag */}
-                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider bg-black/40 backdrop-blur-md text-white/90 border border-white/20">
+                <div className="hidden sm:block absolute top-3 left-3 px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider bg-black/40 backdrop-blur-md text-white/90 border border-white/20">
                   {category.tag}
                 </div>
               </div>
 
               {/* Title & Description row */}
-              <div className="px-2 pt-4 pb-1.5 flex items-center justify-between">
-                <div>
-                  <h3 className="font-luxury text-2xl font-medium text-textPrimary group-hover:text-[#a77d45] transition-colors leading-tight">
+              <div className="px-1 sm:px-2 pt-2.5 sm:pt-4 pb-1 sm:pb-1.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="font-luxury text-base sm:text-2xl font-medium text-textPrimary group-hover:text-[#a77d45] transition-colors leading-tight truncate">
                     {category.title}
                   </h3>
-                  <p className="mt-1 text-xs text-textSecondary font-normal">
+                  <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-textSecondary font-normal line-clamp-1">
                     {category.description}
                   </p>
                 </div>
                 
                 {/* Circular Action Button */}
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#a77d45]/10 border border-[#a77d45]/25 text-[#a77d45] group-hover:bg-[#a77d45] group-hover:text-white transition-all shadow-sm group-hover:scale-105">
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                <div className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-[#a77d45]/10 border border-[#a77d45]/25 text-[#a77d45] group-hover:bg-[#a77d45] group-hover:text-white transition-all shadow-sm group-hover:scale-105">
+                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </div>
             </button>

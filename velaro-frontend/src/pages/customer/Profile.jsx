@@ -70,12 +70,12 @@ export default function Profile() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto mt-28 mb-20 px-6 sm:px-10 pb-8 pt-24 sm:pt-24 bg-primary rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderColor relative min-h-[440px] transition-colors duration-300">
+    <div className="max-w-3xl mx-4 sm:mx-auto mt-20 sm:mt-28 mb-12 sm:mb-20 px-4 sm:px-10 pb-8 pt-20 sm:pt-24 bg-primary rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderColor relative min-h-[440px] transition-colors duration-300">
       
       {/* Avatar Section */}
-      <div className="absolute -top-16 left-1/2 -translate-x-1/2 flex flex-col items-center">
+      <div className="absolute -top-12 sm:-top-16 left-1/2 -translate-x-1/2 flex flex-col items-center">
         <div className="relative group">
-          <div className="w-32 h-32 rounded-full overflow-hidden bg-secondary border-4 border-primary shadow-md">
+          <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden bg-secondary border-4 border-primary shadow-md">
             {profile.avatarUrl ? (
                 <img
                     src={profile?.avatarUrl}
@@ -83,25 +83,25 @@ export default function Profile() {
                     className="w-full h-full object-cover"
                 />
             ) : (
-                <span className="w-full h-full flex items-center justify-center text-5xl font-bold uppercase text-textSecondary">
+                <span className="w-full h-full flex items-center justify-center text-4xl sm:text-5xl font-bold uppercase text-textSecondary">
                     {profile?.email?.[0] || "U"}
                 </span>
             )}
           </div>
-          <label className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary bg-textPrimary text-primary shadow-lg cursor-pointer transition hover:scale-110 hover:bg-textSecondary hover:text-white">
+          <label className="absolute bottom-0.5 right-0.5 sm:bottom-1 sm:right-1 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full border-2 border-primary bg-textPrimary text-primary shadow-lg cursor-pointer transition hover:scale-110 hover:bg-textSecondary hover:text-white">
               <input
                   type="file"
                   className="hidden"
                   accept="image/*"
                   onChange={handleAvatarUpload}
               />
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+              <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
           </label>
         </div>
       </div>
 
       {/* Logout button top right */}
-      <button onClick={handleLogout} className="absolute top-6 right-6 text-red-500 hover:text-red-700 flex items-center gap-2 text-sm font-medium transition cursor-pointer">
+      <button onClick={handleLogout} className="absolute top-4 right-4 sm:top-6 sm:right-6 text-red-500 hover:text-red-700 flex items-center gap-2 text-sm font-medium transition cursor-pointer" aria-label="Đăng xuất">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
           <span className="hidden md:inline">Đăng xuất</span>
       </button>
@@ -158,7 +158,12 @@ export default function Profile() {
         ) : isEditing ? (
           <ProfileEditForm
             profile={profile}
-            setProfile={setProfile}
+            setProfile={(nextProfile) => {
+              setProfile(nextProfile);
+              if (nextProfile?.fullName) {
+                updateUser({ fullName: nextProfile.fullName });
+              }
+            }}
             onCancel={() => setIsEditing(false)}
           />
         ) : isChangingPassword ? (

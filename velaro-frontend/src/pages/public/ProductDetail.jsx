@@ -208,7 +208,7 @@ export default function ProductDetail() {
 
     return (
         <div className="bg-primary text-textPrimary font-body min-h-screen selection:bg-accentGold selection:text-black">
-            <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-6 md:py-8">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
 
                 {/* Breadcrumb gọn gàng */}
                 <div className="text-xs font-light text-textSecondary mb-6 flex items-center gap-2 flex-wrap">
@@ -257,7 +257,7 @@ export default function ProductDetail() {
                         {/* Khung Ảnh Chính */}
                         <div
                             onClick={() => setIsZoomOpen(true)}
-                            className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative h-[440px] md:h-[500px] w-full bg-secondary overflow-hidden cursor-zoom-in group rounded-sm`}
+                            className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative h-[320px] sm:h-[420px] md:h-[500px] w-full bg-secondary overflow-hidden cursor-zoom-in group rounded-sm`}
                             title="Nhấn để phóng to ảnh"
                         >
                             <span className="absolute top-4 right-4 bg-accentGold text-black font-semibold text-[10px] tracking-widest uppercase px-2 py-0.5 z-10 shadow-md">
@@ -275,6 +275,24 @@ export default function ProductDetail() {
                                 </span>
                             </div>
                         </div>
+
+                        {/* Thumbnails cuộn ngang trên Mobile (< md) */}
+                        {gallery.length > 1 && (
+                            <div className="flex md:hidden gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+                                {gallery.map((img, i) => (
+                                    <button
+                                        key={i}
+                                        type="button"
+                                        onClick={() => setMainImage(img)}
+                                        className={`h-16 w-16 shrink-0 overflow-hidden bg-secondary border rounded-sm transition duration-200 cursor-pointer ${
+                                            mainImage === img ? "border-accentGold shadow-xs" : "border-borderColor opacity-60 hover:opacity-100"
+                                        }`}
+                                    >
+                                        <img src={img} alt={`${product.productName}-thumb-${i}`} className="w-full h-full object-cover" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {/* VÙNG THÔNG TIN SẢN PHẨM & MUA HÀNG (Bên phải - Chiếm 5/12 cột) - KHÔNG BỊ TRÓI BUỘC TRONG THANH CUỘN */}
@@ -448,7 +466,7 @@ export default function ProductDetail() {
                         </div>
 
                         {/* CAM KẾT DỊCH VỤ VELARO */}
-                        <div className="mt-4 grid grid-cols-3 gap-2 py-3 px-3 rounded-sm bg-secondary/50 border border-borderColor text-[11px] text-textSecondary">
+                        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-2 py-3 px-3 rounded-sm bg-secondary/50 border border-borderColor text-[11px] text-textSecondary">
                             <div className="flex items-center gap-1.5">
                                 <Truck className="w-3.5 h-3.5 text-accentGold shrink-0" />
                                 <span>Giao toàn quốc</span>

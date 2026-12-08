@@ -4,8 +4,8 @@ import velaroCrest from "../../assets/images/velaro-gold-crest.webp";
 
 export default function Footer() {
     return (
-        <footer className="bg-primary text-textPrimary py-10 md:py-12 border-t border-borderColor transition-colors duration-300">
-            <div className="max-w-[1360px] mx-auto px-6 sm:px-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <footer className="bg-primary text-textPrimary py-8 md:py-12 border-t border-borderColor transition-colors duration-300">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-8 lg:px-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
 
                 {/* Cột 1: Thương hiệu (5/12 cột) */}
                 <div className="md:col-span-5 flex flex-col gap-3">
@@ -94,7 +94,7 @@ export default function Footer() {
             </div>
 
             {/* Dòng bản quyền tinh gọn */}
-            <div className="max-w-[1360px] mx-auto px-6 sm:px-10 mt-8 pt-6 border-t border-borderColor/60 text-center text-xs text-textMuted tracking-wider uppercase">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-8 lg:px-10 mt-6 pt-5 border-t border-borderColor/60 text-center text-xs text-textMuted tracking-wider uppercase">
                 © 2026 VELARO. All rights reserved.
             </div>
         </footer>

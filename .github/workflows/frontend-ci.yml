@@ -65,7 +65,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare Workers / Pages
     needs: [quality-and-build, docker-build-check]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
 
     steps:

@@ -7,7 +7,7 @@ on:
       - "velaro-backend/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
-    branches: ["main", "master"]
+    branches: ["main", "master", "dev", "production"]
     paths:
       - "velaro-backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -55,7 +55,7 @@ jobs:
       - name: Log in to Docker Hub
         if: >
           github.event_name == 'push' &&
-          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+          github.ref == 'refs/heads/production' &&
           env.DOCKERHUB_USERNAME != '' &&
           env.DOCKERHUB_TOKEN != ''
         env:
@@ -66,7 +66,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build (and push on main) Spring Boot Docker image
+      - name: Build (and push on production) Spring Boot Docker image
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -74,7 +74,7 @@ jobs:
         with:
           context: ./velaro-backend/velaro-backend
           file: ./velaro-backend/velaro-backend/Dockerfile
-          push: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/production' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/velaro-backend:latest
             ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/velaro-backend:${{ github.sha }}
@@ -82,7 +82,7 @@ jobs:
       - name: Trigger Auto-Deploy on Koyeb
         if: >
           github.event_name == 'push' &&
-          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+          github.ref == 'refs/heads/production' &&
           env.KOYEB_DEPLOY_HOOK != ''
         env:
           KOYEB_DEPLOY_HOOK: ${{ secrets.KOYEB_DEPLOY_HOOK }}

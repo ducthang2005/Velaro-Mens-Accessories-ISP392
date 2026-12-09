@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
-    ArrowRight, ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, Moon,
+    ArrowRight, ChevronDown, LayoutDashboard, LogIn, LogOut, Menu, MessageSquare, Moon,
     Package, Search, ShoppingBag, Sparkles, Sun, Ticket, UserRound, X,
 } from "lucide-react";
 import velaroCrest from "../../assets/images/velaro-gold-crest.webp";
@@ -16,6 +16,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { getCategoryUrl } from "../../utils/slugify";
 import SearchBar from "../search/SearchBar";
+import NotificationBell from "../notification/NotificationBell";
 
 const navLinkClass = ({ isActive }) =>
     `relative whitespace-nowrap py-6 text-sm transition-colors after:absolute after:bottom-4 after:left-0 after:h-px after:bg-[#a77d45] after:transition-all ${
@@ -79,12 +80,20 @@ export default function Navbar() {
                 : null;
 
     const dashboardTitle = role === ROLES.MANAGER
-        ? "Dashboard Manager"
+        ? "Trang quản lý"
         : role === ROLES.STAFF
-            ? "Dashboard Staff"
+            ? "Trang nhân viên"
             : role === ROLES.ADMIN
-                ? "Dashboard Admin"
-                : "Dashboard";
+                ? "Trang quản trị"
+                : "Bảng điều khiển";
+
+    const isDashboardActive = role === ROLES.MANAGER
+        ? location.pathname.toLowerCase().startsWith("/manager")
+        : role === ROLES.STAFF
+            ? location.pathname.toLowerCase().startsWith("/staff")
+            : role === ROLES.ADMIN
+                ? location.pathname.toLowerCase().startsWith("/admin")
+                : false;
 
     const userRoleLabel = role === ROLES.ADMIN
         ? "Quản trị viên"
@@ -196,7 +205,12 @@ export default function Navbar() {
             <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-2 sm:gap-4 px-3.5 sm:px-6 lg:px-10 xl:px-12">
                 
                 {/* Brand Logo */}
-                <Link to={ROUTES.HOME} className="flex items-center gap-2 sm:gap-3 shrink-0 py-1.5 group select-none" aria-label="Velaro - Trang chủ">
+                <Link
+                    to={ROUTES.HOME}
+                    title="Về trang chủ"
+                    className="flex items-center gap-2 sm:gap-3 shrink-0 py-1.5 group select-none"
+                    aria-label="Velaro - Trang chủ"
+                >
                     <img
                         src={velaroCrest}
                         alt="VELARO Emblem"
@@ -216,9 +230,16 @@ export default function Navbar() {
                 </Link>
 
                 {/* Desktop & Split-Screen Nav (>= md) */}
-                <nav className="hidden items-center gap-5 lg:gap-8 xl:gap-10 md:flex shrink-0">
-                    <NavLink to={ROUTES.HOME} className={navLinkClass}>Trang chủ</NavLink>
-                    
+                <nav className="hidden items-center gap-4 lg:gap-7 xl:gap-9 md:flex shrink-0">
+                    {dashboardRoute && (
+                        <NavLink
+                            to={dashboardRoute}
+                            className={() => navLinkClass({ isActive: isDashboardActive })}
+                        >
+                            {dashboardTitle}
+                        </NavLink>
+                    )}
+
                     {/* Mục Sản phẩm với Trigger Dropdown gọn */}
                     <div
                         className="relative flex items-center"
@@ -335,6 +356,11 @@ export default function Navbar() {
                             </div>
                         )}
                     </div>
+
+                    <NavLink to={ROUTES.COMBOS} className={navLinkClass}>Combo ưu đãi</NavLink>
+                    {user && role === ROLES.CUSTOMER && (
+                        <NavLink to={ROUTES.CUSTOMER_SUPPORT} className={navLinkClass}>Hỗ trợ</NavLink>
+                    )}
                 </nav>
 
                 {/* Right Controls (>= md) */}
@@ -402,6 +428,13 @@ export default function Navbar() {
                                             >
                                                 <Package className="h-4 w-4 text-[#a77d45]" /> Đơn hàng đã mua
                                             </Link>
+                                            <Link
+                                                to={ROUTES.CUSTOMER_SUPPORT}
+                                                onClick={() => setIsDropdownOpen(false)}
+                                                className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-[#f0ebe2] dark:hover:bg-white/5"
+                                            >
+                                                <MessageSquare className="h-4 w-4 text-[#a77d45]" /> Yêu cầu hỗ trợ
+                                            </Link>
                                         </>
                                     )}
                                     {dashboardRoute && (
@@ -444,6 +477,8 @@ export default function Navbar() {
                         </div>
                     )}
 
+                    {user && <NotificationBell />}
+
                     {(!user || role === ROLES.CUSTOMER) && (
                         <Link to={ROUTES.CART} className="relative border-l border-[#ded8ce] pl-3 lg:pl-5 hover:text-[#9b7541] dark:border-white/15 dark:hover:text-[#cca43b] transition-colors" aria-label="Giỏ hàng">
                             <ShoppingBag className="h-5 w-5 stroke-[1.6]" />
@@ -462,6 +497,7 @@ export default function Navbar() {
 
                 {/* Mobile Top Actions (< md) */}
                 <div className="flex items-center gap-1 sm:gap-2 md:hidden shrink-0">
+                    {user && <NotificationBell />}
                     <button
                         type="button"
                         onClick={() => setIsMobileOpen(true)}
@@ -470,6 +506,8 @@ export default function Navbar() {
                     >
                         <Search className="h-5 w-5 stroke-[1.6]" />
                     </button>
+
+                    {user && <NotificationBell />}
 
                     {(!user || role === ROLES.CUSTOMER) && (
                         <Link
@@ -595,6 +633,10 @@ export default function Navbar() {
                                 <Link to={ROUTES.ORDERS} onClick={() => setIsMobileOpen(false)} className="py-3 border-b border-borderColor/40 flex items-center justify-between">
                                     <span>Đơn hàng đã mua</span>
                                     <Package className="w-4 h-4 text-accentGold" />
+                                </Link>
+                                <Link to={ROUTES.CUSTOMER_SUPPORT} onClick={() => setIsMobileOpen(false)} className="py-3 border-b border-borderColor/40 flex items-center justify-between">
+                                    <span>Yêu cầu hỗ trợ</span>
+                                    <MessageSquare className="w-4 h-4 text-accentGold" />
                                 </Link>
                             </>
                         )}

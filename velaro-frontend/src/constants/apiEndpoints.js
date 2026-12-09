@@ -43,6 +43,23 @@ export const API_ENDPOINTS = {
     BRAND_DETAIL: (id) => `/brands/${id}`,
     BRAND_UPLOAD_LOGO: "/brands/upload-logo",
 
+    // ComboController
+    COMBOS: "/combos",
+    COMBO_DETAIL: (id) => `/combos/${id}`,
+    COMBO_UPLOAD_THUMBNAIL: "/combos/upload-thumbnail",
+    COMBO_GALLERY: (comboId) => `/combos/${comboId}/gallery`,
+    COMBO_GALLERY_IMAGE: (imageId) => `/combos/gallery/${imageId}`,
+    COMBO_ITEMS: (comboId) => `/combos/${comboId}/items`,
+
+    // SupportTicketController
+    SUPPORT_UPLOAD: "/support/upload",
+    SUPPORT_TICKETS: "/support/tickets",
+    SUPPORT_MY_TICKETS: "/support/tickets/my",
+    SUPPORT_TICKET_DETAIL: (id) => `/support/tickets/${id}/detail`,
+    SUPPORT_TICKET_REPLY: (id) => `/support/tickets/${id}/reply`,
+    SUPPORT_TICKET_CUSTOMER_REPLY: (id) => `/support/tickets/${id}/customer-reply`,
+    SUPPORT_TICKET_CLOSE: (id) => `/support/tickets/${id}/close`,
+
     // Orders
     ORDERS: "/orders",
     ORDER_DETAIL: (id) => `/orders/${id}`,
@@ -83,11 +100,21 @@ export const API_ENDPOINTS = {
     // AI
     AI_RECOMMEND: "/ai/chat",
 
-    // NotificationController
+    // Public Contact
+    PUBLIC_CONTACT: "/public/contact",
+
+    // NotificationController & SSE & Preferences & Campaigns
     NOTIFICATIONS: "/notifications",
     NOTIFICATION_UNREAD_COUNT: "/notifications/unread-count",
     NOTIFICATION_MARK_READ: (id) => `/notifications/${id}/read`,
     NOTIFICATION_MARK_ALL_READ: "/notifications/read-all",
+    NOTIFICATION_DELETE: (id) => `/notifications/${id}`,
+    NOTIFICATION_DELETE_READ: "/notifications/read",
+    NOTIFICATION_PREFERENCES: "/notifications/preferences",
+    NOTIFICATION_STREAM_TICKET: "/notifications/stream-ticket",
+    NOTIFICATION_STREAM: "/notifications/stream",
+    ADMIN_NOTIFICATION_CAMPAIGNS: "/admin/notification-campaigns",
+    ADMIN_NOTIFICATION_CAMPAIGN_CANCEL: (id) => `/admin/notification-campaigns/${id}/cancel`,
 
     // ReviewController
     REVIEWS: "/reviews",

@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import contactImg from '../../assets/images/contact_img.webp';
+import api from '../../services/api';
+import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import { useAuth } from '../../context/AuthContext';
 
 export default function ContactSection() {
+    const { user } = useAuth();
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -11,7 +15,14 @@ export default function ContactSection() {
     });
     const [loading, setLoading] = useState(false);
 
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+    useEffect(() => {
+        if (!user) return;
+        setFormData((prev) => ({
+            ...prev,
+            name: prev.name || user.fullName || '',
+            email: prev.email || user.email || '',
+        }));
+    }, [user]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -22,20 +33,17 @@ export default function ContactSection() {
 
         setLoading(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/public/contact`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData)
+            const { data } = await api.post(API_ENDPOINTS.PUBLIC_CONTACT, formData);
+            toast.success(data?.message || 'Gửi liên hệ thành công. Yêu cầu hỗ trợ đã được tạo!');
+            setFormData({
+                name: user?.fullName || '',
+                email: user?.email || '',
+                subject: '',
+                message: ''
             });
-            const data = await res.json();
-            if (res.ok) {
-                toast.success(data.message || 'Gửi liên hệ thành công. Chúng tôi sẽ phản hồi sớm nhất có thể.');
-                setFormData({ name: '', email: '', subject: '', message: '' });
-            } else {
-                toast.error(data.message || 'Lỗi khi gửi liên hệ, vui lòng thử lại sau.');
-            }
         } catch (error) {
-            toast.error('Lỗi kết nối máy chủ');
+            const msg = error?.response?.data?.message || error?.response?.data?.error;
+            toast.error(msg || 'Lỗi khi gửi liên hệ, vui lòng thử lại sau.');
         } finally {
             setLoading(false);
         }

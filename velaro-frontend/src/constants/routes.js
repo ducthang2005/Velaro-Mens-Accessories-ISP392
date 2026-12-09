@@ -24,6 +24,7 @@ export const ROUTES = {
     ORDERS: "/customer/orders",
     ORDER_DETAIL: "/customer/orders/:id",
     PAYMENT_RETURN: "/customer/payments/return",
+    CUSTOMER_SUPPORT: "/customer/support",
 
     // Admin
     ADMIN: "/admin/*",
@@ -43,6 +44,7 @@ export const ROUTES = {
     MANAGER_SHIPMENTS: "/manager/shipments",
     MANAGER_VOUCHERS: "/manager/vouchers",
     MANAGER_INVENTORY: "/manager/inventory",
+    MANAGER_CAMPAIGNS: "/manager/campaigns",
 
     // Staff
     STAFF_DASHBOARD: "/staff/dashboard",

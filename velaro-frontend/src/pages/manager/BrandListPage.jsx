@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import BrandTable from '../../components/manager/BrandTable';
 import BrandModal from '../../components/manager/BrandModal';
 import brandService from "../../services/brandService";
@@ -28,7 +29,7 @@ export default function BrandListPage() {
             const brands = await brandService.getAll();
             setBrands(brands);
         } catch (error) {
-            alert("Không thể tải danh sách thương hiệu");
+            toast.error("Không thể tải danh sách thương hiệu");
         } finally {
             setLoading(false);
         }
@@ -69,13 +70,13 @@ export default function BrandListPage() {
                 setBrands([...brands, newBrand]);
             }
 
-            alert("Lưu thương hiệu thành công!");
+            toast.success("Lưu thương hiệu thành công!");
             setIsModalOpen(false);
             setEditingBrand(null);
         } catch (error) {
             console.error(error);
             const errorMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-            alert("Có lỗi xảy ra khi lưu: " + errorMsg);
+            toast.error("Có lỗi xảy ra khi lưu: " + errorMsg);
         } finally {
             setIsSubmitting(false);
         }
@@ -86,9 +87,9 @@ export default function BrandListPage() {
         try {
             await brandService.deleteBrand(brandId);
             setBrands(brands.filter(b => b.brandId !== brandId));
-            alert("Xóa thương hiệu thành công!");
+            toast.success("Xóa thương hiệu thành công!");
         } catch (error) {
-            alert("Xóa thất bại!");
+            toast.error("Xóa thất bại!");
         }
     };
 

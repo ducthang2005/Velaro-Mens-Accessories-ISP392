@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
+import { useNotifications } from '../../context/NotificationContext';
 
 const BankTransferPage = () => {
     const { orderCode } = useParams();
@@ -10,21 +11,36 @@ const BankTransferPage = () => {
     const [amount, setAmount] = useState(location.state?.amount || 0);
     const [loading, setLoading] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
+    const { lastPaymentEvent, sseConnected } = useNotifications();
 
     // Thông tin ngân hàng từ SePay
     const BANK_ID = "MBBank";
     const ACCOUNT_NO = "0967567061";
     const ACCOUNT_NAME = "NGUYEN DUC THANG";
 
+    // Real-time SSE confirmation listener
+    useEffect(() => {
+        if (!orderCode || isSuccess || !lastPaymentEvent) return;
+        if (
+            lastPaymentEvent.orderCode === orderCode
+            && (lastPaymentEvent.status === 'paid' || lastPaymentEvent.status === 'completed')
+        ) {
+            setIsSuccess(true);
+            toast.success("Thanh toán thành công! Cảm ơn bạn.");
+        }
+    }, [lastPaymentEvent, orderCode, isSuccess]);
+
     useEffect(() => {
         if (!orderCode) {
             navigate('/customer/checkout');
             return;
         }
+        if (isSuccess) return;
 
         let isFinished = false;
+        const pollMs = sseConnected ? 10000 : 3000;
 
-        // Tạo vòng lặp kiểm tra trạng thái đơn hàng mỗi 3 giây
+        // Fallback polling (10s khi có SSE, 3s nếu SSE chưa kết nối)
         const interval = setInterval(async () => {
             if (isFinished) return;
             try {
@@ -40,13 +56,13 @@ const BankTransferPage = () => {
             } catch (error) {
                 console.error("Polling error:", error);
             }
-        }, 3000);
+        }, pollMs);
 
         return () => {
             isFinished = true;
             clearInterval(interval);
         };
-    }, [orderCode, navigate]);
+    }, [orderCode, navigate, isSuccess, sseConnected]);
 
     if (loading) return <div className="text-center py-20">Đang tải...</div>;
 

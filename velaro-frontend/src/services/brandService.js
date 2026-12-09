@@ -1,5 +1,6 @@
 import api from "./api";
 import { API_ENDPOINTS } from "../constants/apiEndpoints";
+import { extractUploadErrorMessage, prepareImageFormData } from "../utils/imageOptimizer";
 
 const brandService = {
 
@@ -8,26 +9,18 @@ const brandService = {
         return data;
     },
 
-    uploadLogo: async (formData) => {
-        const token = localStorage.getItem("token");
-        const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
-        const response = await fetch(baseUrl + API_ENDPOINTS.BRAND_UPLOAD_LOGO, {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${token}`
-            },
-            body: formData
-        });
-        
-        if (!response.ok) {
-            let errorMsg = "Upload failed with status " + response.status;
-            try {
-                const errData = await response.json();
-                errorMsg = errData.error || errData.message || errorMsg;
-            } catch (e) {}
-            throw new Error(errorMsg);
+    uploadLogo: async (fileOrFormData) => {
+        try {
+            const optimizedFormData = await prepareImageFormData(fileOrFormData, {
+                maxWidth: 512,
+                maxHeight: 512,
+                quality: 0.82,
+            });
+            const { data } = await api.post(API_ENDPOINTS.BRAND_UPLOAD_LOGO, optimizedFormData);
+            return data;
+        } catch (error) {
+            throw new Error(extractUploadErrorMessage(error, "Lỗi khi upload ảnh logo"), { cause: error });
         }
-        return await response.json();
     },
 
     create: async (brandData) => {

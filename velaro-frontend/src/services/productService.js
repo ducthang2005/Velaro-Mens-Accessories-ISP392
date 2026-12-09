@@ -1,5 +1,6 @@
 import api from "./api";
 import { API_ENDPOINTS } from "../constants/apiEndpoints";
+import { extractUploadErrorMessage, prepareImageFormData } from "../utils/imageOptimizer";
 
 const productService = {
   getAll: async () => {
@@ -42,26 +43,21 @@ const productService = {
     return data;
   },
 
-  uploadImage: async (productId, formData) => {
-    const token = localStorage.getItem("token");
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
-    const response = await fetch(baseUrl + API_ENDPOINTS.PRODUCT_UPLOAD_IMAGE(productId), {
-        method: "POST",
-        headers: {
-            "Authorization": `Bearer ${token}`
-        },
-        body: formData
-    });
-    
-    if (!response.ok) {
-        let errorMsg = "Upload failed with status " + response.status;
-        try {
-            const errData = await response.json();
-            errorMsg = errData.error || errData.message || errorMsg;
-        } catch (e) {}
-        throw new Error(errorMsg);
+  uploadImage: async (productId, fileOrFormData) => {
+    try {
+      const optimizedFormData = await prepareImageFormData(fileOrFormData, {
+        maxWidth: 1600,
+        maxHeight: 1600,
+        quality: 0.82,
+      });
+      const { data } = await api.post(
+        API_ENDPOINTS.PRODUCT_UPLOAD_IMAGE(productId),
+        optimizedFormData
+      );
+      return data;
+    } catch (error) {
+      throw new Error(extractUploadErrorMessage(error, "Lỗi khi upload ảnh sản phẩm"), { cause: error });
     }
-    return await response.json();
   },
 
   // Variants

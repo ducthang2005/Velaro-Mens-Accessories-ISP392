@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import ProfileView from '../../components/profile/ProfileView';
 import ProfileEditForm from '../../components/profile/ProfileEditForm';
 import AddressBook from '../../components/profile/AddressBook';
+import NotificationPreferencesPanel from '../../components/profile/NotificationPreferencesPanel';
 import profileService from '../../services/profileService';
 import ChangePasswordForm from '../../components/auth/ChangePasswordForm';
 import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
 import { ROUTES } from "../../constants/routes";
-import { User, MapPin } from "lucide-react";
+import { User, MapPin, Bell } from "lucide-react";
 
 export default function Profile() {
   const [profile, setProfile] = useState(null);
@@ -114,8 +115,8 @@ export default function Profile() {
         <p className="text-textSecondary text-xs sm:text-sm mt-1">{profile.email}</p>
       </div>
 
-      {/* 2 Tab: Thông tin cá nhân & Sổ địa chỉ (Theo yêu cầu Demo) */}
-      <div className="grid grid-cols-2 gap-3 mb-8 max-w-md mx-auto">
+      {/* 3 Tab: Thông tin cá nhân, Sổ địa chỉ & Thông báo */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 max-w-2xl mx-auto">
         <button
           type="button"
           onClick={() => {
@@ -149,12 +150,31 @@ export default function Profile() {
           <MapPin className="w-4 h-4" />
           <span>Sổ địa chỉ</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setCurrentTab("notifications");
+            setIsEditing(false);
+            setIsChangingPassword(false);
+          }}
+          className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all border cursor-pointer ${
+            currentTab === "notifications"
+              ? "bg-accentGold/10 border-accentGold text-accentGold shadow-xs ring-1 ring-accentGold/30"
+              : "bg-secondary/60 border-borderColor text-textSecondary hover:text-textPrimary hover:bg-tertiary"
+          }`}
+        >
+          <Bell className="w-4 h-4" />
+          <span>Thông báo</span>
+        </button>
       </div>
 
       {/* Content Area */}
       <div className="w-full px-0 md:px-4">
         {currentTab === "address" ? (
           <AddressBook user={user} profile={profile} />
+        ) : currentTab === "notifications" ? (
+          <NotificationPreferencesPanel />
         ) : isEditing ? (
           <ProfileEditForm
             profile={profile}

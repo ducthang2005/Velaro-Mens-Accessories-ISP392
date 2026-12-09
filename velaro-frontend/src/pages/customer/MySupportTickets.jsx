@@ -1,6 +1,8 @@
 // File: src/pages/account/MySupportTickets.jsx
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import supportService from "../../services/supportService";
+import useChatWindow from "../../hooks/useChatWindow";
 
 const statusInfo = (status) => {
     switch (status) {
@@ -29,7 +31,13 @@ export default function MySupportTickets() {
     const [replyImage, setReplyImage] = useState(null);
     const [replyImagePreview, setReplyImagePreview] = useState(null);
     const [uploadingImage, setUploadingImage] = useState(false);
-    const chatContainerRef = useRef(null);
+    const {
+        containerRef: chatContainerRef,
+        visibleMessages,
+        hasMore: hasMoreMessages,
+        loadMore: loadMoreMessages,
+        handleScroll: handleChatScroll,
+    } = useChatWindow(detail?.messages, selectedId, 30);
     const replyFileInputRef = useRef(null);
 
     // Create ticket modal state
@@ -66,6 +74,27 @@ export default function MySupportTickets() {
         }
     }, [location.state]);
 
+    // Tự động mở thẳng đoạn chat ticket khi điều hướng từ thông báo (?ticketId=... hoặc ?ticketTitle=...)
+    useEffect(() => {
+        if (loadingList || tickets.length === 0 || !location.search) return;
+        const params = new URLSearchParams(location.search);
+        const targetId = params.get("ticketId");
+        const targetTitle = params.get("ticketTitle");
+        if (!targetId && !targetTitle) return;
+
+        const matched = tickets.find((t) => {
+            if (targetId && String(t.ticketId) === String(targetId)) return true;
+            if (targetTitle && t.title && t.title.trim().toLowerCase() === targetTitle.trim().toLowerCase()) return true;
+            return false;
+        });
+
+        if (matched) {
+            openDetail(matched.ticketId);
+            navigate(location.pathname, { replace: true });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loadingList, tickets, location.search]);
+
     const openDetail = async (id) => {
         setSelectedId(id);
         setLoadingDetail(true);
@@ -94,11 +123,7 @@ export default function MySupportTickets() {
         }
     };
 
-    useEffect(() => {
-        if (chatContainerRef.current) {
-            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-        }
-    }, [detail?.messages]);
+
 
     // Tự động load lại tin nhắn của ticket đang mở (polling mỗi 5s)
     useEffect(() => {
@@ -138,15 +163,7 @@ export default function MySupportTickets() {
             let imageUrl = null;
             if (replyImage) {
                 setUploadingImage(true);
-                const formData = new FormData();
-                formData.append("file", replyImage);
-                const uploadRes = await fetch("/api/support/upload", {
-                    method: "POST",
-                    headers: { Authorization: `Bearer ${token}` },
-                    body: formData,
-                });
-                if (!uploadRes.ok) throw new Error("Tải ảnh lên thất bại");
-                const uploadData = await uploadRes.json();
+                const uploadData = await supportService.uploadImage(replyImage);
                 imageUrl = uploadData.imageUrl;
                 setUploadingImage(false);
             }
@@ -209,15 +226,7 @@ export default function MySupportTickets() {
         setCreatingImage(true);
         setCreateError("");
         try {
-            const formData = new FormData();
-            formData.append("file", file);
-            const res = await fetch("/api/support/upload", {
-                method: "POST",
-                headers: { Authorization: `Bearer ${token}` },
-                body: formData,
-            });
-            if (!res.ok) throw new Error("Tải ảnh lên thất bại");
-            const data = await res.json();
+            const data = await supportService.uploadImage(file);
             setCreateForm((p) => ({ ...p, imageUrl: data.imageUrl }));
         } catch (err) {
             setCreateError(err.message);
@@ -312,12 +321,22 @@ export default function MySupportTickets() {
                                         className={`w-full text-left p-3 hover:bg-tertiary transition ${selectedId === t.ticketId ? "bg-tertiary" : ""}`}
                                     >
                                         <div className="flex items-center justify-between gap-2 mb-1">
-                                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${statusInfo(t.status).color}`}>
-                                                {statusInfo(t.status).label}
-                                            </span>
-                                            <span className="text-[10px] text-textSecondary">{formatDate(t.createdAt)}</span>
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${statusInfo(t.status).color}`}>
+                                                    {statusInfo(t.status).label}
+                                                </span>
+                                                {t.source === "CONTACT_FORM" && (
+                                                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-accentGold/15 text-accentGold border border-accentGold/25">
+                                                        Liên hệ
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <span className="text-[10px] text-textSecondary shrink-0">{formatDate(t.lastMessageAt || t.createdAt)}</span>
                                         </div>
                                         <p className="text-sm font-medium text-textPrimary line-clamp-1">{t.title}</p>
+                                        {t.lastMessagePreview && (
+                                            <p className="text-[11px] text-textSecondary line-clamp-1 mt-0.5 italic">{t.lastMessagePreview}</p>
+                                        )}
                                         {t.orderCode && <p className="text-[10px] text-textSecondary mt-0.5">#{t.orderCode}</p>}
                                     </button>
                                 ))}
@@ -326,7 +345,7 @@ export default function MySupportTickets() {
                     </div>
 
                     {/* Chi tiết + thread */}
-                    <div className="flex-1 bg-secondary rounded-xl border border-borderColor flex flex-col min-h-[70vh]">
+                    <div className="flex-1 bg-secondary rounded-xl border border-borderColor flex flex-col h-[75vh]">
                         {!selectedId ? (
                             <div className="flex-1 flex items-center justify-center text-sm text-textSecondary">
                                 Chọn một yêu cầu để xem chi tiết, hoặc tạo yêu cầu mới
@@ -337,7 +356,7 @@ export default function MySupportTickets() {
                             </div>
                         ) : detail ? (
                             <>
-                                <div className="p-4 border-b border-borderColor flex items-center justify-between">
+                                <div className="p-4 border-b border-borderColor flex items-center justify-between shrink-0">
                                     <div>
                                         <h3 className="font-semibold text-textPrimary">{detail.title}</h3>
                                         {detail.orderCode && <p className="text-xs text-textSecondary mt-0.5">Đơn hàng #{detail.orderCode}</p>}
@@ -348,7 +367,7 @@ export default function MySupportTickets() {
                                 </div>
 
                                 {detail.content && (
-                                    <div className="px-4 py-3 border-b border-borderColor bg-tertiary">
+                                    <div className="px-4 py-3 border-b border-borderColor bg-tertiary shrink-0 max-h-36 overflow-y-auto">
                                         <p className="text-xs font-medium text-textSecondary mb-1">Mô tả chi tiết</p>
                                         <p className="text-sm text-textPrimary whitespace-pre-wrap">{detail.content}</p>
                                         {detail.imageUrl && (
@@ -360,8 +379,23 @@ export default function MySupportTickets() {
                                 )}
 
                                 {/* Thread */}
-                                <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-3">
-                                    {detail.messages?.map((m) => (
+                                <div
+                                    ref={chatContainerRef}
+                                    onScroll={handleChatScroll}
+                                    className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3"
+                                >
+                                    {hasMoreMessages && (
+                                        <div className="flex justify-center pb-1">
+                                            <button
+                                                type="button"
+                                                onClick={loadMoreMessages}
+                                                className="px-3 py-1 rounded-full text-xs font-medium bg-tertiary border border-borderColor text-textSecondary hover:text-textPrimary hover:bg-primary/40 transition"
+                                            >
+                                                Xem tin nhắn cũ hơn
+                                            </button>
+                                        </div>
+                                    )}
+                                    {visibleMessages.map((m) => (
                                         <div key={m.messageId} className={`flex ${m.senderType === "STAFF" ? "justify-start" : "justify-end"}`}>
                                             <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
                                                 ? "bg-tertiary border border-borderColor text-textPrimary"
@@ -389,7 +423,7 @@ export default function MySupportTickets() {
                                 </div>
 
                                 {/* Ô nhập / đóng ticket */}
-                                <div className="p-4 border-t border-borderColor">
+                                <div className="p-4 border-t border-borderColor shrink-0">
                                     {detail.status === "CLOSED" ? (
                                         <p className="text-xs text-textSecondary text-center">Yêu cầu này đã được đóng.</p>
                                     ) : (
@@ -429,6 +463,14 @@ export default function MySupportTickets() {
                                                     rows={2}
                                                     value={replyText}
                                                     onChange={(e) => setReplyText(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                                            e.preventDefault();
+                                                            if (!sending && (replyText.trim() || replyImage)) {
+                                                                sendReply();
+                                                            }
+                                                        }
+                                                    }}
                                                     placeholder="Nhập tin nhắn của bạn..."
                                                     className="flex-1 bg-tertiary border border-borderColor rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-accentGold text-textPrimary placeholder:text-textSecondary"
                                                 />

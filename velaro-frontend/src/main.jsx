@@ -4,6 +4,7 @@ import App from "./App";
 import './index.css'
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { NotificationProvider } from "./context/NotificationContext";
 import ScrollToTop from "./components/common/ScrollToTop";
 
 import { ThemeProvider } from "./context/ThemeContext";
@@ -15,12 +16,14 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <ThemeProvider>
     <AuthProvider>
       <BrowserRouter>
-        <ScrollToTop />
-        <SecurityLogsProvider>
-          <InternalAccountsProvider>
-            <App />
-          </InternalAccountsProvider>
-        </SecurityLogsProvider>
+        <NotificationProvider>
+          <ScrollToTop />
+          <SecurityLogsProvider>
+            <InternalAccountsProvider>
+              <App />
+            </InternalAccountsProvider>
+          </SecurityLogsProvider>
+        </NotificationProvider>
       </BrowserRouter>
     </AuthProvider>
   </ThemeProvider>

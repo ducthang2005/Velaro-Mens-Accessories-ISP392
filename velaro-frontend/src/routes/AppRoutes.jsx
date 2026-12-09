@@ -209,7 +209,8 @@ export default function AppRoutes() {
         "/manager/customers",
         "/manager/brands",
         "/manager/vouchers",
-        "/manager/inventory"
+        "/manager/inventory",
+        "/manager/campaigns"
       ].map((path) => (
         <Route
           key={path}
@@ -226,7 +227,6 @@ export default function AppRoutes() {
       {[
         "/staff/dashboard",
         "/staff/orders",
-        "/staff/support",
         "/staff/returns"
       ].map((path) => (
         <Route
@@ -235,6 +235,10 @@ export default function AppRoutes() {
           element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
         />
       ))}
+      <Route
+        path="/staff/support"
+        element={<ProtectedRoute allowedRoles={[ROLES.STAFF, ROLES.MANAGER, ROLES.ADMIN]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
+      />
 
       </Routes>
     </Suspense>

@@ -1,5 +1,6 @@
 import api from "./api";
 import { API_ENDPOINTS } from "../constants/apiEndpoints";
+import { extractUploadErrorMessage, prepareImageFormData } from "../utils/imageOptimizer";
 
 const profileService = {
     getProfile: async () => {
@@ -12,13 +13,18 @@ const profileService = {
         return data;
     },
 
-    uploadAvatar: async (formData) => {
-        const { data } = await api.post(API_ENDPOINTS.ACCOUNT_UPLOAD_AVATAR, formData, {
-            headers: {
-                "Content-Type": "multipart/form-data"
-            }
-        });
-        return data;
+    uploadAvatar: async (fileOrFormData) => {
+        try {
+            const optimizedFormData = await prepareImageFormData(fileOrFormData, {
+                maxWidth: 512,
+                maxHeight: 512,
+                quality: 0.82,
+            });
+            const { data } = await api.post(API_ENDPOINTS.ACCOUNT_UPLOAD_AVATAR, optimizedFormData);
+            return data;
+        } catch (error) {
+            throw new Error(extractUploadErrorMessage(error, "Lỗi khi tải ảnh đại diện lên"), { cause: error });
+        }
     },
 
     changePassword: async (passwordData) => {

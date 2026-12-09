@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
 import userService from "../../services/userService";
 import orderService from "../../services/orderService";
@@ -6,7 +6,8 @@ import productService from "../../services/productService";
 import {
     LayoutDashboard, Package, FolderTree,
     ShoppingCart, Users, Tags,
-    TrendingUp, Activity, DollarSign, Box, Truck, RotateCcw, Layers
+    TrendingUp, Activity, DollarSign, Box, Truck, RotateCcw, Layers,
+    RefreshCw, Loader2, AlertCircle, Megaphone
 } from "lucide-react";
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -23,6 +24,7 @@ import ShipmentPage from './ShipmentPage';
 import InventoryPage from './InventoryPage';
 import ReturnManagement from './ReturnManagement';
 import ComboManagePage from './ComboManagePage';
+import NotificationCampaignPage from './NotificationCampaignPage';
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -43,6 +45,7 @@ export default function Dashboard() {
         if (path.includes("/manager/brands")) return "brands";
         if (path.includes("/manager/vouchers")) return "vouchers";
         if (path.includes("/manager/inventory")) return "inventory";
+        if (path.includes("/manager/campaigns")) return "campaigns";
         return "dashboard";
     }, [location.pathname]);
     const [stats, setStats] = useState({
@@ -56,7 +59,21 @@ export default function Dashboard() {
         categoryData: [],
     });
     const [loading, setLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [fetchError, setFetchError] = useState(false);
+    const [lastUpdated, setLastUpdated] = useState(null);
     const [revenueData, setRevenueData] = useState([]);
+
+    const hasLoadedOnceRef = useRef(false);
+    const requestIdRef = useRef(0);
+    const isMountedRef = useRef(true);
+
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+        };
+    }, []);
 
     const monthChange = useMemo(() => {
         if (!revenueData || revenueData.length === 0) return { text: '—', cls: 'text-textSecondary' };
@@ -77,121 +94,145 @@ export default function Dashboard() {
         return { text: `${sign}${change.toFixed(1)}%`, cls };
     }, [revenueData]);
 
-    useEffect(() => {
-        if (activeTab !== "dashboard") return;
+    const fetchStats = useCallback(async ({ forceSkeleton = false } = {}) => {
+        const requestId = ++requestIdRef.current;
+        const showSkeleton = forceSkeleton || !hasLoadedOnceRef.current;
 
-        let isMounted = true;
-        const fetchStats = async () => {
+        if (showSkeleton) {
+            setLoading(true);
+            setIsRefreshing(false);
+        } else {
+            setIsRefreshing(true);
+        }
+        setFetchError(false);
+
+        try {
+            let productsData = "—";
+            let usersData = "—";
+            let categoryDistribution = [];
+            let ordersData = 0;
+            let revenueDataNum = 0;
+            let pendingData = 0;
+            let revenueDataArr = [];
+            let allRejected = false;
+
             try {
-                let productsData = "—";
-                let usersData = "—";
-                let categoryDistribution = [];
-                let ordersData = 0;
-                let revenueDataNum = 0;
-                let pendingData = 0;
-                let revenueDataArr = [];
+                const [productsRes, ordersRes, usersRes] = await Promise.allSettled([
+                    productService.getAll(),
+                    orderService.getAllManager(),
+                    userService.getAll()
+                ]);
 
-                try {
-                    const [productsRes, ordersRes, usersRes] = await Promise.allSettled([
-                        productService.getAll(),
-                        orderService.getAllManager(),
-                        userService.getAll()
-                    ]);
+                allRejected =
+                    productsRes.status === "rejected" &&
+                    ordersRes.status === "rejected" &&
+                    usersRes.status === "rejected";
 
-                    if (productsRes.status === 'fulfilled' && Array.isArray(productsRes.value)) {
-                        const products = productsRes.value;
-                        productsData = products.length;
+                if (productsRes.status === "fulfilled" && Array.isArray(productsRes.value)) {
+                    const products = productsRes.value;
+                    productsData = products.length;
 
-                        const categoryCount = {};
-                        products.forEach((p) => {
-                            const catName = p.categoryName || "Khác";
-                            categoryCount[catName] = (categoryCount[catName] || 0) + 1;
-                        });
+                    const categoryCount = {};
+                    products.forEach((p) => {
+                        const catName = p.categoryName || "Khác";
+                        categoryCount[catName] = (categoryCount[catName] || 0) + 1;
+                    });
 
-                        const COLORS = ["#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444", "#ec4899"];
-                        categoryDistribution = Object.keys(categoryCount).map((key, index) => ({
-                            name: key,
-                            value: categoryCount[key],
-                            color: COLORS[index % COLORS.length],
-                        }));
-                    }
+                    const COLORS = ["#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444", "#ec4899"];
+                    categoryDistribution = Object.keys(categoryCount).map((key, index) => ({
+                        name: key,
+                        value: categoryCount[key],
+                        color: COLORS[index % COLORS.length],
+                    }));
+                }
 
-                    if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
-                        const orders = ordersRes.value;
-                        const currentYear = new Date().getFullYear();
-                        const monthlyData = Array.from({ length: 12 }, (_, i) => ({
-                            name: `T${i + 1}`,
-                            revenue: 0,
-                            previous: 0,
-                            ordersCount: 0,
-                        }));
+                if (ordersRes.status === "fulfilled" && Array.isArray(ordersRes.value)) {
+                    const orders = ordersRes.value;
+                    const currentYear = new Date().getFullYear();
+                    const monthlyData = Array.from({ length: 12 }, (_, i) => ({
+                        name: `T${i + 1}`,
+                        revenue: 0,
+                        previous: 0,
+                        ordersCount: 0,
+                    }));
 
-                        for (const order of orders) {
-                            // Đơn hàng hợp lệ: loại trừ pending (chưa thanh toán), failed, cancelled, returning, returned
-                            const validStatuses = ['paid', 'confirmed', 'shipping', 'delivered', 'completed'];
-                            if (validStatuses.includes(order.orderStatus)) ordersData++;
-                            if (["pending", "paid"].includes(order.orderStatus)) pendingData++;
+                    for (const order of orders) {
+                        // Đơn hàng hợp lệ: loại trừ pending (chưa thanh toán), failed, cancelled, returning, returned
+                        const validStatuses = ['paid', 'confirmed', 'shipping', 'delivered', 'completed'];
+                        if (validStatuses.includes(order.orderStatus)) ordersData++;
+                        if (["pending", "paid"].includes(order.orderStatus)) pendingData++;
 
-                            // Tính doanh thu: tất cả đơn đã xác nhận thanh toán (trừ cancelled, failed, returned, returning)
-                            const revenueStatuses = ['paid', 'confirmed', 'shipping', 'delivered', 'completed'];
-                            if (revenueStatuses.includes(order.orderStatus)) {
-                                const amount = Number(order.totalAmount || order.totalPrice || 0);
-                                revenueDataNum += amount;
+                        // Tính doanh thu: tất cả đơn đã xác nhận thanh toán (trừ cancelled, failed, returned, returning)
+                        const revenueStatuses = ['paid', 'confirmed', 'shipping', 'delivered', 'completed'];
+                        if (revenueStatuses.includes(order.orderStatus)) {
+                            const amount = Number(order.totalAmount || order.totalPrice || 0);
+                            revenueDataNum += amount;
 
-                                if (order.createdAt) {
-                                    let year, monthIndex;
-                                    if (Array.isArray(order.createdAt)) {
-                                        year = order.createdAt[0];
-                                        monthIndex = order.createdAt[1] - 1;
-                                    } else {
-                                        const d = new Date(order.createdAt);
-                                        year = d.getFullYear();
-                                        monthIndex = d.getMonth();
-                                    }
-                                    if (year === currentYear) {
-                                        monthlyData[monthIndex].revenue += amount;
-                                        monthlyData[monthIndex].ordersCount += 1;
-                                    } else if (year === currentYear - 1) {
-                                        monthlyData[monthIndex].previous += amount;
-                                    }
+                            if (order.createdAt) {
+                                let year, monthIndex;
+                                if (Array.isArray(order.createdAt)) {
+                                    year = order.createdAt[0];
+                                    monthIndex = order.createdAt[1] - 1;
+                                } else {
+                                    const d = new Date(order.createdAt);
+                                    year = d.getFullYear();
+                                    monthIndex = d.getMonth();
+                                }
+                                if (year === currentYear && monthIndex >= 0 && monthIndex < 12) {
+                                    monthlyData[monthIndex].revenue += amount;
+                                    monthlyData[monthIndex].ordersCount += 1;
+                                } else if (year === currentYear - 1 && monthIndex >= 0 && monthIndex < 12) {
+                                    monthlyData[monthIndex].previous += amount;
                                 }
                             }
                         }
-
-                        revenueDataArr = monthlyData;
                     }
 
-                    if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value)) {
-                        usersData = usersRes.value.length;
-                    }
-                } catch (error) {
-                    console.error("Dashboard fetch error", error);
+                    revenueDataArr = monthlyData;
                 }
 
-                if (isMounted) {
-                    setStats({
-                        totalProducts: productsData,
-                        totalUsers: usersData,
-                        totalRevenue: revenueDataNum,
-                        totalOrders: ordersData,
-                        pendingOrders: pendingData,
-                        lowStock: 0,
-                        totalCategories: categoryDistribution.length || "—",
-                        categoryData: categoryDistribution,
-                    });
-                    setRevenueData(revenueDataArr);
+                if (usersRes.status === "fulfilled" && Array.isArray(usersRes.value)) {
+                    usersData = usersRes.value.length;
                 }
-            } finally {
-                if (isMounted) setLoading(false);
+            } catch (error) {
+                console.error("Dashboard fetch error", error);
+                allRejected = true;
             }
-        };
 
+            if (!isMountedRef.current || requestId !== requestIdRef.current) return;
+
+            if (allRejected) {
+                if (!hasLoadedOnceRef.current) {
+                    setFetchError(true);
+                }
+                return;
+            }
+
+            hasLoadedOnceRef.current = true;
+            setStats({
+                totalProducts: productsData,
+                totalUsers: usersData,
+                totalRevenue: revenueDataNum,
+                totalOrders: ordersData,
+                pendingOrders: pendingData,
+                lowStock: 0,
+                totalCategories: categoryDistribution.length || "—",
+                categoryData: categoryDistribution,
+            });
+            setRevenueData(revenueDataArr);
+            setLastUpdated(new Date());
+        } finally {
+            if (isMountedRef.current && requestId === requestIdRef.current) {
+                setLoading(false);
+                setIsRefreshing(false);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        if (activeTab !== "dashboard") return;
         fetchStats();
-
-        return () => {
-            isMounted = false;
-        };
-    }, [activeTab]);
+    }, [activeTab, fetchStats]);
 
     const quickLinks = [
         { id: "dashboard", label: "Tổng quan", icon: LayoutDashboard, path: "/manager/dashboard" },
@@ -205,6 +246,7 @@ export default function Dashboard() {
         { id: "brands", label: "Thương hiệu", icon: Tags, path: "/manager/brands" },
         { id: "vouchers", label: "Voucher", icon: Ticket, path: "/manager/vouchers" },
         { id: "inventory", label: "Kho hàng", icon: Package, path: "/manager/inventory" },
+        { id: "campaigns", label: "Chiến dịch thông báo", icon: Megaphone, path: "/manager/campaigns" },
     ];
 
     const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
@@ -239,11 +281,38 @@ export default function Dashboard() {
 
     return (
         <div className="bg-primary min-h-screen text-textPrimary p-4 sm:p-6 lg:p-8 font-sans">
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-textPrimary via-textSecondary to-textMuted">
-                    Welcome back, Manager
-                </h1>
-                <p className="text-textSecondary mt-2 text-sm tracking-wide">Hệ thống quản lý nội bộ cửa hàng.</p>
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-textPrimary via-textSecondary to-textMuted">
+                        Bảng điều khiển Quản lý
+                    </h1>
+                    <p className="text-textSecondary mt-2 text-sm tracking-wide">Hệ thống quản lý nội bộ cửa hàng.</p>
+                </div>
+
+                {activeTab === "dashboard" && (
+                    <div className="flex flex-wrap items-center gap-3">
+                        {loading || isRefreshing ? (
+                            <span className="inline-flex items-center gap-2 rounded-full border border-accentGold/30 bg-accentGold/10 px-3 py-1.5 text-xs font-medium text-accentGold">
+                                <Loader2 size={14} className="animate-spin" />
+                                <span>{loading ? "Đang tải dữ liệu..." : "Đang đồng bộ dữ liệu mới..."}</span>
+                            </span>
+                        ) : lastUpdated ? (
+                            <span className="text-xs text-textMuted">
+                                Cập nhật lúc {lastUpdated.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                            </span>
+                        ) : null}
+
+                        <button
+                            type="button"
+                            onClick={() => fetchStats()}
+                            disabled={loading || isRefreshing}
+                            className="inline-flex items-center gap-2 rounded-xl border border-borderColor bg-secondary px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-sm transition-colors hover:border-accentGold hover:text-accentGold disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                        >
+                            <RefreshCw size={14} className={loading || isRefreshing ? "animate-spin text-accentGold" : ""} />
+                            <span>{loading ? "Đang tải..." : isRefreshing ? "Đang làm mới..." : "Làm mới"}</span>
+                        </button>
+                    </div>
+                )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
@@ -282,45 +351,83 @@ export default function Dashboard() {
                 <div className="lg:col-span-3 space-y-6 min-h-[560px]">
                     {activeTab === 'dashboard' && (
                         <>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                            {(loading || isRefreshing) && (
+                                <div className="flex items-center gap-2.5 rounded-xl border border-accentGold/25 bg-secondary px-4 py-2.5 text-xs text-textSecondary shadow-sm">
+                                    <Loader2 size={15} className="shrink-0 animate-spin text-accentGold" />
+                                    <span>
+                                        {loading
+                                            ? "Đang tải số liệu doanh thu, đơn hàng và danh mục từ máy chủ. Vui lòng đợi trong giây lát..."
+                                            : "Đang làm mới dữ liệu thống kê mới nhất..."}
+                                    </span>
+                                </div>
+                            )}
+
+                            <div className={`grid grid-cols-1 sm:grid-cols-3 gap-6 transition-opacity duration-200 ${isRefreshing ? "opacity-70" : "opacity-100"}`}>
                                 <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
                                     <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                                         <DollarSign size={100} className="text-textPrimary" />
                                     </div>
                                     <h3 className="text-textSecondary text-xs font-semibold uppercase tracking-widest">Tổng doanh thu</h3>
-                                    <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-textPrimary tracking-tight">{loading ? "..." : formatVND(stats.totalRevenue)}</span>
-                                    </div>
-                                    <div className="mt-4 flex items-center text-sm relative z-10">
-                                        <TrendingUp size={16} className={`mr-2 ${monthChange.cls}`} />
-                                        <span className={`${monthChange.cls} font-medium`}>{monthChange.text} so với tháng trước</span>
-                                    </div>
+                                    {loading ? (
+                                        <div className="mt-4 space-y-3 animate-pulse relative z-10">
+                                            <div className="h-10 w-36 rounded-lg bg-tertiary" />
+                                            <div className="h-4 w-40 rounded bg-tertiary" />
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="mt-4 flex items-baseline gap-2 relative z-10">
+                                                <span className="text-4xl font-light text-textPrimary tracking-tight">{formatVND(stats.totalRevenue)}</span>
+                                            </div>
+                                            <div className="mt-4 flex items-center text-sm relative z-10">
+                                                <TrendingUp size={16} className={`mr-2 ${monthChange.cls}`} />
+                                                <span className={`${monthChange.cls} font-medium`}>{monthChange.text} so với tháng trước</span>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                                 <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
                                     <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                                         <ShoppingCart size={100} className="text-textPrimary" />
                                     </div>
                                     <h3 className="text-textSecondary text-xs font-semibold uppercase tracking-widest">Đơn hàng hợp lệ</h3>
-                                    <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-textPrimary tracking-tight">{loading ? "..." : stats.totalOrders}</span>
-                                    </div>
-                                    <div className="mt-4 flex items-center text-sm text-textSecondary relative z-10">
-                                        <Activity size={16} className="mr-2 text-yellow-400" />
-                                        <span>{stats.pendingOrders} đơn đang chờ xử lý</span>
-                                    </div>
+                                    {loading ? (
+                                        <div className="mt-4 space-y-3 animate-pulse relative z-10">
+                                            <div className="h-10 w-24 rounded-lg bg-tertiary" />
+                                            <div className="h-4 w-44 rounded bg-tertiary" />
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="mt-4 flex items-baseline gap-2 relative z-10">
+                                                <span className="text-4xl font-light text-textPrimary tracking-tight">{stats.totalOrders}</span>
+                                            </div>
+                                            <div className="mt-4 flex items-center text-sm text-textSecondary relative z-10">
+                                                <Activity size={16} className="mr-2 text-yellow-400" />
+                                                <span>{stats.pendingOrders} đơn đang chờ xử lý</span>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                                 <div className="bg-secondary rounded-2xl p-6 border border-borderColor shadow-2xl relative overflow-hidden group hover:border-gray-500 transition-colors">
                                     <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                                         <Users size={100} className="text-textPrimary" />
                                     </div>
                                     <h3 className="text-textSecondary text-xs font-semibold uppercase tracking-widest">Khách hàng</h3>
-                                    <div className="mt-4 flex items-baseline gap-2 relative z-10">
-                                        <span className="text-4xl font-light text-textPrimary tracking-tight">{loading ? "..." : stats.totalUsers}</span>
-                                    </div>
-                                    <div className="mt-4 flex items-center text-sm text-textSecondary relative z-10">
-                                        <Users size={16} className="mr-2 text-blue-400" />
-                                        <span>Đã đăng ký hệ thống</span>
-                                    </div>
+                                    {loading ? (
+                                        <div className="mt-4 space-y-3 animate-pulse relative z-10">
+                                            <div className="h-10 w-24 rounded-lg bg-tertiary" />
+                                            <div className="h-4 w-36 rounded bg-tertiary" />
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="mt-4 flex items-baseline gap-2 relative z-10">
+                                                <span className="text-4xl font-light text-textPrimary tracking-tight">{stats.totalUsers}</span>
+                                            </div>
+                                            <div className="mt-4 flex items-center text-sm text-textSecondary relative z-10">
+                                                <Users size={16} className="mr-2 text-blue-400" />
+                                                <span>Đã đăng ký hệ thống</span>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -329,8 +436,36 @@ export default function Dashboard() {
                                         <Activity size={16} className="mr-3 text-textSecondary" />
                                         Doanh thu & Đơn hàng
                                     </h3>
-                                    <div className="h-64 w-full">
-                                        {revenueData && revenueData.length > 0 ? (
+                                    <div className={`h-64 w-full transition-opacity duration-200 ${isRefreshing ? "opacity-65" : "opacity-100"}`}>
+                                        {loading ? (
+                                            <div className="relative flex h-full w-full flex-col justify-end rounded-xl border border-borderColor/60 bg-primary/40 p-4">
+                                                <div className="flex h-36 items-end justify-between gap-2.5 animate-pulse">
+                                                    <div className="h-14 flex-1 rounded-t-md bg-tertiary" />
+                                                    <div className="h-24 flex-1 rounded-t-md bg-tertiary" />
+                                                    <div className="h-18 flex-1 rounded-t-md bg-tertiary" />
+                                                    <div className="h-28 flex-1 rounded-t-md bg-tertiary" />
+                                                    <div className="h-20 flex-1 rounded-t-md bg-tertiary" />
+                                                    <div className="h-32 flex-1 rounded-t-md bg-tertiary" />
+                                                    <div className="h-24 flex-1 rounded-t-md bg-tertiary" />
+                                                </div>
+                                                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs font-medium text-textSecondary">
+                                                    <Loader2 size={20} className="animate-spin text-accentGold" />
+                                                    <span>Đang tải dữ liệu doanh thu...</span>
+                                                </div>
+                                            </div>
+                                        ) : fetchError && (!revenueData || revenueData.length === 0) ? (
+                                            <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
+                                                <AlertCircle size={24} className="text-red-400" />
+                                                <p className="text-sm text-textSecondary">Không thể tải dữ liệu doanh thu.</p>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => fetchStats({ forceSkeleton: true })}
+                                                    className="rounded-lg border border-borderColor bg-primary px-3 py-1.5 text-xs font-semibold text-textPrimary hover:border-accentGold hover:text-accentGold cursor-pointer"
+                                                >
+                                                    Thử lại
+                                                </button>
+                                            </div>
+                                        ) : revenueData && revenueData.length > 0 ? (
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <AreaChart data={revenueData}>
                                                     <defs>
@@ -358,9 +493,29 @@ export default function Dashboard() {
                                         <Box size={16} className="mr-3 text-textSecondary" />
                                         Tỷ trọng Danh mục
                                     </h3>
-                                    <div className="flex flex-col sm:flex-row items-center justify-between h-64">
+                                    <div className={`flex flex-col sm:flex-row items-center justify-between h-64 transition-opacity duration-200 ${isRefreshing ? "opacity-65" : "opacity-100"}`}>
                                         <div className="w-full sm:w-1/2 h-full">
-                                            {stats.categoryData && stats.categoryData.length > 0 ? (
+                                            {loading ? (
+                                                <div className="relative flex h-full w-full items-center justify-center">
+                                                    <div className="h-36 w-36 rounded-full border-[14px] border-tertiary animate-pulse" />
+                                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-xs font-medium text-textSecondary px-4">
+                                                        <Loader2 size={20} className="animate-spin text-accentGold" />
+                                                        <span>Đang tải tỷ trọng danh mục...</span>
+                                                    </div>
+                                                </div>
+                                            ) : fetchError && (!stats.categoryData || stats.categoryData.length === 0) ? (
+                                                <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
+                                                    <AlertCircle size={24} className="text-red-400" />
+                                                    <p className="text-sm text-textSecondary">Không thể tải dữ liệu danh mục.</p>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => fetchStats({ forceSkeleton: true })}
+                                                        className="rounded-lg border border-borderColor bg-primary px-3 py-1.5 text-xs font-semibold text-textPrimary hover:border-accentGold hover:text-accentGold cursor-pointer"
+                                                    >
+                                                        Thử lại
+                                                    </button>
+                                                </div>
+                                            ) : stats.categoryData && stats.categoryData.length > 0 ? (
                                                 <ResponsiveContainer width="100%" height="100%">
                                                     <PieChart>
                                                         <Pie
@@ -391,11 +546,19 @@ export default function Dashboard() {
                                         <div className="w-full sm:w-1/2 flex flex-col justify-center space-y-4 pl-4">
                                             <div className="bg-primary rounded-xl p-5 border border-borderColor">
                                                 <p className="text-textMuted text-xs uppercase tracking-widest font-semibold">Tổng sản phẩm</p>
-                                                <p className="text-3xl font-light text-textPrimary mt-2">{loading ? "..." : stats.totalProducts}</p>
+                                                {loading ? (
+                                                    <div className="h-9 w-16 rounded-lg bg-tertiary animate-pulse mt-2" />
+                                                ) : (
+                                                    <p className="text-3xl font-light text-textPrimary mt-2">{stats.totalProducts}</p>
+                                                )}
                                             </div>
                                             <div className="bg-primary rounded-xl p-5 border border-borderColor">
                                                 <p className="text-textMuted text-xs uppercase tracking-widest font-semibold">Danh mục hiện có</p>
-                                                <p className="text-3xl font-light text-textSecondary mt-2">{loading ? "..." : stats.totalCategories}</p>
+                                                {loading ? (
+                                                    <div className="h-9 w-16 rounded-lg bg-tertiary animate-pulse mt-2" />
+                                                ) : (
+                                                    <p className="text-3xl font-light text-textSecondary mt-2">{stats.totalCategories}</p>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -460,6 +623,12 @@ export default function Dashboard() {
                     <div className={activeTab === 'inventory' ? "block" : "hidden"}>
                         <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-borderColor p-2">
                             <InventoryPage isActive={activeTab === 'inventory'} />
+                        </div>
+                    </div>
+
+                    <div className={activeTab === 'campaigns' ? "block" : "hidden"}>
+                        <div className="bg-secondary text-textPrimary rounded-2xl shadow-2xl overflow-hidden min-h-[500px] border border-borderColor p-2">
+                            <NotificationCampaignPage isActive={activeTab === 'campaigns'} />
                         </div>
                     </div>
                 </div>

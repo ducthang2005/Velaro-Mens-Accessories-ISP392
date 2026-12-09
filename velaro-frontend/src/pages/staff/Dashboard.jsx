@@ -1,6 +1,8 @@
 // File: src/pages/staff/Dashboard.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
+import useChatWindow from "../../hooks/useChatWindow";
 import { useLocation, Link } from "react-router-dom";
+import supportService from "../../services/supportService";
 import { 
     Search, 
     Calendar, 
@@ -11,7 +13,9 @@ import {
     ChevronsLeft, 
     ChevronsRight, 
     X, 
-    ArrowUpDown 
+    ArrowUpDown,
+    Loader2,
+    RefreshCw
 } from "lucide-react";
 
 const statusInfo = (status) => {
@@ -100,7 +104,13 @@ export default function StaffDashboard() {
     const [replyImage, setReplyImage] = useState(null);
     const [replyImagePreview, setReplyImagePreview] = useState(null);
     const [uploadingImage, setUploadingImage] = useState(false);
-    const threadContainerRef = useRef(null);
+    const {
+        containerRef: threadContainerRef,
+        visibleMessages,
+        hasMore: hasMoreMessages,
+        loadMore: loadMoreMessages,
+        handleScroll: handleThreadScroll,
+    } = useChatWindow(ticketDetail?.messages, selectedTicketId, 30);
     const replyFileInputRef = useRef(null);
 
     // Return request state
@@ -116,8 +126,14 @@ export default function StaffDashboard() {
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
     const [loadingDashboard, setLoadingDashboard] = useState(true);
+    const [loadingOrders, setLoadingOrders] = useState(true);
+    const [loadingTickets, setLoadingTickets] = useState(true);
+    const [loadingReturns, setLoadingReturns] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const hasMountedReturnsRef = useRef(false);
 
-    const loadOrders = () => {
+    const loadOrders = ({ silent = false } = {}) => {
+        if (!silent) setLoadingOrders(true);
         return fetch(`${API_BASE_URL}/orders/manager/all`, { headers })
             .then((r) => {
                 if (r.status === 401 || r.status === 403) {
@@ -135,10 +151,14 @@ export default function StaffDashboard() {
             .catch((e) => {
                 console.error(e);
                 return [];
+            })
+            .finally(() => {
+                if (!silent) setLoadingOrders(false);
             });
     };
 
-    const loadTickets = () => {
+    const loadTickets = ({ silent = false } = {}) => {
+        if (!silent) setLoadingTickets(true);
         return fetch(`${API_BASE_URL}/support/tickets`, { headers })
             .then((r) => {
                 if (r.status === 401 || r.status === 403) return [];
@@ -152,10 +172,14 @@ export default function StaffDashboard() {
             .catch((e) => {
                 console.error(e);
                 return [];
+            })
+            .finally(() => {
+                if (!silent) setLoadingTickets(false);
             });
     };
 
-    const loadReturns = () => {
+    const loadReturns = ({ silent = false } = {}) => {
+        if (!silent) setLoadingReturns(true);
         const url = returnStatusFilter === "all"
             ? `${API_BASE_URL}/staff/returns`
             : `${API_BASE_URL}/staff/returns?status=${returnStatusFilter}`;
@@ -172,7 +196,19 @@ export default function StaffDashboard() {
             .catch((e) => {
                 console.error(e);
                 return [];
+            })
+            .finally(() => {
+                if (!silent) setLoadingReturns(false);
             });
+    };
+
+    const handleRefreshDashboard = () => {
+        setIsRefreshing(true);
+        Promise.all([
+            loadOrders({ silent: orders.length > 0 }),
+            loadTickets({ silent: tickets.length > 0 }),
+            loadReturns({ silent: returns.length > 0 })
+        ]).finally(() => setIsRefreshing(false));
     };
 
     // Load initial data concurrently using Promise.all for maximum speed
@@ -184,6 +220,10 @@ export default function StaffDashboard() {
 
     // Reload returns when status filter changes
     useEffect(() => {
+        if (!hasMountedReturnsRef.current) {
+            hasMountedReturnsRef.current = true;
+            return;
+        }
         loadReturns();
     }, [returnStatusFilter]);
 
@@ -307,10 +347,30 @@ export default function StaffDashboard() {
         }
     };
 
+    // Tự động mở thẳng đoạn chat ticket khi điều hướng từ thông báo (?ticketId=... hoặc ?ticketTitle=...)
+    useEffect(() => {
+        if (tab !== "support" || tickets.length === 0 || !location.search) return;
+        const params = new URLSearchParams(location.search);
+        const targetId = params.get("ticketId");
+        const targetTitle = params.get("ticketTitle");
+        if (!targetId && !targetTitle) return;
+
+        const matched = tickets.find((t) => {
+            if (targetId && String(t.ticketId) === String(targetId)) return true;
+            if (targetTitle && t.title && t.title.trim().toLowerCase() === targetTitle.trim().toLowerCase()) return true;
+            return false;
+        });
+
+        if (matched && selectedTicketId !== matched.ticketId) {
+            openTicketDetail(matched.ticketId);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tab, tickets, location.search]);
+
     // Tự động load lại danh sách ticket và tin nhắn của ticket đang mở (polling mỗi 5s)
     useEffect(() => {
         const interval = setInterval(() => {
-            loadTickets();
+            loadTickets({ silent: true });
             if (selectedTicketId) {
                 refreshTicketDetailSilently(selectedTicketId);
             }
@@ -319,16 +379,7 @@ export default function StaffDashboard() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedTicketId]);
 
-    useEffect(() => {
-        if (ticketDetail?.messages && threadContainerRef.current) {
-            const timer = setTimeout(() => {
-                if (threadContainerRef.current) {
-                    threadContainerRef.current.scrollTop = threadContainerRef.current.scrollHeight;
-                }
-            }, 50);
-            return () => clearTimeout(timer);
-        }
-    }, [ticketDetail?.messages]);
+
 
     const updateTicketStatus = async (ticketId, status) => {
         await fetch(`${API_BASE_URL}/support/tickets/${ticketId}/status`, {
@@ -362,15 +413,7 @@ export default function StaffDashboard() {
             let imageUrl = null;
             if (replyImage) {
                 setUploadingImage(true);
-                const formData = new FormData();
-                formData.append("file", replyImage);
-                const uploadRes = await fetch(`${API_BASE_URL}/support/upload`, {
-                    method: "POST",
-                    headers: { Authorization: `Bearer ${token}` },
-                    body: formData,
-                });
-                if (!uploadRes.ok) throw new Error("Tải ảnh lên thất bại");
-                const uploadData = await uploadRes.json();
+                const uploadData = await supportService.uploadImage(replyImage);
                 imageUrl = uploadData.imageUrl;
                 setUploadingImage(false);
             }
@@ -631,10 +674,36 @@ export default function StaffDashboard() {
     return (
         <div className="min-h-screen bg-primary p-6 text-textPrimary">
             <div className="max-w-7xl mx-auto">
-                <div className="mb-6">
-                    <h1 className="text-3xl font-bold text-textPrimary tracking-wide">Staff Dashboard</h1>
-                    <p className="text-sm text-textSecondary mt-2">Quản lý đơn hàng và yêu cầu hỗ trợ</p>
+                <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <h1 className="text-3xl font-bold text-textPrimary tracking-wide">Bảng điều khiển Nhân viên</h1>
+                        <p className="text-sm text-textSecondary mt-2">Quản lý đơn hàng và yêu cầu hỗ trợ</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                        {(loadingDashboard || isRefreshing) && (
+                            <span className="inline-flex items-center gap-2 rounded-full border border-accentGold/30 bg-accentGold/10 px-3 py-1.5 text-xs font-medium text-accentGold">
+                                <Loader2 size={14} className="animate-spin" />
+                                <span>{loadingDashboard ? "Đang tải dữ liệu..." : "Đang đồng bộ dữ liệu..."}</span>
+                            </span>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleRefreshDashboard}
+                            disabled={loadingDashboard || isRefreshing}
+                            className="inline-flex items-center gap-2 rounded-xl border border-borderColor bg-secondary px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-sm transition-colors hover:border-accentGold hover:text-accentGold disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                        >
+                            <RefreshCw size={14} className={loadingDashboard || isRefreshing ? "animate-spin text-accentGold" : ""} />
+                            <span>{loadingDashboard ? "Đang tải..." : isRefreshing ? "Đang làm mới..." : "Làm mới"}</span>
+                        </button>
+                    </div>
                 </div>
+
+                {loadingDashboard && (
+                    <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-accentGold/30 bg-accentGold/10 px-4 py-2.5 text-xs font-medium text-accentGold">
+                        <Loader2 size={15} className="animate-spin shrink-0" />
+                        <span>Đang tải dữ liệu đơn hàng, yêu cầu hỗ trợ và trả hàng từ máy chủ. Vui lòng đợi trong giây lát...</span>
+                    </div>
+                )}
 
                 {/* Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
@@ -782,11 +851,20 @@ export default function StaffDashboard() {
                                     </div>
                                 ) : (
                                     <div className="text-xs text-textSecondary flex items-center gap-2">
-                                        <span>Tìm thấy <strong className="text-textPrimary font-bold">{filteredOrders.length}</strong> đơn hàng</span>
-                                        {statusFilter !== "all" && (
-                                            <span className="px-2 py-0.5 rounded bg-tertiary border border-borderColor text-[11px]">
-                                                Trạng thái: {statusInfo(statusFilter).label}
+                                        {loadingOrders ? (
+                                            <span className="inline-flex items-center gap-1.5 text-accentGold font-medium">
+                                                <Loader2 size={13} className="animate-spin" />
+                                                Đang tải danh sách đơn hàng...
                                             </span>
+                                        ) : (
+                                            <>
+                                                <span>Tìm thấy <strong className="text-textPrimary font-bold">{filteredOrders.length}</strong> đơn hàng</span>
+                                                {statusFilter !== "all" && (
+                                                    <span className="px-2 py-0.5 rounded bg-tertiary border border-borderColor text-[11px]">
+                                                        Trạng thái: {statusInfo(statusFilter).label}
+                                                    </span>
+                                                )}
+                                            </>
                                         )}
                                     </div>
                                 )}
@@ -854,7 +932,27 @@ export default function StaffDashboard() {
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-borderColor">
-                                            {paginatedOrders.length === 0 ? (
+                                            {loadingOrders ? (
+                                                <>
+                                                    <tr>
+                                                        <td colSpan={5} className="px-4 py-4 text-center">
+                                                            <div className="inline-flex items-center gap-2 text-xs font-medium text-accentGold">
+                                                                <Loader2 size={15} className="animate-spin" />
+                                                                <span>Đang tải danh sách đơn hàng từ máy chủ...</span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                    {[...Array(5)].map((_, idx) => (
+                                                        <tr key={`order-skeleton-${idx}`} className="animate-pulse">
+                                                            <td className="px-4 py-3"><div className="h-4 w-28 rounded bg-tertiary" /></td>
+                                                            <td className="px-4 py-3"><div className="h-4 w-24 rounded bg-tertiary" /></td>
+                                                            <td className="px-4 py-3"><div className="h-4 w-20 rounded bg-tertiary" /></td>
+                                                            <td className="px-4 py-3"><div className="h-5 w-24 rounded-md bg-tertiary" /></td>
+                                                            <td className="px-4 py-3"><div className="h-4 w-16 rounded bg-tertiary" /></td>
+                                                        </tr>
+                                                    ))}
+                                                </>
+                                            ) : paginatedOrders.length === 0 ? (
                                                 <tr>
                                                     <td colSpan={5} className="px-4 py-12 text-center text-textMuted">
                                                         <div className="space-y-1">
@@ -1166,7 +1264,24 @@ export default function StaffDashboard() {
                     <div className="flex gap-4">
                         {/* List ticket */}
                         <div className="w-80 flex-shrink-0 bg-secondary rounded-xl border border-borderColor overflow-hidden self-start">
-                            {tickets.length === 0 ? (
+                            {loadingTickets && tickets.length === 0 ? (
+                                <div className="p-3 space-y-3">
+                                    <div className="flex items-center justify-center gap-2 py-2 text-xs font-medium text-accentGold">
+                                        <Loader2 size={14} className="animate-spin" />
+                                        <span>Đang tải yêu cầu hỗ trợ...</span>
+                                    </div>
+                                    {[...Array(4)].map((_, idx) => (
+                                        <div key={`ticket-skeleton-${idx}`} className="p-3 rounded-lg border border-borderColor/60 bg-tertiary/40 animate-pulse space-y-2">
+                                            <div className="flex justify-between">
+                                                <div className="h-4 w-16 rounded-full bg-tertiary" />
+                                                <div className="h-3 w-20 rounded bg-tertiary" />
+                                            </div>
+                                            <div className="h-4 w-3/4 rounded bg-tertiary" />
+                                            <div className="h-3 w-1/2 rounded bg-tertiary" />
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : tickets.length === 0 ? (
                                 <p className="text-center text-textMuted py-12 text-sm px-4">Không có yêu cầu hỗ trợ nào</p>
                             ) : (
                                 <div className="divide-y divide-borderColor max-h-[75vh] overflow-y-auto">
@@ -1177,13 +1292,28 @@ export default function StaffDashboard() {
                                             className={`w-full text-left p-3 hover:bg-tertiary transition ${selectedTicketId === t.ticketId ? "bg-tertiary" : ""}`}
                                         >
                                             <div className="flex items-center justify-between gap-2 mb-1">
-                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${ticketStatusInfo(t.status).color}`}>
-                                                    {ticketStatusInfo(t.status).label}
-                                                </span>
-                                                <span className="text-[10px] text-textMuted">{formatDate(t.createdAt)}</span>
+                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${ticketStatusInfo(t.status).color}`}>
+                                                        {ticketStatusInfo(t.status).label}
+                                                    </span>
+                                                    {t.source === "CONTACT_FORM" && (
+                                                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/25">
+                                                            Liên hệ
+                                                        </span>
+                                                    )}
+                                                    {t.guestTicket && (
+                                                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">
+                                                            Khách vãng lai
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="text-[10px] text-textMuted shrink-0">{formatDate(t.lastMessageAt || t.createdAt)}</span>
                                             </div>
                                             <p className="text-sm font-medium text-textPrimary line-clamp-1">{t.title}</p>
                                             <p className="text-[11px] text-textMuted mt-0.5">{t.customerName}</p>
+                                            {t.lastMessagePreview && (
+                                                <p className="text-[11px] text-textSecondary line-clamp-1 mt-0.5 italic">{t.lastMessagePreview}</p>
+                                            )}
                                             <p className="text-[11px] mt-1">
                                                 {t.lastStaffName ? (
                                                     <span className="text-amber-400">Đang hỗ trợ: {t.lastStaffName}</span>
@@ -1198,7 +1328,7 @@ export default function StaffDashboard() {
                         </div>
 
                         {/* Chi tiết + thread */}
-                        <div className="flex-1 bg-secondary rounded-xl border border-borderColor flex flex-col min-h-[75vh]">
+                        <div className="flex-1 bg-secondary rounded-xl border border-borderColor flex flex-col h-[75vh]">
                             {!selectedTicketId ? (
                                 <div className="flex-1 flex items-center justify-center text-sm text-textMuted">
                                     Chọn một yêu cầu để xem chi tiết
@@ -1209,13 +1339,25 @@ export default function StaffDashboard() {
                                 </div>
                             ) : ticketDetail ? (
                                 <>
-                                    <div className="p-4 border-b border-borderColor">
+                                    <div className="p-4 border-b border-borderColor shrink-0">
                                         <div className="flex items-center justify-between mb-1">
-                                            <h3 className="font-semibold text-textPrimary">{ticketDetail.title}</h3>
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h3 className="font-semibold text-textPrimary">{ticketDetail.title}</h3>
+                                                {ticketDetail.source === "CONTACT_FORM" && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/25">
+                                                        Từ form Liên hệ
+                                                    </span>
+                                                )}
+                                            </div>
                                             <span className={`px-2 py-1 rounded-lg text-xs font-medium border ${ticketStatusInfo(ticketDetail.status).color}`}>
                                                 {ticketStatusInfo(ticketDetail.status).label}
                                             </span>
                                         </div>
+                                        {ticketDetail.guestTicket && ticketDetail.customerEmail && (
+                                            <p className="text-[11px] text-blue-400 mt-1">
+                                                Khách vãng lai — phản hồi của bạn sẽ tự động gửi qua Email tới {ticketDetail.customerEmail}
+                                            </p>
+                                        )}
                                         <p className="text-xs text-textMuted">
                                             {ticketDetail.customerName} · {ticketDetail.customerEmail}
                                             {ticketDetail.orderCode && <> · #{ticketDetail.orderCode}</>}
@@ -1242,7 +1384,7 @@ export default function StaffDashboard() {
                                     </div>
 
                                     {ticketDetail.content && (
-                                        <div className="px-4 py-3 border-b border-borderColor bg-tertiary">
+                                        <div className="px-4 py-3 border-b border-borderColor bg-tertiary shrink-0 max-h-36 overflow-y-auto">
                                             <p className="text-xs font-medium text-textSecondary mb-1">Mô tả chi tiết</p>
                                             <p className="text-sm text-textPrimary whitespace-pre-wrap">{ticketDetail.content}</p>
                                             {ticketDetail.imageUrl && (
@@ -1254,8 +1396,23 @@ export default function StaffDashboard() {
                                     )}
 
                                     {/* Thread */}
-                                    <div ref={threadContainerRef} className="flex-1 overflow-y-auto p-4 space-y-3">
-                                        {Array.isArray(ticketDetail?.messages) && ticketDetail.messages.map((m) => (
+                                    <div
+                                        ref={threadContainerRef}
+                                        onScroll={handleThreadScroll}
+                                        className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3"
+                                    >
+                                        {hasMoreMessages && (
+                                            <div className="flex justify-center pb-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={loadMoreMessages}
+                                                    className="px-3 py-1 rounded-full text-xs font-medium bg-tertiary border border-borderColor text-textSecondary hover:text-textPrimary hover:bg-primary/40 transition"
+                                                >
+                                                    Xem tin nhắn cũ hơn
+                                                </button>
+                                            </div>
+                                        )}
+                                        {visibleMessages.map((m) => (
                                             <div key={m.messageId || Math.random()} className={`flex ${m.senderType === "STAFF" ? "justify-end" : "justify-start"}`}>
                                                 <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${m.senderType === "STAFF"
                                                     ? "bg-tertiary border border-[#d4af37]/30 text-textPrimary"
@@ -1283,7 +1440,7 @@ export default function StaffDashboard() {
                                     </div>
 
                                     {/* Ô trả lời */}
-                                    <div className="p-4 border-t border-borderColor">
+                                    <div className="p-4 border-t border-borderColor shrink-0">
                                         {ticketDetail.status === "CLOSED" ? (
                                             <p className="text-xs text-textMuted text-center">Yêu cầu này đã đóng, không thể trả lời thêm.</p>
                                         ) : (
@@ -1323,6 +1480,14 @@ export default function StaffDashboard() {
                                                         rows={2}
                                                         value={replyText}
                                                         onChange={(e) => setReplyText(e.target.value)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                                                e.preventDefault();
+                                                                if (!sendingReply && (replyText.trim() || replyImage)) {
+                                                                    sendReply();
+                                                                }
+                                                            }
+                                                        }}
                                                         placeholder="Nhập nội dung phản hồi cho khách..."
                                                         className="flex-1 bg-tertiary border border-borderColor rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-gray-500 text-textPrimary placeholder:text-textMuted"
                                                     />
@@ -1369,12 +1534,31 @@ export default function StaffDashboard() {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-borderColor">
-                                        {returns.length === 0 && (
+                                        {loadingReturns ? (
+                                            <>
+                                                <tr>
+                                                    <td colSpan={4} className="px-4 py-4 text-center">
+                                                        <div className="inline-flex items-center gap-2 text-xs font-medium text-accentGold">
+                                                            <Loader2 size={15} className="animate-spin" />
+                                                            <span>Đang tải danh sách yêu cầu trả hàng...</span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                {[...Array(4)].map((_, idx) => (
+                                                    <tr key={`return-skeleton-${idx}`} className="animate-pulse">
+                                                        <td className="px-4 py-3"><div className="h-4 w-28 rounded bg-tertiary" /></td>
+                                                        <td className="px-4 py-3"><div className="h-4 w-40 rounded bg-tertiary" /></td>
+                                                        <td className="px-4 py-3"><div className="h-4 w-24 rounded bg-tertiary" /></td>
+                                                        <td className="px-4 py-3"><div className="h-5 w-20 rounded bg-tertiary" /></td>
+                                                    </tr>
+                                                ))}
+                                            </>
+                                        ) : returns.length === 0 ? (
                                             <tr>
                                                 <td colSpan={4} className="px-4 py-8 text-center text-textMuted">Không có yêu cầu trả hàng</td>
                                             </tr>
-                                        )}
-                                        {paginatedReturns.map((r) => (
+                                        ) : null}
+                                        {!loadingReturns && paginatedReturns.map((r) => (
                                             <tr
                                                 key={r.returnId}
                                                 onClick={() => openReturnDetail(r)}

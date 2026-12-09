@@ -47,6 +47,8 @@ public class ComboServiceImpl implements ComboService {
         Optional<Combo> existing = comboRepository.findById(id);
         if (existing.isPresent()) {
             Combo combo = existing.get();
+            String oldImageUrl = combo.getImageUrl();
+
             combo.setComboName(updatedCombo.getComboName());
             combo.setDescription(updatedCombo.getDescription());
             combo.setPrice(updatedCombo.getPrice());
@@ -54,14 +56,29 @@ public class ComboServiceImpl implements ComboService {
             combo.setImageUrl(updatedCombo.getImageUrl());
             combo.setStatus(updatedCombo.getStatus());
             combo.setUpdatedAt(LocalDateTime.now());
-            return comboRepository.save(combo);
+            Combo saved = comboRepository.save(combo);
+
+            if (oldImageUrl != null && !oldImageUrl.isEmpty() && !oldImageUrl.equals(saved.getImageUrl())) {
+                r2StorageService.deleteProductImageByUrl(oldImageUrl);
+            }
+            return saved;
         }
         return null;
     }
 
     @Override
     public void deleteCombo(int id) {
+        Combo combo = getComboById(id);
+        List<com.velaro.velaro_backend.entity.ComboImage> galleryImages = comboImageRepository.findByComboComboId(id);
+
         comboRepository.deleteById(id);
+
+        if (combo != null && combo.getImageUrl() != null && !combo.getImageUrl().isEmpty()) {
+            r2StorageService.deleteProductImageByUrl(combo.getImageUrl());
+        }
+        for (com.velaro.velaro_backend.entity.ComboImage img : galleryImages) {
+            r2StorageService.deleteProductImageByUrl(img.getImageUrl());
+        }
     }
 
     @Autowired
@@ -93,7 +110,11 @@ public class ComboServiceImpl implements ComboService {
 
     @Override
     public void deleteGalleryImage(int imageId) {
+        com.velaro.velaro_backend.entity.ComboImage image = comboImageRepository.findById(imageId).orElse(null);
         comboImageRepository.deleteById(imageId);
+        if (image != null) {
+            r2StorageService.deleteProductImageByUrl(image.getImageUrl());
+        }
     }
 
     @Override

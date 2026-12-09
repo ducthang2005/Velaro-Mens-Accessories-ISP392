@@ -2,6 +2,7 @@ package com.velaro.velaro_backend.controller;
 
 import com.velaro.velaro_backend.entity.Combo;
 import com.velaro.velaro_backend.service.ComboService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/combos")
 @CrossOrigin(origins = "*") // Update this according to your security configuration
+@Slf4j
 public class ComboController {
 
     @Autowired
@@ -29,8 +31,12 @@ public class ComboController {
             java.util.Map<String, String> response = new java.util.HashMap<>();
             response.put("url", uploadedUrl);
             return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(java.util.Map.of("error", "Lỗi khi upload ảnh thumbnail"));
+            log.error("Failed to upload combo thumbnail to R2", e);
+            return ResponseEntity.internalServerError()
+                    .body(java.util.Map.of("error", "Lỗi khi upload ảnh thumbnail lên hệ thống lưu trữ"));
         }
     }
 
@@ -75,10 +81,18 @@ public class ComboController {
     }
 
     @PostMapping("/{id}/gallery")
-    public ResponseEntity<com.velaro.velaro_backend.entity.ComboImage> uploadGalleryImage(
+    public ResponseEntity<?> uploadGalleryImage(
             @PathVariable int id,
             @org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
-        return ResponseEntity.ok(comboService.uploadGalleryImage(id, file));
+        try {
+            return ResponseEntity.ok(comboService.uploadGalleryImage(id, file));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to upload combo gallery image to R2 for combo {}", id, e);
+            return ResponseEntity.internalServerError()
+                    .body(java.util.Map.of("error", "Lỗi khi upload ảnh gallery combo"));
+        }
     }
 
     @DeleteMapping("/gallery/{imageId}")

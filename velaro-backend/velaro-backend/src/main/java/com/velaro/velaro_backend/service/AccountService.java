@@ -48,14 +48,15 @@ public class AccountService {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
-        if (account.getAvatarUrl() != null && !account.getAvatarUrl().isEmpty()) {
-            r2StorageService.deleteAvatarByUrl(account.getAvatarUrl());
-        }
-
-        String avatarUrl = r2StorageService.uploadImage(file);
-        account.setAvatarUrl(avatarUrl);
+        String oldAvatarUrl = account.getAvatarUrl();
+        String newAvatarUrl = r2StorageService.uploadImage(file);
+        account.setAvatarUrl(newAvatarUrl);
         accountRepository.save(account);
-        return avatarUrl;
+
+        if (oldAvatarUrl != null && !oldAvatarUrl.isEmpty() && !oldAvatarUrl.equals(newAvatarUrl)) {
+            r2StorageService.deleteAvatarByUrl(oldAvatarUrl);
+        }
+        return newAvatarUrl;
     }
 
     public void initChangePassword(String email, ChangePasswordRequest request) {

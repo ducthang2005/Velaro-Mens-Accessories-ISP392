@@ -1,9 +1,13 @@
 package com.velaro.velaro_backend.service;
 
+import com.velaro.velaro_backend.constant.NotificationType;
 import com.velaro.velaro_backend.dto.request.VoucherRequest;
 import com.velaro.velaro_backend.entity.Account;
 import com.velaro.velaro_backend.entity.UserVoucher;
 import com.velaro.velaro_backend.entity.Voucher;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.repository.UserVoucherRepository;
 import com.velaro.velaro_backend.repository.VoucherRepository;
@@ -16,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -25,7 +30,7 @@ public class BirthdayVoucherScheduler {
     private final VoucherService voucherService;
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
-    private final EmailService emailService;
+    private final NotificationDispatchService notificationDispatchService;
 
     private static final int DISCOUNT_PERCENT = 5;
     private static final int VALID_DAYS = 7;
@@ -84,14 +89,31 @@ public class BirthdayVoucherScheduler {
                 String expireDateStr = LocalDateTime.now().plusDays(VALID_DAYS)
                         .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 
-                emailService.sendBirthdayVoucherEmail(
-                        account.getEmail(),
-                        account.getFullName(),
-                        voucherCode,
-                        DISCOUNT_PERCENT,
-                        expireDateStr,
-                        frontendUrl
-                );
+                notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                        .accountId(account.getAccountId())
+                        .recipientEmail(account.getEmail())
+                        .recipientName(account.getFullName())
+                        .title("Chúc mừng sinh nhật! Tặng bạn voucher " + DISCOUNT_PERCENT + "%")
+                        .message("Velaro chúc mừng sinh nhật bạn! Mã ưu đãi " + voucherCode + " giảm "
+                                + DISCOUNT_PERCENT + "% (hạn đến " + expireDateStr + ") đã được thêm vào kho voucher.")
+                        .type(NotificationType.BIRTHDAY_VOUCHER)
+                        .category(NotificationCategory.PROMOTION.name())
+                        .actionUrl("/customer/vouchers")
+                        .referenceType("VOUCHER")
+                        .referenceId(voucherCode)
+                        .dedupKey("BIRTHDAY_VOUCHER:" + voucherCode)
+                        .mandatory(false)
+                        .sendInApp(true)
+                        .sendEmail(true)
+                        .emailSubject("[Velaro] 🎉 Chúc mừng sinh nhật - Quà tặng dành riêng cho bạn!")
+                        .emailTemplateCode("BIRTHDAY_VOUCHER")
+                        .emailTemplateParams(Map.of(
+                                "customerName", account.getFullName() != null ? account.getFullName() : "Quý khách",
+                                "voucherCode", voucherCode,
+                                "discountPercent", DISCOUNT_PERCENT,
+                                "expireDateStr", expireDateStr,
+                                "frontendUrl", frontendUrl))
+                        .build());
             } catch (Exception e) {
                 System.err.println("Lỗi khi gửi voucher sinh nhật cho account " + account.getAccountId() + ": " + e.getMessage());
             }

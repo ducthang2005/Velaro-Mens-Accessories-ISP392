@@ -1,11 +1,14 @@
 package com.velaro.velaro_backend.controller;
 
+import com.velaro.velaro_backend.constant.NotificationType;
 import com.velaro.velaro_backend.dto.request.ChatRequest;
 import com.velaro.velaro_backend.dto.response.ChatResponse;
 import com.velaro.velaro_backend.entity.Account;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.service.AiRecommendationService;
-import com.velaro.velaro_backend.service.NotificationService;
 
 import lombok.RequiredArgsConstructor;
 import java.util.List;
@@ -24,7 +27,7 @@ public class AiRecommendationController {
 
     private final AiRecommendationService aiRecommendationService;
     private final AccountRepository accountRepository;
-    private final NotificationService notificationService;
+    private final NotificationDispatchService notificationDispatchService;
 
     @PostMapping("/chat")
     public ChatResponse chat(@RequestBody ChatRequest request, Authentication authentication) {
@@ -48,12 +51,20 @@ public class AiRecommendationController {
 
         List<Account> staffList = accountRepository.findByRoleIn(List.of("staff", "admin", "manager"));
         for (Account staff : staffList) {
-            notificationService.createNotification(
-                    staff.getAccountId(),
-                    "Khách hàng cần hỗ trợ",
-                    "Khách hàng " + customer.getFullName()
-                            + " đang cần tư vấn trực tiếp. Vui lòng liên hệ lại qua email: " + customer.getEmail(),
-                    "SUPPORT_REQUEST");
+            notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                    .accountId(staff.getAccountId())
+                    .title("Khách hàng cần hỗ trợ")
+                    .message("Khách hàng " + customer.getFullName()
+                            + " đang cần tư vấn trực tiếp. Vui lòng liên hệ lại qua email: " + customer.getEmail())
+                    .type(NotificationType.SUPPORT_REQUEST)
+                    .category(NotificationCategory.SUPPORT.name())
+                    .actionUrl("/staff/support")
+                    .referenceType("AI_SUPPORT")
+                    .referenceId(String.valueOf(customer.getAccountId()))
+                    .mandatory(true)
+                    .sendInApp(true)
+                    .sendEmail(false)
+                    .build());
         }
 
         return ResponseEntity.ok(Map.of("message", "Đã gửi yêu cầu hỗ trợ thành công"));

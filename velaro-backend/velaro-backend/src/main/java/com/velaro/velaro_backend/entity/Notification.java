@@ -13,7 +13,7 @@ public class Notification {
     @Column(name = "notificationId")
     private int notificationId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "accountId", nullable = false)
     private Account account;
 
@@ -26,10 +26,36 @@ public class Notification {
     @Column(name = "type", length = 50)
     private String type;
 
+    @Column(name = "category", nullable = false, length = 30)
+    private String category = "SYSTEM";
+
+    @Column(name = "actionUrl", length = 500)
+    private String actionUrl;
+
+    @Column(name = "referenceType", length = 50)
+    private String referenceType;
+
+    @Column(name = "referenceId", length = 100)
+    private String referenceId;
+
+    @Column(name = "metadata", columnDefinition = "text")
+    private String metadata;
+
+    @Column(name = "dedupKey", length = 150)
+    private String dedupKey;
+
+    @Column(name = "isMandatory", nullable = false)
+    private Boolean isMandatory = false;
+
     @Column(name = "isRead")
     private Boolean isRead = false;
+
+    @Column(name = "readAt")
+    private LocalDateTime readAt;
+
+    @Column(name = "campaignId")
+    private Integer campaignId;
 
     @Column(name = "createdAt")
     private LocalDateTime createdAt;
 }
-

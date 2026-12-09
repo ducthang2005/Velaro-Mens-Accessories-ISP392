@@ -5,6 +5,7 @@ import com.velaro.velaro_backend.dto.response.BrandResponse;
 import com.velaro.velaro_backend.service.BrandService;
 import com.velaro.velaro_backend.service.R2StorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,7 @@ import java.util.Map;
 @RequestMapping("/api/brands")
 @CrossOrigin("*") // Cho phép Frontend gọi API không bị lỗi CORS
 @RequiredArgsConstructor
+@Slf4j
 public class BrandController {
 
     private final BrandService brandService;
@@ -72,12 +74,16 @@ public class BrandController {
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<?> uploadBrandLogo(@RequestParam("file") MultipartFile file) {
         try {
-            String uploadedUrl = r2StorageService.uploadBrandImage(file); 
+            String uploadedUrl = r2StorageService.uploadBrandImage(file);
             Map<String, String> response = new HashMap<>();
             response.put("url", uploadedUrl);
             return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", "Lỗi khi upload ảnh logo"));
+            log.error("Failed to upload brand logo to R2", e);
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Lỗi khi upload ảnh logo lên hệ thống lưu trữ"));
         }
     }
 }

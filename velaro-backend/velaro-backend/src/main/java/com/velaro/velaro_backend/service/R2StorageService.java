@@ -2,7 +2,6 @@ package com.velaro.velaro_backend.service;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
@@ -11,14 +10,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.annotation.PostConstruct;
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import com.velaro.velaro_backend.util.ImageValidationUtil;
+import com.velaro.velaro_backend.util.ImageValidationUtil.ValidatedImage;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
@@ -27,16 +26,11 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class R2StorageService {
 
-    @Value("${cloudflare.r2.accountId}")
-    private String accountId;
-
-    @Value("${cloudflare.r2.accessKey}")
-    private String accessKey;
-
-    @Value("${cloudflare.r2.secretKey}")
-    private String secretKey;
+    private final S3Client s3Client;
 
     @Value("${cloudflare.r2.bucketName}")
     private String bucketName;
@@ -59,74 +53,41 @@ public class R2StorageService {
     @Value("${cloudflare.r2.productPublicUrl}")
     private String productPublicUrl;
 
-    private S3Client s3Client;
-
-    @PostConstruct
-    public void init() {
-        System.out.println("LOADED ACCESS KEY: " + accessKey);
-        System.out.println("LOADED SECRET KEY: " + secretKey);
-        AwsBasicCredentials credentials = AwsBasicCredentials.create(accessKey, secretKey);
-        s3Client = S3Client.builder()
-                .credentialsProvider(StaticCredentialsProvider.create(credentials))
-                .region(Region.of("auto"))
-                .endpointOverride(URI.create("https://" + accountId + ".r2.cloudflarestorage.com"))
-                .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
-                .build();
-    }
-
     public String uploadImage(MultipartFile file) throws IOException {
-        String originalFilename = file.getOriginalFilename();
-        String extension = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-        }
-
-        String key = UUID.randomUUID().toString() + extension;
-
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(key)
-                .contentType(file.getContentType())
-                .build();
-
-        s3Client.putObject(putObjectRequest, RequestBody.fromBytes(file.getBytes()));
-
-        return publicUrl + "/" + key;
+        return putValidatedImage(bucketName, publicUrl, "", file);
     }
 
     public String uploadBrandImage(MultipartFile file) throws IOException {
-        String originalFilename = file.getOriginalFilename();
-        String extension = originalFilename != null ? originalFilename.substring(originalFilename.lastIndexOf("."))
-                : "";
-        String key = "brands/" + UUID.randomUUID() + extension;
-
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(brandBucketName)
-                .key(key)
-                .contentType(file.getContentType())
-                .build();
-
-        s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
-
-        return brandPublicUrl + "/" + key;
+        return putValidatedImage(brandBucketName, brandPublicUrl, "brands", file);
     }
 
     public String uploadProductImage(MultipartFile file) throws IOException {
-        String originalFilename = file.getOriginalFilename();
-        String extension = originalFilename != null && originalFilename.contains(".")
-                ? originalFilename.substring(originalFilename.lastIndexOf("."))
-                : "";
-        String key = UUID.randomUUID() + extension;
+        return putValidatedImage(productBucketName, productPublicUrl, "", file);
+    }
+
+    public String uploadSupportImage(MultipartFile file) throws IOException {
+        return putValidatedImage(productBucketName, productPublicUrl, "support", file);
+    }
+
+    private String putValidatedImage(
+            String targetBucket,
+            String targetPublicUrl,
+            String keyPrefix,
+            MultipartFile file
+    ) throws IOException {
+        ValidatedImage validated = ImageValidationUtil.validate(file);
+        String prefix = (keyPrefix != null && !keyPrefix.isBlank()) ? keyPrefix + "/" : "";
+        String key = prefix + UUID.randomUUID() + "." + validated.extension();
 
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(productBucketName)
+                .bucket(targetBucket)
                 .key(key)
-                .contentType(file.getContentType())
+                .contentType(validated.contentType())
                 .build();
 
-        s3Client.putObject(putObjectRequest, RequestBody.fromBytes(file.getBytes()));
+        s3Client.putObject(putObjectRequest, RequestBody.fromBytes(validated.bytes()));
 
-        return productPublicUrl + "/" + key;
+        return stripTrailingSlash(targetPublicUrl) + "/" + key;
     }
 
     public void uploadFile(File file, String key) {
@@ -163,32 +124,48 @@ public class R2StorageService {
     }
 
     public void deleteAvatarByUrl(String url) {
-        if (url != null && url.startsWith(publicUrl)) {
-            String key = url.substring(publicUrl.length() + 1);
-            DeleteObjectRequest deleteReq = DeleteObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(key)
-                    .build();
-            try {
-                s3Client.deleteObject(deleteReq);
-            } catch (Exception e) {
-                System.err.println("Failed to delete avatar from R2: " + e.getMessage());
-            }
-        }
+        deleteObjectByUrl(bucketName, publicUrl, url);
     }
 
     public void deleteBrandImageByUrl(String url) {
-        if (url != null && url.startsWith(brandPublicUrl)) {
-            String key = url.substring(brandPublicUrl.length() + 1);
-            DeleteObjectRequest deleteReq = DeleteObjectRequest.builder()
-                    .bucket(brandBucketName)
-                    .key(key)
-                    .build();
-            try {
-                s3Client.deleteObject(deleteReq);
-            } catch (Exception e) {
-                System.err.println("Failed to delete brand image from R2: " + e.getMessage());
-            }
+        deleteObjectByUrl(brandBucketName, brandPublicUrl, url);
+    }
+
+    public void deleteProductImageByUrl(String url) {
+        deleteObjectByUrl(productBucketName, productPublicUrl, url);
+    }
+
+    private void deleteObjectByUrl(String targetBucket, String targetPublicUrl, String url) {
+        if (url == null || url.isBlank() || targetPublicUrl == null || targetPublicUrl.isBlank()) {
+            return;
         }
+        String normalizedBase = stripTrailingSlash(targetPublicUrl);
+        if (!url.startsWith(normalizedBase + "/")) {
+            return;
+        }
+        String key = url.substring(normalizedBase.length() + 1);
+        if (key.isBlank()) {
+            return;
+        }
+        DeleteObjectRequest deleteReq = DeleteObjectRequest.builder()
+                .bucket(targetBucket)
+                .key(key)
+                .build();
+        try {
+            s3Client.deleteObject(deleteReq);
+        } catch (Exception e) {
+            log.warn("Failed to delete object [{}] from R2 bucket [{}]: {}", key, targetBucket, e.getMessage());
+        }
+    }
+
+    private String stripTrailingSlash(String value) {
+        if (value == null) {
+            return "";
+        }
+        int end = value.length();
+        while (end > 0 && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(0, end);
     }
 }

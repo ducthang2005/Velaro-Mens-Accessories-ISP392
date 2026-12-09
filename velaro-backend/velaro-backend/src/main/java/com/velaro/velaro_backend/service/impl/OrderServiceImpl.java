@@ -6,9 +6,11 @@ import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import com.velaro.velaro_backend.dto.response.OrderItemDto;
 import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
-import com.velaro.velaro_backend.service.InventoryService;
-import com.velaro.velaro_backend.service.NotificationService;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.service.EmailService;
+import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -37,13 +40,12 @@ public class OrderServiceImpl implements OrderService {
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentMethodRepository paymentMethodRepository;
-    private final NotificationService notificationService;
+    private final NotificationDispatchService notificationDispatchService;
     private final VoucherService voucherService;
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
     private final ShipmentRepository shipmentRepository;
     private final InventoryService inventoryService;
-    private final EmailService emailService;
     private final ComboRepository comboRepository;
     private final ProductImageRepository productImageRepository;
 
@@ -141,11 +143,31 @@ public class OrderServiceImpl implements OrderService {
 
         cartItemRepository.deleteAll(cartItems);
 
-        notificationService.createNotification(
-                account.getAccountId(),
-                "Đặt hàng thành công",
-                "Đơn hàng " + savedOrder.getOrderCode() + " của bạn đã được tạo thành công và đang chờ xác nhận.",
-                NotificationType.ORDER_SUCCESS);
+        notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(account.getAccountId())
+                .title("Đặt hàng thành công")
+                .message("Đơn hàng " + savedOrder.getOrderCode() + " của bạn đã được tạo thành công và đang chờ xác nhận.")
+                .type(NotificationType.ORDER_SUCCESS)
+                .category(NotificationCategory.ORDER.name())
+                .actionUrl("/customer/orders/" + savedOrder.getOrderCode())
+                .referenceType("ORDER")
+                .referenceId(savedOrder.getOrderCode())
+                .dedupKey("ORDER_CREATED:" + savedOrder.getOrderCode())
+                .mandatory(true)
+                .sendInApp(true)
+                .sendEmail(false)
+                .build());
+
+        BigDecimal discountAmount = appliedVoucher != null
+                ? calculateDiscountAmount(appliedVoucher, totalCartValue)
+                : BigDecimal.ZERO;
+        BigDecimal estimatedOrderTotal = totalCartValue
+                .subtract(discountAmount)
+                .add(savedOrder.getShippingFee() != null ? savedOrder.getShippingFee() : BigDecimal.ZERO)
+                .max(BigDecimal.ZERO);
+
+        notificationDispatchService.notifyStaffAndManagersNewOrder(
+                savedOrder.getOrderCode(), account.getFullName(), estimatedOrderTotal);
 
         return savedOrder;
     }
@@ -162,18 +184,13 @@ public class OrderServiceImpl implements OrderService {
 
         boolean isSuccess = "00".equals(responseCode);
 
+        Map<String, Object> emailParams = null;
         if (isSuccess) {
             order.setOrderStatus("paid");
             orderRepository.save(order);
             try {
                 OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-                java.util.concurrent.CompletableFuture.runAsync(() -> {
-                    try {
-                        emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
-                    } catch (Exception e) {
-                        System.err.println("Failed to send VNPAY confirmation email: " + e.getMessage());
-                    }
-                });
+                emailParams = EmailService.buildOrderConfirmationParams(detail, frontendUrl);
             } catch (Exception e) {
                 System.err.println("Failed to prepare VNPAY confirmation email: " + e.getMessage());
             }
@@ -204,13 +221,33 @@ public class OrderServiceImpl implements OrderService {
         payment.setPaidAt(LocalDateTime.now());
         paymentRepository.save(payment);
 
-        notificationService.createNotification(
-                order.getAccount().getAccountId(),
-                isSuccess ? "Thanh toán thành công" : "Thanh toán thất bại",
-                isSuccess
+        String dedup = isSuccess
+                ? "VNPAY_PAID:" + order.getOrderCode()
+                : "VNPAY_FAILED:" + order.getOrderCode() + ":" + (transId != null ? transId : "ERR");
+
+        notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(order.getAccount().getAccountId())
+                .recipientEmail(order.getAccount().getEmail())
+                .recipientName(order.getAccount().getFullName())
+                .title(isSuccess ? "Thanh toán thành công" : "Thanh toán thất bại")
+                .message(isSuccess
                         ? "Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua VNPAY."
-                        : "Thanh toán cho đơn hàng " + order.getOrderCode() + " không thành công. Vui lòng thử lại.",
-                isSuccess ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED);
+                        : "Thanh toán cho đơn hàng " + order.getOrderCode() + " không thành công. Vui lòng thử lại.")
+                .type(isSuccess ? NotificationType.PAYMENT_SUCCESS : NotificationType.PAYMENT_FAILED)
+                .category(NotificationCategory.PAYMENT.name())
+                .actionUrl("/customer/orders/" + order.getOrderCode())
+                .referenceType("ORDER")
+                .referenceId(order.getOrderCode())
+                .dedupKey(dedup)
+                .mandatory(true)
+                .sendInApp(true)
+                .sendEmail(isSuccess && emailParams != null)
+                .emailSubject("[Velaro] Đơn hàng của bạn đã được xác nhận - #" + order.getOrderCode())
+                .emailTemplateCode("ORDER_CONFIRMATION")
+                .emailTemplateParams(emailParams)
+                .realtimeEventName(isSuccess ? "payment_confirmed" : null)
+                .realtimeData(isSuccess ? Map.of("orderCode", order.getOrderCode(), "status", "paid", "method", "VNPAY") : null)
+                .build());
     }
 
     @Override
@@ -239,18 +276,33 @@ public class OrderServiceImpl implements OrderService {
         // Đơn COD cần được staff xác nhận thủ công
         // (Đã được OrderScheduler bỏ qua nên không lo bị hủy)
 
-        notificationService.createNotification(
-                order.getAccount().getAccountId(),
-                "Đặt hàng thành công (COD)",
-                "Đơn hàng " + order.getOrderCode() + " đã được đặt thành công và đang chờ xác nhận từ cửa hàng.",
-                com.velaro.velaro_backend.constant.NotificationType.ORDER_SUCCESS);
-
+        Map<String, Object> emailParams = null;
         try {
             OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-            emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
+            emailParams = EmailService.buildOrderConfirmationParams(detail, frontendUrl);
         } catch (Exception e) {
-            System.err.println("Failed to send COD confirmation email: " + e.getMessage());
+            System.err.println("Failed to prepare COD confirmation email: " + e.getMessage());
         }
+
+        notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(order.getAccount().getAccountId())
+                .recipientEmail(order.getAccount().getEmail())
+                .recipientName(order.getAccount().getFullName())
+                .title("Đặt hàng thành công (COD)")
+                .message("Đơn hàng " + order.getOrderCode() + " đã được đặt thành công và đang chờ xác nhận từ cửa hàng.")
+                .type(NotificationType.ORDER_SUCCESS)
+                .category(NotificationCategory.ORDER.name())
+                .actionUrl("/customer/orders/" + order.getOrderCode())
+                .referenceType("ORDER")
+                .referenceId(order.getOrderCode())
+                .dedupKey("COD_CONFIRMED:" + order.getOrderCode())
+                .mandatory(true)
+                .sendInApp(true)
+                .sendEmail(emailParams != null)
+                .emailSubject("[Velaro] Đơn hàng của bạn đã được xác nhận - #" + order.getOrderCode())
+                .emailTemplateCode("ORDER_CONFIRMATION")
+                .emailTemplateParams(emailParams)
+                .build());
     }
 
     private PaymentMethod getOrCreateVnPayMethod() {
@@ -268,6 +320,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OrderResponse> getUserOrders(String email) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
@@ -298,6 +351,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrders() {
         List<Order> orders = orderRepository.findAllByOrderByCreatedAtDesc();
         if (orders.isEmpty()) return List.of();
@@ -428,6 +482,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public OrderDetailResponse getOrderDetail(String email, int orderId) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
@@ -560,11 +615,20 @@ public class OrderServiceImpl implements OrderService {
         shipment.setShippedAt(LocalDateTime.now());
         shipmentRepository.save(shipment);
 
-        notificationService.createNotification(
-                order.getAccount().getAccountId(),
-                "Đơn hàng đang được giao",
-                "Đơn hàng " + order.getOrderCode() + " đã được giao cho đơn vị vận chuyển. Mã vận đơn: " + trackingCode,
-                NotificationType.ORDER_SUCCESS);
+        notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(order.getAccount().getAccountId())
+                .title("Đơn hàng đang được giao")
+                .message("Đơn hàng " + order.getOrderCode() + " đã được giao cho đơn vị vận chuyển. Mã vận đơn: " + trackingCode)
+                .type(NotificationType.SHIPPING_UPDATE)
+                .category(NotificationCategory.SHIPPING.name())
+                .actionUrl("/customer/orders/" + order.getOrderCode())
+                .referenceType("ORDER")
+                .referenceId(order.getOrderCode())
+                .dedupKey("ORDER_SHIPPING:" + order.getOrderCode())
+                .mandatory(true)
+                .sendInApp(true)
+                .sendEmail(false)
+                .build());
     }
 
     @Override
@@ -587,21 +651,28 @@ public class OrderServiceImpl implements OrderService {
             shipment.setDeliveredAt(LocalDateTime.now());
             shipmentRepository.save(shipment);
 
-            notificationService.createNotification(
-                    order.getAccount().getAccountId(),
-                    "Giao hàng thành công",
-                    "Đơn hàng " + order.getOrderCode() + " đã được giao thành công.",
-                    NotificationType.ORDER_SUCCESS);
-
-            try {
-                emailService.sendDeliverySuccessEmail(
-                        order.getAccount().getEmail(),
-                        order.getAccount().getFullName(),
-                        order.getOrderCode(),
-                        frontendUrl);
-            } catch (Exception e) {
-                System.err.println("Failed to send delivery success email: " + e.getMessage());
-            }
+            notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                    .accountId(order.getAccount().getAccountId())
+                    .recipientEmail(order.getAccount().getEmail())
+                    .recipientName(order.getAccount().getFullName())
+                    .title("Giao hàng thành công")
+                    .message("Đơn hàng " + order.getOrderCode() + " đã được giao thành công.")
+                    .type(NotificationType.DELIVERED)
+                    .category(NotificationCategory.SHIPPING.name())
+                    .actionUrl("/customer/orders/" + order.getOrderCode())
+                    .referenceType("ORDER")
+                    .referenceId(order.getOrderCode())
+                    .dedupKey("ORDER_DELIVERED:" + order.getOrderCode())
+                    .mandatory(true)
+                    .sendInApp(true)
+                    .sendEmail(true)
+                    .emailSubject("[Velaro] Đơn hàng #" + order.getOrderCode() + " đã được giao thành công")
+                    .emailTemplateCode("DELIVERY_SUCCESS")
+                    .emailTemplateParams(Map.of(
+                            "customerName", order.getAccount().getFullName() != null ? order.getAccount().getFullName() : "Quý khách",
+                            "orderCode", order.getOrderCode(),
+                            "frontendUrl", frontendUrl))
+                    .build());
         }
     }
 
@@ -676,11 +747,20 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // Gửi thông báo cho customer
-        notificationService.createNotification(
-                account.getAccountId(),
-                "Đơn hàng đã bị hủy",
-                "Đơn hàng " + order.getOrderCode() + " đã được hủy theo yêu cầu của bạn.",
-                NotificationType.ORDER_CANCELLED);
+        notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(account.getAccountId())
+                .title("Đơn hàng đã bị hủy")
+                .message("Đơn hàng " + order.getOrderCode() + " đã được hủy theo yêu cầu của bạn.")
+                .type(NotificationType.ORDER_CANCELLED)
+                .category(NotificationCategory.ORDER.name())
+                .actionUrl("/customer/orders/" + order.getOrderCode())
+                .referenceType("ORDER")
+                .referenceId(order.getOrderCode())
+                .dedupKey("ORDER_CANCELLED:" + order.getOrderCode())
+                .mandatory(true)
+                .sendInApp(true)
+                .sendEmail(false)
+                .build());
     }
 
     @Override
@@ -733,11 +813,20 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
 
-            notificationService.createNotification(
-                    order.getAccount().getAccountId(),
-                    "Đơn hàng bị hủy",
-                    "Đơn hàng " + order.getOrderCode() + " đã bị hủy bởi hệ thống GHN.",
-                    NotificationType.ORDER_CANCELLED);
+            notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                    .accountId(order.getAccount().getAccountId())
+                    .title("Đơn hàng bị hủy")
+                    .message("Đơn hàng " + order.getOrderCode() + " đã bị hủy bởi hệ thống GHN.")
+                    .type(NotificationType.ORDER_CANCELLED)
+                    .category(NotificationCategory.ORDER.name())
+                    .actionUrl("/customer/orders/" + order.getOrderCode())
+                    .referenceType("ORDER")
+                    .referenceId(order.getOrderCode())
+                    .dedupKey("GHN_CANCEL:" + order.getOrderCode())
+                    .mandatory(true)
+                    .sendInApp(true)
+                    .sendEmail(false)
+                    .build());
         } else if ("delivered".equalsIgnoreCase(status) || "finish".equalsIgnoreCase(status)) {
             updateOrderStatus(order.getOrderId(), "delivered");
         } else if ("return".equalsIgnoreCase(status) || "returned".equalsIgnoreCase(status)) {
@@ -750,11 +839,20 @@ public class OrderServiceImpl implements OrderService {
                 shipmentRepository.save(shipment);
             }
 
-            notificationService.createNotification(
-                    order.getAccount().getAccountId(),
-                    "Đơn hàng hoàn về",
-                    "Đơn hàng " + order.getOrderCode() + " giao không thành công và đang được hoàn về kho.",
-                    NotificationType.SHIPPING_UPDATE);
+            notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                    .accountId(order.getAccount().getAccountId())
+                    .title("Đơn hàng hoàn về")
+                    .message("Đơn hàng " + order.getOrderCode() + " giao không thành công và đang được hoàn về kho.")
+                    .type(NotificationType.SHIPPING_UPDATE)
+                    .category(NotificationCategory.SHIPPING.name())
+                    .actionUrl("/customer/orders/" + order.getOrderCode())
+                    .referenceType("ORDER")
+                    .referenceId(order.getOrderCode())
+                    .dedupKey("GHN_RETURN:" + order.getOrderCode())
+                    .mandatory(true)
+                    .sendInApp(true)
+                    .sendEmail(false)
+                    .build());
         }
     }
 }

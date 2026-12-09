@@ -46,16 +46,19 @@ public class BrandServiceImpl implements BrandService {
         Brand brand = brandRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy thương hiệu với ID: " + id));
 
-        // Xóa logo cũ trên Cloudflare R2 nếu có logo mới được cập nhật
-        if (request.getLogoUrl() != null && !request.getLogoUrl().equals(brand.getLogoUrl())) {
-            r2StorageService.deleteBrandImageByUrl(brand.getLogoUrl());
-        }
+        String oldLogoUrl = brand.getLogoUrl();
 
         brand.setBrandName(request.getBrandName());
         brand.setDescription(request.getDescription());
         brand.setLogoUrl(request.getLogoUrl());
 
         Brand updatedBrand = brandRepository.save(brand);
+
+        // Chỉ xóa logo cũ trên Cloudflare R2 sau khi lưu DB thành công
+        if (oldLogoUrl != null && !oldLogoUrl.isEmpty() && !oldLogoUrl.equals(updatedBrand.getLogoUrl())) {
+            r2StorageService.deleteBrandImageByUrl(oldLogoUrl);
+        }
+
         return modelMapper.map(updatedBrand, BrandResponse.class);
     }
 

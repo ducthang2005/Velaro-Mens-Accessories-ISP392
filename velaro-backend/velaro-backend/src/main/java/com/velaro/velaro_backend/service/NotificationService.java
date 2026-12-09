@@ -10,9 +10,15 @@ public interface NotificationService {
 
     Page<NotificationResponseDTO> getNotifications(int accountId, Pageable pageable);
 
+    Page<NotificationResponseDTO> getNotifications(int accountId, String category, Pageable pageable);
+
     long getUnreadCount(int accountId);
 
     void markAsRead(int notificationId, int accountId);
 
     void markAllAsRead(int accountId);
+
+    void deleteNotification(int notificationId, int accountId);
+
+    int deleteAllRead(int accountId);
 }

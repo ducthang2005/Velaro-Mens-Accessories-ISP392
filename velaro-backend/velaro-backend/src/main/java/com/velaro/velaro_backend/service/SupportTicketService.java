@@ -1,5 +1,7 @@
 package com.velaro.velaro_backend.service;
 
+import com.velaro.velaro_backend.constant.NotificationType;
+import com.velaro.velaro_backend.dto.request.ContactRequest;
 import com.velaro.velaro_backend.dto.request.SupportTicketRequest;
 import com.velaro.velaro_backend.dto.response.SupportTicketMessageDto;
 import com.velaro.velaro_backend.dto.response.SupportTicketResponse;
@@ -7,6 +9,9 @@ import com.velaro.velaro_backend.entity.Account;
 import com.velaro.velaro_backend.entity.Order;
 import com.velaro.velaro_backend.entity.SupportTicket;
 import com.velaro.velaro_backend.entity.SupportTicketMessage;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.repository.SupportTicketMessageRepository;
@@ -20,7 +25,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class SupportTicketService {
@@ -29,7 +36,7 @@ public class SupportTicketService {
     private final SupportTicketMessageRepository messageRepository;
     private final AccountRepository accountRepository;
     private final OrderRepository orderRepository;
-    private final NotificationService notificationService;
+    private final NotificationDispatchService notificationDispatchService;
 
     private static final int MAX_TICKETS_PER_WINDOW = 3;
     private static final long TICKET_WINDOW_HOURS = 48;
@@ -54,13 +61,17 @@ public class SupportTicketService {
                     "Bạn đã gửi quá " + MAX_TICKETS_PER_WINDOW + " yêu cầu hỗ trợ trong 48 giờ qua, vui lòng thử lại sau");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+
         SupportTicket ticket = new SupportTicket();
         ticket.setAccount(account);
+        ticket.setSource("TICKET");
         ticket.setTitle(request.getTitle());
         ticket.setContent(request.getContent());
         ticket.setImageUrl(request.getImageUrl());
         ticket.setStatus("OPEN");
-        ticket.setCreatedAt(LocalDateTime.now());
+        ticket.setCreatedAt(now);
+        ticket.setLastMessageAt(now);
 
         if (request.getOrderId() != null) {
             Order order = orderRepository.findById(request.getOrderId()).orElse(null);
@@ -76,43 +87,84 @@ public class SupportTicketService {
         firstMsg.setSenderName(account.getFullName());
         firstMsg.setContent(request.getContent());
         firstMsg.setImageUrl(request.getImageUrl());
-        firstMsg.setCreatedAt(ticket.getCreatedAt());
+        firstMsg.setCreatedAt(now);
         messageRepository.save(firstMsg);
 
-        List<Account> staffList = accountRepository.findByRoleIn(List.of("staff", "admin", "manager"));
-        for (Account staff : staffList) {
-            notificationService.createNotification(
-                    staff.getAccountId(),
-                    "Yêu cầu hỗ trợ mới",
-                    account.getFullName() + " gửi: " + request.getTitle() + " — Email: " + account.getEmail(),
-                    "SUPPORT_REQUEST");
-        }
+        notifyStaffForTicket(ticket, "Yêu cầu hỗ trợ mới",
+                account.getFullName() + " gửi: " + request.getTitle() + " — Email: " + account.getEmail(),
+                "TICKET_CREATED:" + ticket.getTicketId());
 
         return toResponse(ticket, true);
     }
 
+    @Transactional
+    public SupportTicketResponse createFromContact(ContactRequest request, String authenticatedEmail) {
+        Account resolvedAccount = null;
+        if (authenticatedEmail != null && !authenticatedEmail.isBlank()) {
+            resolvedAccount = accountRepository.findByEmail(authenticatedEmail.trim()).orElse(null);
+        }
+        if (resolvedAccount == null && request.getEmail() != null && !request.getEmail().isBlank()) {
+            resolvedAccount = accountRepository.findByEmail(request.getEmail().trim()).orElse(null);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        String senderName = resolvedAccount != null && resolvedAccount.getFullName() != null
+                ? resolvedAccount.getFullName()
+                : request.getName().trim();
+        String senderEmail = request.getEmail().trim();
+
+        SupportTicket ticket = new SupportTicket();
+        ticket.setAccount(resolvedAccount);
+        ticket.setGuestName(request.getName().trim());
+        ticket.setGuestEmail(senderEmail);
+        ticket.setSource("CONTACT_FORM");
+        ticket.setTitle(request.getSubject().trim());
+        ticket.setContent(request.getMessage().trim());
+        ticket.setStatus("OPEN");
+        ticket.setCreatedAt(now);
+        ticket.setLastMessageAt(now);
+        supportTicketRepository.save(ticket);
+
+        SupportTicketMessage firstMsg = new SupportTicketMessage();
+        firstMsg.setTicket(ticket);
+        firstMsg.setSenderType("CUSTOMER");
+        firstMsg.setSenderName(senderName);
+        firstMsg.setContent(request.getMessage().trim());
+        firstMsg.setCreatedAt(now);
+        messageRepository.save(firstMsg);
+
+        notifyStaffForTicket(ticket, "Liên hệ / Hỗ trợ mới",
+                senderName + " gửi liên hệ: \"" + ticket.getTitle() + "\" — Email: " + senderEmail,
+                "CONTACT_TICKET:" + ticket.getTicketId());
+
+        return toResponse(ticket, true);
+    }
+
+    @Transactional(readOnly = true)
     public List<SupportTicketResponse> getAllTickets() {
-        List<SupportTicket> tickets = supportTicketRepository.findAllByOrderByCreatedAtDesc();
+        List<SupportTicket> tickets = supportTicketRepository.findAllByOrderByLastMessageAtDescCreatedAtDesc();
         return tickets.stream().map(t -> toResponse(t, false)).collect(Collectors.toList());
     }
 
-    // Danh sách ticket của chính customer đang login
+    @Transactional(readOnly = true)
     public List<SupportTicketResponse> getMyTickets(String email) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
         List<SupportTicket> tickets = supportTicketRepository
-                .findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId());
+                .findByAccountAccountIdOrderByLastMessageAtDescCreatedAtDesc(account.getAccountId());
         return tickets.stream().map(t -> toResponse(t, false)).collect(Collectors.toList());
     }
 
-    // Chi tiết 1 ticket (kèm toàn bộ thread) — dùng cho cả customer lẫn staff
+    @Transactional(readOnly = true)
     public SupportTicketResponse getTicketDetail(String email, int ticketId) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
         SupportTicket ticket = supportTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        if (!ticket.getAccount().getAccountId().equals(account.getAccountId()) && !isStaffOrManager(account)) {
+        boolean isOwner = ticket.getAccount() != null
+                && ticket.getAccount().getAccountId().equals(account.getAccountId());
+        if (!isOwner && !isStaffOrManager(account)) {
             throw new RuntimeException("No permission to view this ticket");
         }
 
@@ -127,7 +179,6 @@ public class SupportTicketService {
         supportTicketRepository.save(ticket);
     }
 
-    // Customer tự đóng ticket của mình
     @Transactional
     public void closeTicketByCustomer(String email, int ticketId) {
         Account account = accountRepository.findByEmail(email)
@@ -135,7 +186,7 @@ public class SupportTicketService {
         SupportTicket ticket = supportTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        if (!ticket.getAccount().getAccountId().equals(account.getAccountId())) {
+        if (ticket.getAccount() == null || !ticket.getAccount().getAccountId().equals(account.getAccountId())) {
             throw new RuntimeException("No permission to close this ticket");
         }
 
@@ -143,7 +194,7 @@ public class SupportTicketService {
         supportTicketRepository.save(ticket);
     }
 
-    // Staff reply — thêm message vào thread, hỗ trợ kèm ảnh, không gửi email nữa
+    // Staff reply — thêm message vào thread, đẩy lastMessageAt lên đầu, gửi email cho khách vãng lai hoặc form Liên hệ
     @Transactional
     public void replyTicket(int ticketId, String replyContent, String staffName, String imageUrl) {
         SupportTicket ticket = supportTicketRepository.findById(ticketId)
@@ -153,29 +204,60 @@ public class SupportTicketService {
             throw new RuntimeException("Ticket đã đóng, không thể trả lời thêm");
         }
 
+        LocalDateTime now = LocalDateTime.now();
+
         SupportTicketMessage msg = new SupportTicketMessage();
         msg.setTicket(ticket);
         msg.setSenderType("STAFF");
         msg.setSenderName(staffName);
         msg.setContent(replyContent);
         msg.setImageUrl(imageUrl);
-        msg.setCreatedAt(LocalDateTime.now());
+        msg.setCreatedAt(now);
         messageRepository.save(msg);
 
-        // Giữ tương thích field cũ cho các chỗ đang đọc staffReply/repliedAt
+        // Giữ tương thích field cũ + cập nhật lastMessageAt để nhảy lên đầu danh sách
         ticket.setStaffReply(replyContent);
-        ticket.setRepliedAt(LocalDateTime.now());
+        ticket.setRepliedAt(now);
+        ticket.setLastMessageAt(now);
         ticket.setStatus("IN_PROGRESS");
         supportTicketRepository.save(ticket);
 
-        notificationService.createNotification(
-                ticket.getAccount().getAccountId(),
-                "Phản hồi hỗ trợ mới",
-                staffName + " đã phản hồi yêu cầu \"" + ticket.getTitle() + "\" của bạn.",
-                "SUPPORT_REPLY");
+        Account customerAccount = ticket.getAccount();
+        String targetEmail = customerAccount != null ? customerAccount.getEmail() : ticket.getGuestEmail();
+        String targetName = customerAccount != null
+                ? customerAccount.getFullName()
+                : (ticket.getGuestName() != null ? ticket.getGuestName() : "Quý khách");
+        boolean shouldSendEmail = (customerAccount == null || "CONTACT_FORM".equalsIgnoreCase(ticket.getSource()))
+                && targetEmail != null && !targetEmail.isBlank();
+        String safeReplyText = (replyContent != null && !replyContent.isBlank())
+                ? replyContent
+                : "(Nhân viên đã đính kèm hình ảnh phản hồi)";
+
+        notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(customerAccount != null ? customerAccount.getAccountId() : null)
+                .recipientEmail(targetEmail)
+                .recipientName(targetName)
+                .title("Phản hồi hỗ trợ mới")
+                .message(staffName + " đã phản hồi yêu cầu \"" + ticket.getTitle() + "\" của bạn.")
+                .type(NotificationType.SUPPORT_REPLY)
+                .category(NotificationCategory.SUPPORT.name())
+                .actionUrl("/customer/support?ticketId=" + ticket.getTicketId())
+                .referenceType("TICKET")
+                .referenceId(String.valueOf(ticket.getTicketId()))
+                .mandatory(true)
+                .sendInApp(customerAccount != null)
+                .sendEmail(shouldSendEmail)
+                .emailSubject("[Velaro] Phản hồi yêu cầu hỗ trợ: " + ticket.getTitle())
+                .emailTemplateCode("SUPPORT_REPLY")
+                .emailTemplateParams(Map.of(
+                        "customerName", targetName,
+                        "staffName", staffName != null ? staffName : "Nhân viên Velaro",
+                        "ticketTitle", ticket.getTitle() != null ? ticket.getTitle() : "Hỗ trợ khách hàng",
+                        "replyContent", safeReplyText))
+                .build());
     }
 
-    // Customer trả lời tiếp trong thread
+    // Customer trả lời tiếp trong thread — cập nhật lastMessageAt để nhảy lên đầu danh sách
     @Transactional
     public void customerReply(String email, int ticketId, String content, String imageUrl) {
         Account account = accountRepository.findByEmail(email)
@@ -183,12 +265,14 @@ public class SupportTicketService {
         SupportTicket ticket = supportTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        if (!ticket.getAccount().getAccountId().equals(account.getAccountId())) {
+        if (ticket.getAccount() == null || !ticket.getAccount().getAccountId().equals(account.getAccountId())) {
             throw new RuntimeException("No permission to reply this ticket");
         }
         if ("CLOSED".equals(ticket.getStatus())) {
             throw new RuntimeException("Ticket đã đóng, không thể gửi thêm tin nhắn");
         }
+
+        LocalDateTime now = LocalDateTime.now();
 
         SupportTicketMessage msg = new SupportTicketMessage();
         msg.setTicket(ticket);
@@ -196,56 +280,91 @@ public class SupportTicketService {
         msg.setSenderName(account.getFullName());
         msg.setContent(content);
         msg.setImageUrl(imageUrl);
-        msg.setCreatedAt(LocalDateTime.now());
+        msg.setCreatedAt(now);
         messageRepository.save(msg);
 
-        ticket.setStatus("OPEN"); // khách nhắn tiếp -> cần staff xem lại
+        ticket.setStatus("OPEN");
+        ticket.setLastMessageAt(now);
         supportTicketRepository.save(ticket);
 
+        notifyStaffForTicket(ticket, "Khách phản hồi tiếp",
+                account.getFullName() + " đã trả lời thêm trong ticket \"" + ticket.getTitle() + "\"",
+                null);
+    }
+
+    private void notifyStaffForTicket(SupportTicket ticket, String title, String message, String dedupPrefix) {
         List<Account> staffList = accountRepository.findByRoleIn(List.of("staff", "admin", "manager"));
         for (Account staff : staffList) {
-            notificationService.createNotification(
-                    staff.getAccountId(),
-                    "Khách phản hồi tiếp",
-                    account.getFullName() + " đã trả lời thêm trong ticket \"" + ticket.getTitle() + "\"",
-                    "SUPPORT_REQUEST");
+            if (!"active".equalsIgnoreCase(staff.getStatus())) {
+                continue;
+            }
+            notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                    .accountId(staff.getAccountId())
+                    .title(title)
+                    .message(message)
+                    .type(NotificationType.SUPPORT_REQUEST)
+                    .category(NotificationCategory.SUPPORT.name())
+                    .actionUrl("/staff/support?ticketId=" + ticket.getTicketId())
+                    .referenceType("TICKET")
+                    .referenceId(String.valueOf(ticket.getTicketId()))
+                    .dedupKey(dedupPrefix != null ? dedupPrefix + ":ACC:" + staff.getAccountId() : null)
+                    .mandatory(true)
+                    .sendInApp(true)
+                    .sendEmail(false)
+                    .build());
         }
     }
 
     private SupportTicketResponse toResponse(SupportTicket t, boolean includeMessages) {
         SupportTicketResponse res = new SupportTicketResponse();
         res.setTicketId(t.getTicketId());
-        res.setCustomerName(t.getAccount().getFullName());
-        res.setCustomerEmail(t.getAccount().getEmail());
+        if (t.getAccount() != null) {
+            res.setCustomerName(t.getAccount().getFullName());
+            res.setCustomerEmail(t.getAccount().getEmail());
+            res.setGuestTicket(false);
+        } else {
+            res.setCustomerName(t.getGuestName() != null ? t.getGuestName() : "Khách vãng lai");
+            res.setCustomerEmail(t.getGuestEmail());
+            res.setGuestTicket(true);
+        }
         res.setTitle(t.getTitle());
         res.setContent(t.getContent());
         res.setImageUrl(t.getImageUrl());
         res.setStatus(t.getStatus());
+        res.setSource(t.getSource() != null ? t.getSource() : "TICKET");
         res.setCreatedAt(t.getCreatedAt());
+        res.setLastMessageAt(t.getLastMessageAt() != null ? t.getLastMessageAt() : t.getCreatedAt());
         res.setStaffReply(t.getStaffReply());
         res.setRepliedAt(t.getRepliedAt());
-        res.setLastStaffName(getLastStaffName(t.getTicketId()));
-        if (t.getOrder() != null)
+        if (t.getOrder() != null) {
             res.setOrderCode(t.getOrder().getOrderCode());
+        }
+
+        List<SupportTicketMessage> msgs = messageRepository.findByTicketTicketIdOrderByCreatedAtAsc(t.getTicketId());
+        String lastStaffName = null;
+        for (int i = msgs.size() - 1; i >= 0; i--) {
+            if ("STAFF".equals(msgs.get(i).getSenderType())) {
+                lastStaffName = msgs.get(i).getSenderName();
+                break;
+            }
+        }
+        res.setLastStaffName(lastStaffName);
+
+        if (!msgs.isEmpty()) {
+            SupportTicketMessage lastMsg = msgs.get(msgs.size() - 1);
+            String preview = (lastMsg.getContent() != null && !lastMsg.getContent().isBlank())
+                    ? lastMsg.getContent()
+                    : "[Hình ảnh]";
+            res.setLastMessagePreview(preview);
+        } else {
+            res.setLastMessagePreview(t.getContent());
+        }
 
         if (includeMessages) {
-            List<SupportTicketMessageDto> msgs = messageRepository
-                    .findByTicketTicketIdOrderByCreatedAtAsc(t.getTicketId())
-                    .stream().map(this::toMessageDto).collect(Collectors.toList());
-            res.setMessages(msgs);
+            res.setMessages(msgs.stream().map(this::toMessageDto).collect(Collectors.toList()));
         }
 
         return res;
-    }
-
-    private String getLastStaffName(int ticketId) {
-        List<SupportTicketMessage> msgs = messageRepository.findByTicketTicketIdOrderByCreatedAtAsc(ticketId);
-        for (int i = msgs.size() - 1; i >= 0; i--) {
-            if ("STAFF".equals(msgs.get(i).getSenderType())) {
-                return msgs.get(i).getSenderName();
-            }
-        }
-        return null;
     }
 
     private SupportTicketMessageDto toMessageDto(SupportTicketMessage m) {

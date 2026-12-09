@@ -1,8 +1,12 @@
 package com.velaro.velaro_backend.service;
 
+import com.velaro.velaro_backend.constant.NotificationType;
 import com.velaro.velaro_backend.dto.request.ReturnRequestDto;
 import com.velaro.velaro_backend.dto.response.ReturnResponse;
 import com.velaro.velaro_backend.entity.*;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -11,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,7 +30,7 @@ public class ReturnService {
     private final PaymentRepository paymentRepository;
     private final ShipmentRepository shipmentRepository;
     private final ComboRepository comboRepository;
-    private final EmailService emailService;
+    private final NotificationDispatchService notificationDispatchService;
 
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
     private String frontendUrl;
@@ -198,21 +203,32 @@ public class ReturnService {
         order.setOrderStatus("returned");
         orderRepository.save(order);
 
-        // Gửi email thông báo hoàn tiền thành công cho khách hàng
-        try {
-            String customerEmail = order.getAccount().getEmail();
-            String customerName = order.getAccount().getFullName();
-            emailService.sendRefundSuccessEmail(
-                customerEmail, 
-                customerName != null ? customerName : "Quý khách", 
-                order.getOrderCode(), 
-                refundAmount, 
-                frontendUrl
-            );
-        } catch (Exception e) {
-            // Log lỗi nhưng không làm fail transaction hoàn tiền
-            System.err.println("Lỗi khi gửi email hoàn tiền: " + e.getMessage());
-        }
+        // Đưa thông báo & email hoàn tiền vào Outbox trong cùng transaction
+        String customerEmail = order.getAccount().getEmail();
+        String customerName = order.getAccount().getFullName() != null ? order.getAccount().getFullName() : "Quý khách";
+        notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(order.getAccount().getAccountId())
+                .recipientEmail(customerEmail)
+                .recipientName(customerName)
+                .title("Hoàn tiền thành công")
+                .message("Yêu cầu trả hàng cho đơn " + order.getOrderCode() + " đã được hoàn tiền thành công.")
+                .type(NotificationType.RETURN_REFUNDED)
+                .category(NotificationCategory.RETURN.name())
+                .actionUrl("/customer/orders/" + order.getOrderCode())
+                .referenceType("RETURN")
+                .referenceId(String.valueOf(rr.getReturnId()))
+                .dedupKey("REFUND_SUCCESS:" + rr.getReturnId())
+                .mandatory(true)
+                .sendInApp(true)
+                .sendEmail(true)
+                .emailSubject("[Velaro] Hoàn tiền thành công cho đơn hàng #" + order.getOrderCode())
+                .emailTemplateCode("REFUND_SUCCESS")
+                .emailTemplateParams(Map.of(
+                        "customerName", customerName,
+                        "orderCode", order.getOrderCode(),
+                        "refundAmount", refundAmount,
+                        "frontendUrl", frontendUrl))
+                .build());
     }
 
     // Tự tính tổng tiền đơn hàng = tổng (giá variant x số lượng) từng OrderItem + phí ship

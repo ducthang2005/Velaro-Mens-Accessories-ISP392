@@ -30,6 +30,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private static final List<String> PUBLIC_PATHS = List.of(
             "/api/ai/chat",
             "/api/ai/request-support",
+            "/api/public/contact",
             "/api/payments/momo/ipn",
             "/api/payments/sepay/webhook"
     );

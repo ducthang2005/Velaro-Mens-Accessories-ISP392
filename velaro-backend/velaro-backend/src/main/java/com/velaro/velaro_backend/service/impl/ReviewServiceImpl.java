@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.repository.OrderItemRepository;
 import com.velaro.velaro_backend.repository.ProductRepository;
@@ -30,6 +31,7 @@ public class ReviewServiceImpl implements ReviewService {
         private final OrderItemRepository orderItemRepository;
 
         @Override
+        @Transactional
         public ReviewResponse createReview(
                         String email,
                         CreateReviewRequest request) {
@@ -73,6 +75,7 @@ public class ReviewServiceImpl implements ReviewService {
         }
 
         @Override
+        @Transactional
         public ReviewResponse updateReview(
                         String email,
                         Integer reviewId,
@@ -106,6 +109,7 @@ public class ReviewServiceImpl implements ReviewService {
         }
 
         @Override
+        @Transactional(readOnly = true)
         public List<ReviewResponse> getReviewsByProductId(Integer productId) {
                 List<Review> reviews = reviewRepository.findByProductProductId(productId);
                 return reviews.stream()
@@ -114,6 +118,7 @@ public class ReviewServiceImpl implements ReviewService {
         }
 
         @Override
+        @Transactional(readOnly = true)
         public ReviewResponse getMyReviewByProduct(String email, Integer productId) {
                 Account account = accountRepository.findByEmail(email)
                                 .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản"));
@@ -127,6 +132,7 @@ public class ReviewServiceImpl implements ReviewService {
         }
 
         @Override
+        @Transactional
         public void deleteReview(
                         String email,
                         Integer reviewId) {

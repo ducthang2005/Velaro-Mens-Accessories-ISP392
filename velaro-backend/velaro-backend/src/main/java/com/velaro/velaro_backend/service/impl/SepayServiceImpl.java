@@ -5,11 +5,13 @@ import com.velaro.velaro_backend.dto.request.SepayWebhookRequest;
 import com.velaro.velaro_backend.entity.Order;
 import com.velaro.velaro_backend.entity.Payment;
 import com.velaro.velaro_backend.entity.PaymentMethod;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.repository.PaymentMethodRepository;
 import com.velaro.velaro_backend.repository.PaymentRepository;
 import com.velaro.velaro_backend.service.EmailService;
-import com.velaro.velaro_backend.service.NotificationService;
 import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.SepayService;
 import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,8 +37,7 @@ public class SepayServiceImpl implements SepayService {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentMethodRepository paymentMethodRepository;
-    private final NotificationService notificationService;
-    private final EmailService emailService;
+    private final NotificationDispatchService notificationDispatchService;
     private final OrderService orderService;
 
     @Override
@@ -118,19 +120,35 @@ public class SepayServiceImpl implements SepayService {
             sepayPayment.setPaidAt(LocalDateTime.now());
             paymentRepository.save(sepayPayment);
 
-            notificationService.createNotification(
-                    order.getAccount().getAccountId(),
-                    "Thanh toán thành công",
-                    "Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua chuyển khoản ngân hàng.",
-                    NotificationType.PAYMENT_SUCCESS
-            );
-
+            Map<String, Object> emailParams = null;
             try {
                 OrderDetailResponse detail = orderService.getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
-                emailService.sendOrderConfirmationEmail(order.getAccount().getEmail(), detail, frontendUrl);
+                emailParams = EmailService.buildOrderConfirmationParams(detail, frontendUrl);
             } catch (Exception e) {
-                System.err.println("Failed to send Sepay confirmation email: " + e.getMessage());
+                System.err.println("Failed to prepare Sepay confirmation email: " + e.getMessage());
             }
+
+            notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                    .accountId(order.getAccount().getAccountId())
+                    .recipientEmail(order.getAccount().getEmail())
+                    .recipientName(order.getAccount().getFullName())
+                    .title("Thanh toán thành công")
+                    .message("Đơn hàng " + order.getOrderCode() + " đã được thanh toán thành công qua chuyển khoản ngân hàng.")
+                    .type(NotificationType.PAYMENT_SUCCESS)
+                    .category(NotificationCategory.PAYMENT.name())
+                    .actionUrl("/customer/orders/" + order.getOrderCode())
+                    .referenceType("ORDER")
+                    .referenceId(order.getOrderCode())
+                    .dedupKey("SEPAY_PAID:" + order.getOrderCode())
+                    .mandatory(true)
+                    .sendInApp(true)
+                    .sendEmail(emailParams != null)
+                    .emailSubject("[Velaro] Đơn hàng của bạn đã được xác nhận - #" + order.getOrderCode())
+                    .emailTemplateCode("ORDER_CONFIRMATION")
+                    .emailTemplateParams(emailParams)
+                    .realtimeEventName("payment_confirmed")
+                    .realtimeData(Map.of("orderCode", order.getOrderCode(), "status", "paid", "method", "SEPAY"))
+                    .build());
         } else {
             System.out.println("Insufficient amount. Order amount: " + sepayPayment.getAmount() + ", received: " + request.getAmountIn());
         }

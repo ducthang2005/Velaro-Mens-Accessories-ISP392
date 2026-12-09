@@ -91,6 +91,14 @@ public class SecurityConfig {
                                                                 "/api/reviews/product/*")
                                                 .permitAll()
 
+                                                // Public SSE stream (authenticated via fail-closed one-time ticket inside controller)
+                                                .requestMatchers(HttpMethod.GET, "/api/notifications/stream")
+                                                .permitAll()
+
+                                                // Admin & Manager Notification Campaigns
+                                                .requestMatchers("/api/admin/notification-campaigns/**")
+                                                .hasAnyRole("ADMIN", "MANAGER")
+
                                                 // Admin
                                                 .requestMatchers(
                                                                 "/api/admin/**",

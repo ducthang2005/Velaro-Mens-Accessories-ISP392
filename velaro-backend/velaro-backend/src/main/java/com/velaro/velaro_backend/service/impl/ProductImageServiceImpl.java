@@ -5,34 +5,26 @@ import com.velaro.velaro_backend.entity.ProductImage;
 import com.velaro.velaro_backend.repository.ProductImageRepository;
 import com.velaro.velaro_backend.repository.ProductRepository;
 import com.velaro.velaro_backend.service.ProductImageService;
+import com.velaro.velaro_backend.service.R2StorageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.LinkedHashMap;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProductImageServiceImpl implements ProductImageService {
 
-    private final S3Client s3Client;
+    private final R2StorageService r2StorageService;
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
-
-    @Value("${cloudflare.r2.productBucketName}")
-    private String bucketName;
-
-    @Value("${cloudflare.r2.productPublicUrl}")
-    private String publicUrl;
 
     @Override
     @CacheEvict(value = {"products", "productDetail"}, allEntries = true)
@@ -41,18 +33,7 @@ public class ProductImageServiceImpl implements ProductImageService {
                 .orElseThrow(() -> new RuntimeException("Product not found: " + productId));
 
         try {
-            String ext = getExtension(file.getOriginalFilename());
-            String key = UUID.randomUUID() + "." + ext;
-
-            PutObjectRequest request = PutObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(key)
-                    .contentType(file.getContentType())
-                    .build();
-
-            s3Client.putObject(request, RequestBody.fromBytes(file.getBytes()));
-
-            String imageUrl = publicUrl + "/" + key;
+            String imageUrl = r2StorageService.uploadProductImage(file);
 
             if (isThumbnail) {
                 List<ProductImage> existingImages = productImageRepository.findByProductProductId(productId);
@@ -72,9 +53,11 @@ public class ProductImageServiceImpl implements ProductImageService {
             productImageRepository.save(image);
 
             return imageUrl;
-
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Upload failed: " + e.getMessage());
+            log.error("Failed to upload product image for product {}", productId, e);
+            throw new RuntimeException("Tải ảnh sản phẩm lên thất bại", e);
         }
     }
 
@@ -106,28 +89,8 @@ public class ProductImageServiceImpl implements ProductImageService {
         ProductImage image = productImageRepository.findById(imageId)
                 .orElseThrow(() -> new RuntimeException("Image not found: " + imageId));
 
-        // Delete physical file from Cloudflare R2
         String imageUrl = image.getImageUrl();
-        if (imageUrl != null && imageUrl.startsWith(publicUrl)) {
-            String key = imageUrl.substring(publicUrl.length() + 1);
-            try {
-                software.amazon.awssdk.services.s3.model.DeleteObjectRequest deleteReq = 
-                    software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
-                        .bucket(bucketName)
-                        .key(key)
-                        .build();
-                s3Client.deleteObject(deleteReq);
-            } catch (Exception e) {
-                System.err.println("Failed to delete product image from R2: " + e.getMessage());
-            }
-        }
-
         productImageRepository.delete(image);
-    }
-
-    private String getExtension(String filename) {
-        if (filename == null || !filename.contains("."))
-            return "jpg";
-        return filename.substring(filename.lastIndexOf(".") + 1);
+        r2StorageService.deleteProductImageByUrl(imageUrl);
     }
 }

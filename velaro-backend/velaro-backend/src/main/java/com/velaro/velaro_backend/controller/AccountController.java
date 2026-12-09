@@ -4,6 +4,7 @@ import com.velaro.velaro_backend.dto.request.ProfileUpdateRequest;
 import com.velaro.velaro_backend.dto.response.ProfileResponse;
 import com.velaro.velaro_backend.service.AccountService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +14,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/accounts")
 @RequiredArgsConstructor
+@Slf4j
 public class AccountController {
 
     private final AccountService accountService;
@@ -34,14 +36,16 @@ public class AccountController {
     // Tải ảnh đại diện (avatar) lên Cloudflare R2 và lưu URL vào database
     @PostMapping("/profile/avatar")
     public ResponseEntity<?> uploadAvatar(Authentication authentication, @RequestParam("file") MultipartFile file) {
-        System.out.println("ENTERING UPLOAD METHOD");
         try {
             String email = authentication.getName();
             String avatarUrl = accountService.updateAvatar(email, file);
             return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to upload avatar for user {}", authentication != null ? authentication.getName() : "unknown", e);
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Lỗi khi tải ảnh đại diện lên hệ thống lưu trữ"));
         }
     }
 

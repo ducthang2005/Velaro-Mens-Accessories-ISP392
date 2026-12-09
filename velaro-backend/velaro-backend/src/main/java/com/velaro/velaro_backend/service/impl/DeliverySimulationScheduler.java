@@ -2,8 +2,10 @@ package com.velaro.velaro_backend.service.impl;
 
 import com.velaro.velaro_backend.constant.NotificationType;
 import com.velaro.velaro_backend.entity.Order;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.OrderRepository;
-import com.velaro.velaro_backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,7 +22,7 @@ import java.util.Random;
 public class DeliverySimulationScheduler {
 
     private final OrderRepository orderRepository;
-    private final NotificationService notificationService;
+    private final NotificationDispatchService notificationDispatchService;
     private final Random random = new Random();
 
     // Chạy mỗi 30 giây để kiểm tra và cập nhật
@@ -64,24 +66,40 @@ public class DeliverySimulationScheduler {
                     orderRepository.save(order);
                     
                     // Gửi thông báo
-                    notificationService.createNotification(
-                            order.getAccount().getAccountId(),
-                            "Giao hàng thất bại",
-                            "Đơn hàng " + order.getOrderCode() + " giao thất bại và đã bị quay đầu do sự cố (giả lập).",
-                            NotificationType.ORDER_CANCELLED
-                    );
+                    notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                            .accountId(order.getAccount().getAccountId())
+                            .title("Giao hàng thất bại")
+                            .message("Đơn hàng " + order.getOrderCode() + " giao thất bại và đã bị quay đầu do sự cố (giả lập).")
+                            .type(NotificationType.ORDER_CANCELLED)
+                            .category(NotificationCategory.SHIPPING.name())
+                            .actionUrl("/customer/orders/" + order.getOrderCode())
+                            .referenceType("ORDER")
+                            .referenceId(order.getOrderCode())
+                            .dedupKey("SIM_DELIVER_FAIL:" + order.getOrderCode())
+                            .mandatory(true)
+                            .sendInApp(true)
+                            .sendEmail(false)
+                            .build());
                     log.info("Simulation: Đơn hàng {} giao THẤT BẠI (khoảng cách {}km, thời gian {}s)", order.getOrderCode(), distanceKm, expectedDeliverySeconds);
                 } else {
                     order.setOrderStatus("delivered");
                     orderRepository.save(order);
                     
                     // Gửi thông báo
-                    notificationService.createNotification(
-                            order.getAccount().getAccountId(),
-                            "Giao hàng thành công",
-                            "Đơn hàng " + order.getOrderCode() + " đã được giao thành công đến bạn.",
-                            NotificationType.DELIVERED
-                    );
+                    notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                            .accountId(order.getAccount().getAccountId())
+                            .title("Giao hàng thành công")
+                            .message("Đơn hàng " + order.getOrderCode() + " đã được giao thành công đến bạn.")
+                            .type(NotificationType.DELIVERED)
+                            .category(NotificationCategory.SHIPPING.name())
+                            .actionUrl("/customer/orders/" + order.getOrderCode())
+                            .referenceType("ORDER")
+                            .referenceId(order.getOrderCode())
+                            .dedupKey("SIM_DELIVER_OK:" + order.getOrderCode())
+                            .mandatory(true)
+                            .sendInApp(true)
+                            .sendEmail(false)
+                            .build());
                     log.info("Simulation: Đơn hàng {} giao THÀNH CÔNG (khoảng cách {}km, thời gian {}s)", order.getOrderCode(), distanceKm, expectedDeliverySeconds);
                 }
             }

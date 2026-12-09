@@ -4,36 +4,28 @@ import com.velaro.velaro_backend.dto.request.SupportTicketRequest;
 import com.velaro.velaro_backend.dto.response.SupportTicketResponse;
 import com.velaro.velaro_backend.entity.Account;
 import com.velaro.velaro_backend.repository.AccountRepository;
+import com.velaro.velaro_backend.service.R2StorageService;
 import com.velaro.velaro_backend.service.SupportTicketService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/support")
 @RequiredArgsConstructor
+@Slf4j
 public class SupportTicketController {
 
     private final SupportTicketService supportTicketService;
     private final AccountRepository accountRepository;
-    private final S3Client s3Client;
-
-    @Value("${cloudflare.r2.productBucketName}")
-    private String bucketName;
-
-    @Value("${cloudflare.r2.productPublicUrl}")
-    private String publicUrl;
+    private final R2StorageService r2StorageService;
 
     @PostMapping("/tickets")
     public ResponseEntity<?> createTicket(
@@ -84,26 +76,17 @@ public class SupportTicketController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<Map<String, String>> uploadImage(
-            @RequestParam("file") MultipartFile file) throws IOException {
-        String originalFilename = file.getOriginalFilename();
-        String ext = originalFilename != null && originalFilename.contains(".")
-                ? originalFilename.substring(originalFilename.lastIndexOf(".") + 1)
-                : "jpg";
-
-        String key = "support/" + UUID.randomUUID() + "." + ext;
-
-        PutObjectRequest putRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(key)
-                .contentType(file.getContentType())
-                .build();
-
-        s3Client.putObject(putRequest,
-                software.amazon.awssdk.core.sync.RequestBody.fromBytes(file.getBytes()));
-
-        String imageUrl = publicUrl + "/" + key;
-        return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
+    public ResponseEntity<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
+        try {
+            String imageUrl = r2StorageService.uploadSupportImage(file);
+            return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to upload support ticket image to R2", e);
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Lỗi khi tải ảnh lên hệ thống lưu trữ"));
+        }
     }
 
     // Staff reply — tự lấy tên staff đang login để chèn vào tin nhắn, hỗ trợ kèm ảnh

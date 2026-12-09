@@ -4,13 +4,15 @@ import com.velaro.velaro_backend.constant.NotificationType;
 import com.velaro.velaro_backend.entity.Order;
 import com.velaro.velaro_backend.entity.Payment;
 import com.velaro.velaro_backend.entity.Voucher;
+import com.velaro.velaro_backend.notification.enums.NotificationCategory;
+import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
+import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.OrderRepository;
 import com.velaro.velaro_backend.repository.PaymentRepository;
 import com.velaro.velaro_backend.repository.OrderItemRepository;
 import com.velaro.velaro_backend.repository.UserVoucherRepository;
 import com.velaro.velaro_backend.repository.VoucherRepository;
 import com.velaro.velaro_backend.service.InventoryService;
-import com.velaro.velaro_backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -35,7 +37,7 @@ public class OrderScheduler {
     private final UserVoucherRepository userVoucherRepository;
     private final OrderItemRepository orderItemRepository;
     private final InventoryService inventoryService;
-    private final NotificationService notificationService;
+    private final NotificationDispatchService notificationDispatchService;
 
     // Chạy mỗi phút
     @Scheduled(fixedRate = 60000)
@@ -92,12 +94,21 @@ public class OrderScheduler {
             }
 
             // Gửi notification cho khách hàng
-            notificationService.createNotification(
-                    order.getAccount().getAccountId(),
-                    "Đơn hàng đã bị hủy",
-                    "Đơn hàng " + order.getOrderCode()
-                            + " đã bị tự động hủy do không hoàn tất thanh toán trong 15 phút.",
-                    NotificationType.ORDER_CANCELLED);
+            notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
+                    .accountId(order.getAccount().getAccountId())
+                    .title("Đơn hàng đã bị hủy")
+                    .message("Đơn hàng " + order.getOrderCode()
+                            + " đã bị tự động hủy do không hoàn tất thanh toán trong 15 phút.")
+                    .type(NotificationType.ORDER_CANCELLED)
+                    .category(NotificationCategory.ORDER.name())
+                    .actionUrl("/customer/orders/" + order.getOrderCode())
+                    .referenceType("ORDER")
+                    .referenceId(order.getOrderCode())
+                    .dedupKey("ORDER_AUTO_CANCEL:" + order.getOrderCode())
+                    .mandatory(true)
+                    .sendInApp(true)
+                    .sendEmail(false)
+                    .build());
 
             // Hoàn lại kho
             List<com.velaro.velaro_backend.entity.OrderItem> items = orderItemRepository.findByOrderOrderId(order.getOrderId());

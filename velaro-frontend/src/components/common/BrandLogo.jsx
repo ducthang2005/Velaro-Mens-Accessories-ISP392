@@ -1,14 +1,35 @@
-import React from "react";
+import { useState } from "react";
 import { slugify } from "../../utils/slugify";
 import velaroGoldCrest from "../../assets/images/velaro-gold-crest.webp";
 
 /**
- * Component hiển thị Logo thương hiệu chuẩn 100% vector SVG sắc nét:
- * - Hỗ trợ đầy đủ: Fossil, Lecos, Gucci, Louis Vuitton, Christian Dior, Lacoste, Timberland, Burberry, Chanel, Prada, Hermes, Velaro
- * - Tự động đồng bộ màu theo light/dark theme hoặc giữ màu nguyên bản thương hiệu
- * - Không lo vỡ ảnh, không lo Wikimedia chặn 429 hay ảnh database bị gán nhầm
+ * Component hiển thị Logo thương hiệu chuẩn:
+ * - Ưu tiên hiển thị logoUrl từ Database (nếu hợp lệ và không phải placeholder) để đồng bộ Manager & Buyer
+ * - Tự động fallback sang 100% vector SVG sắc nét cho các thương hiệu phổ biến (khi chưa upload logo hoặc ảnh tải lỗi)
  */
 export default function BrandLogo({ brandName = "", className = "h-4 w-auto", serverLogoUrl = null }) {
+    const [failedUrl, setFailedUrl] = useState(null);
+
+    const normalizedUrl = typeof serverLogoUrl === "string" ? serverLogoUrl.trim() : "";
+    const hasValidServerLogo =
+        Boolean(normalizedUrl) &&
+        normalizedUrl !== failedUrl &&
+        !normalizedUrl.includes("placeholder") &&
+        (normalizedUrl.startsWith("http://") ||
+            normalizedUrl.startsWith("https://") ||
+            normalizedUrl.startsWith("/"));
+
+    if (hasValidServerLogo) {
+        return (
+            <img
+                src={normalizedUrl}
+                alt={brandName}
+                className={`${className} object-contain`}
+                onError={() => setFailedUrl(normalizedUrl)}
+            />
+        );
+    }
+
     const slug = slugify(brandName);
 
     // 1. GUCCI - Interlocking GG Emblem
@@ -265,19 +286,7 @@ export default function BrandLogo({ brandName = "", className = "h-4 w-auto", se
         );
     }
 
-    // Fallback: nếu admin tải serverLogoUrl hợp lệ (không phải ảnh placeholder hay URL rác)
-    if (serverLogoUrl && serverLogoUrl.startsWith("http") && !serverLogoUrl.includes("placeholder")) {
-        return (
-            <img
-                src={serverLogoUrl}
-                alt={brandName}
-                className={`${className} object-contain`}
-                onError={(e) => { e.currentTarget.style.display = "none"; }}
-            />
-        );
-    }
-
-    // Fallback ký tự đầu cho brand chưa xác định
+    // Fallback ký tự đầu cho brand chưa có ảnh DB và chưa có SVG riêng
     return (
         <span className="w-4 h-4 rounded-full bg-accentGold/20 text-accentGold text-[9px] font-bold flex items-center justify-center uppercase shrink-0">
             {brandName ? brandName[0] : "B"}

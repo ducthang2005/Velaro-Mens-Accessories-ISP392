@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import userService from "../../services/userService";
+import { TablePageSkeleton } from "../../components/common/VelaroLoader";
+import CustomerFormModal from "../../components/manager/CustomerFormModal";
 
 export default function CustomerList() {
   const [customers, setCustomers] = useState([]);
@@ -10,6 +13,8 @@ export default function CustomerList() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [formData, setFormData] = useState({ fullName: '', email: '', phone: '', status: 'active' });
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const itemsPerPage = 7;
 
@@ -37,6 +42,14 @@ export default function CustomerList() {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
   };
 
+  const openAddModal = () => {
+    setSelectedCustomer(null);
+    setFormData({ fullName: '', email: '', phone: '', status: 'active' });
+    setFormError('');
+    setIsEditModalOpen(false);
+    setIsAddModalOpen(true);
+  };
+
   const handleEditClick = (customer) => {
     setSelectedCustomer(customer);
     setFormData({
@@ -45,6 +58,8 @@ export default function CustomerList() {
       phone: customer.phone || '',
       status: customer.status || 'active'
     });
+    setFormError('');
+    setIsAddModalOpen(false);
     setIsEditModalOpen(true);
   };
 
@@ -52,40 +67,55 @@ export default function CustomerList() {
     if (window.confirm(`Bạn có chắc muốn xóa khách hàng ${customer.fullName || customer.email}?`)) {
       try {
         await userService.delete(customer.accountId);
+        toast.success("Đã xóa khách hàng!");
         fetchCustomers();
-      } catch (error) {
-        alert("Lỗi khi xóa khách hàng!");
+      } catch {
+        toast.error("Lỗi khi xóa khách hàng!");
       }
     }
   };
 
   const handleAddSubmit = async () => {
+    if (!formData.fullName.trim() || !formData.email.trim()) {
+      setFormError("Vui lòng nhập đầy đủ họ tên và email.");
+      return;
+    }
+    setSubmitting(true);
+    setFormError('');
     try {
       await userService.create(formData);
+      toast.success("Thêm khách hàng thành công!");
       setIsAddModalOpen(false);
       setFormData({ fullName: '', email: '', phone: '', status: 'active' });
       fetchCustomers();
-    } catch (error) {
-      alert("Lỗi khi thêm khách hàng! Vui lòng kiểm tra email đã tồn tại chưa.");
+    } catch {
+      toast.error("Lỗi khi thêm khách hàng! Vui lòng kiểm tra email đã tồn tại chưa.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleEditSubmit = async () => {
+    if (!formData.fullName.trim() || !formData.email.trim()) {
+      setFormError("Vui lòng nhập đầy đủ họ tên và email.");
+      return;
+    }
+    setSubmitting(true);
+    setFormError('');
     try {
       await userService.update(selectedCustomer.accountId, formData);
+      toast.success("Cập nhật khách hàng thành công!");
       setIsEditModalOpen(false);
       fetchCustomers();
-    } catch (error) {
-      alert("Lỗi khi cập nhật khách hàng!");
+    } catch {
+      toast.error("Lỗi khi cập nhật khách hàng!");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-      </div>
-    );
+    return <TablePageSkeleton title="Quản lý Khách hàng" />;
   }
 
   const filteredCustomers = customers.filter((c) => {
@@ -110,7 +140,7 @@ export default function CustomerList() {
           Tổng số: <span className="text-textPrimary font-medium">{filteredCustomers.length}</span> khách hàng
         </div>
         <button
-          onClick={() => setIsAddModalOpen(true)}
+          onClick={openAddModal}
           className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg inline-flex items-center gap-2"
         >
           <svg
@@ -249,99 +279,23 @@ export default function CustomerList() {
         </div>
       </div>
 
-      {/* Add Modal */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 bg-primary/70 flex justify-center items-center z-50 p-4">
-          <div className="bg-tertiary p-6 rounded-xl w-full max-w-md border border-borderColor shadow-xl">
-            <h2 className="text-xl font-bold text-textPrimary mb-4">Thêm khách hàng mới</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-1">Họ và tên</label>
-                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập họ và tên" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-1">Email</label>
-                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập email" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-1">Số điện thoại</label>
-                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" placeholder="Nhập số điện thoại" />
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-borderColor">
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="px-4 py-2 text-textSecondary hover:text-textPrimary hover:bg-tertiary rounded-lg transition-colors"
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleAddSubmit}
-                className="bg-blue-600 hover:bg-blue-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
-              >
-                Thêm mới
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Modal / Customer Profile */}
-      {isEditModalOpen && selectedCustomer && (
-        <div className="fixed inset-0 bg-primary/70 flex justify-center items-center z-50 p-4">
-          <div className="bg-tertiary p-6 rounded-xl w-full max-w-md border border-borderColor shadow-xl">
-            <h2 className="text-xl font-bold text-textPrimary mb-4">Hồ sơ khách hàng</h2>
-            <div className="space-y-4">
-              <div className="flex justify-between border-b border-borderColor pb-3">
-                <span className="text-textSecondary">ID Hệ thống</span>
-                <span className="text-textPrimary font-medium bg-tertiary px-2 py-0.5 rounded text-sm">{selectedCustomer.accountId}</span>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-1">Họ và tên</label>
-                <input type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-1">Email</label>
-                <input type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-1">Số điện thoại</label>
-                <input type="text" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full bg-secondary border border-borderColor rounded-lg px-4 py-2 text-textPrimary focus:outline-none focus:border-blue-500 transition-colors" />
-              </div>
-              <div className="flex justify-between border-t border-borderColor pt-3 mt-2">
-                <span className="text-textSecondary">Số đơn đã mua</span>
-                <span className="text-textPrimary font-medium">{selectedCustomer.totalOrders || 0} đơn</span>
-              </div>
-              <div className="flex justify-between border-b border-borderColor pb-3">
-                <span className="text-textSecondary">Tổng chi tiêu</span>
-                <span className="text-green-400 font-bold">{formatVND(selectedCustomer.totalSpent)}</span>
-              </div>
-              <div className="flex justify-between items-center pt-2">
-                <span className="text-textSecondary">Trạng thái tài khoản</span>
-                <select className="bg-secondary border border-borderColor text-textPrimary rounded-lg px-3 py-1.5 outline-none text-sm focus:border-blue-500 transition-colors" value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})}>
-                  <option value="active">Hoạt động (Active)</option>
-                  <option value="pending">Chờ xử lý (Pending)</option>
-                  <option value="suspended">Tạm khóa (Suspended)</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-borderColor">
-              <button
-                onClick={() => setIsEditModalOpen(false)}
-                className="px-4 py-2 text-textSecondary hover:text-textPrimary hover:bg-tertiary rounded-lg transition-colors"
-              >
-                Đóng
-              </button>
-              <button
-                onClick={handleEditSubmit}
-                className="bg-blue-600 hover:bg-blue-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
-              >
-                Lưu thay đổi
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Add / Edit Modal */}
+      <CustomerFormModal
+        isOpen={isAddModalOpen || (isEditModalOpen && Boolean(selectedCustomer))}
+        mode={isEditModalOpen ? "edit" : "add"}
+        selectedCustomer={selectedCustomer}
+        formData={formData}
+        setFormData={setFormData}
+        formError={formError}
+        submitting={submitting}
+        formatVND={formatVND}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setIsEditModalOpen(false);
+          setFormError('');
+        }}
+        onSubmit={isEditModalOpen ? handleEditSubmit : handleAddSubmit}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import EditAccountModal from '../../components/admin/EditAccountModal';
 import adminService from '../../services/adminService';
 import { Plus, UserCog } from 'lucide-react';
 import { useInternalAccounts } from "../../context/InternalAccountsContext";
+import VelaroLoader from '../../components/common/VelaroLoader';
 
 export default function InternalAccounts() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -220,9 +221,7 @@ export default function InternalAccounts() {
       {/* Truyền State và Hàm xử lý xuống UI Component */}
       <div className="min-h-[442px]">
         {isLoading ? (
-          <div className="flex items-center justify-center h-full text-textSecondary">
-            Đang tải dữ liệu...
-          </div>
+          <VelaroLoader label="Đang tải danh sách tài khoản..." minHeight="min-h-[442px]" />
         ) : (
           <InternalAccountsTable
             accounts={filteredAccounts}

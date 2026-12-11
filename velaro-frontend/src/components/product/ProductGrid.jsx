@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import ProductCard from "./ProductCard";
+import { ProductGridSkeleton } from "../common/VelaroLoader";
 
 export default function ProductGrid({
     products,
@@ -15,11 +16,7 @@ export default function ProductGrid({
     }, [products]);
 
     if (loading) {
-        return (
-            <div className="text-center py-20 opacity-40 uppercase tracking-widest text-sm">
-                Loading...
-            </div>
-        );
+        return <ProductGridSkeleton count={8} />;
     }
 
     if (products.length === 0) {

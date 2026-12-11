@@ -1,34 +1,4 @@
-import React, { useEffect, useState } from 'react';
 import BrandLogo from '../common/BrandLogo';
-
-const BrandLogoCell = ({ brand }) => {
-    const [imgError, setImgError] = useState(false);
-
-    useEffect(() => {
-        setImgError(false);
-    }, [brand.logoUrl]);
-
-    const hasValidUrl =
-        Boolean(brand.logoUrl) &&
-        !brand.logoUrl.includes("via.placeholder.com");
-
-    if (hasValidUrl && !imgError) {
-        return (
-            <img
-                src={brand.logoUrl}
-                alt={brand.brandName}
-                onError={() => setImgError(true)}
-                className="w-8 h-8 rounded-full object-cover border border-borderColor bg-tertiary"
-            />
-        );
-    }
-
-    return (
-        <div className="w-8 h-8 rounded-full border border-borderColor bg-tertiary flex items-center justify-center overflow-hidden">
-            <BrandLogo brandName={brand.brandName} className="w-5 h-5 text-textPrimary" />
-        </div>
-    );
-};
 
 const BrandTable = ({ brands, onEdit, onDelete }) => {
     const rowHeightClass = "h-[44px] min-h-[44px]";
@@ -55,7 +25,13 @@ const BrandTable = ({ brands, onEdit, onDelete }) => {
                             <tr key={brand.brandId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
                                 <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{brand.brandId}</td>
                                 <td className={`px-3 py-1 align-middle ${rowHeightClass}`}>
-                                    <BrandLogoCell brand={brand} />
+                                    <div className="w-10 h-10 rounded-lg border border-borderColor bg-tertiary p-1.5 flex items-center justify-center overflow-hidden">
+                                        <BrandLogo
+                                            brandName={brand.brandName}
+                                            serverLogoUrl={brand.logoUrl}
+                                            className="max-w-full max-h-full w-auto h-5 object-contain text-textPrimary"
+                                        />
+                                    </div>
                                 </td>
                                 <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{brand.brandName}</td>
                                 <td className={`px-3 py-1 align-middle text-textSecondary leading-none truncate ${rowHeightClass}`} title={brand.description}>{brand.description}</td>

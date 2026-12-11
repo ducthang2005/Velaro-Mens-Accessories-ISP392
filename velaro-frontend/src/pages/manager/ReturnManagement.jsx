@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import ConfirmModal from "../../components/common/ConfirmModal";
+import { TablePageSkeleton } from "../../components/common/VelaroLoader";
+import ReturnRejectModal from "../../components/manager/ReturnRejectModal";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
@@ -66,6 +68,8 @@ export default function ReturnManagement() {
     // Modal states
     const [confirmModalOpen, setConfirmModalOpen] = useState(false);
     const [targetRefundId, setTargetRefundId] = useState(null);
+    const [rejectModalOpen, setRejectModalOpen] = useState(false);
+    const [targetRejectReturn, setTargetRejectReturn] = useState(null);
 
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
@@ -149,9 +153,15 @@ export default function ReturnManagement() {
         }
     };
 
-    const handleReject = async (id) => {
-        const rejectReason = window.prompt("Nhập lý do từ chối:");
-        if (!rejectReason) return;
+    const handleReject = (id) => {
+        const found = returnDetail?.returnId === id ? returnDetail : returns.find((item) => item.returnId === id);
+        setTargetRejectReturn(found || { returnId: id });
+        setRejectModalOpen(true);
+    };
+
+    const executeReject = async (rejectReason) => {
+        if (!targetRejectReturn?.returnId || !rejectReason) return;
+        const id = targetRejectReturn.returnId;
         setProcessing(true);
         try {
             const { toast } = await import("react-toastify");
@@ -160,6 +170,8 @@ export default function ReturnManagement() {
             });
             if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Từ chối thất bại");
             toast.success("Đã từ chối yêu cầu trả hàng");
+            setRejectModalOpen(false);
+            setTargetRejectReturn(null);
             loadReturns();
             loadPendingCount();
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "rejected", rejectReason } : prev);
@@ -241,11 +253,7 @@ export default function ReturnManagement() {
     };
 
     if (loading) {
-        return (
-            <div className="p-6 text-center text-textSecondary">
-                Đang tải danh sách yêu cầu trả hàng...
-            </div>
-        );
+        return <TablePageSkeleton title="Quản lý Yêu cầu trả hàng" />;
     }
 
     const filteredReturns = returns.filter((r) => {
@@ -532,6 +540,16 @@ export default function ReturnManagement() {
                 onConfirm={executeConfirmRefund}
                 onCancel={() => setConfirmModalOpen(false)}
                 confirmText="Đồng ý, hoàn tiền"
+            />
+            <ReturnRejectModal
+                isOpen={rejectModalOpen}
+                returnItem={targetRejectReturn}
+                submitting={processing}
+                onClose={() => {
+                    setRejectModalOpen(false);
+                    setTargetRejectReturn(null);
+                }}
+                onConfirm={executeReject}
             />
         </div>
     );

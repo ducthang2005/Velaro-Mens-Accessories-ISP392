@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import SecurityLogsTable from '../../components/admin/SecurityLogsTable';
 import { ShieldCheck, RefreshCw } from 'lucide-react';
 import { useSecurityLogs } from "../../context/SecurityLogsContext";
+import VelaroLoader from "../../components/common/VelaroLoader";
 
 export default function SecurityLogs() {
 
@@ -134,9 +135,7 @@ export default function SecurityLogs() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-10 text-gray-500">
-          Đang tải nhật ký...
-        </div>
+        <VelaroLoader label="Đang tải nhật ký hệ thống..." minHeight="min-h-[40vh]" />
       ) : (
         <SecurityLogsTable logs={filteredLogs} />
       )}

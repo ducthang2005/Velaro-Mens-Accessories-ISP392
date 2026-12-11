@@ -5,6 +5,7 @@ import cartService from "../../services/cartService";
 import productService from "../../services/productService";
 import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
+import VelaroLoader from "../../components/common/VelaroLoader";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import { PATHS } from "../../constants/paths";
@@ -182,11 +183,7 @@ export default function ProductDetail() {
     };
 
     if (loading) {
-        return (
-            <div className="bg-primary min-h-screen flex items-center justify-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-2 border-accentGold border-t-transparent" />
-            </div>
-        );
+        return <VelaroLoader label="Đang tải thông tin sản phẩm..." minHeight="min-h-[75vh]" />;
     }
 
     if (error || !product) {
@@ -311,7 +308,7 @@ export default function ProductDetail() {
                         {/* Giá tiền & Tình trạng & Đánh giá */}
                         <div className="flex items-center justify-between flex-wrap gap-2 pb-3.5 border-b border-borderColor">
                             <div className="flex items-baseline gap-3">
-                                <span className="text-2xl md:text-[28px] font-bold text-[#cca43b] tracking-tight">
+                                <span className="text-2xl md:text-[28px] font-bold text-[#cca43b] tracking-tight whitespace-nowrap">
                                     {priceDisplay()}
                                 </span>
                                 {!isOutOfStock ? (
@@ -393,21 +390,21 @@ export default function ProductDetail() {
                         )}
 
                         {/* SỐ LƯỢNG, THÊM VÀO GIỎ HÀNG & MUA NGAY */}
-                        <div className="mt-5 flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                        <div className="mt-5 flex flex-wrap sm:flex-nowrap items-center gap-2">
                             <div className="flex items-center border border-borderColor rounded-sm bg-secondary h-11 shrink-0">
                                 <button
                                     type="button"
                                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                                    className="w-9 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-base"
+                                    className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-base"
                                     aria-label="Giảm số lượng"
                                 >
                                     −
                                 </button>
-                                <span className="w-10 text-center text-xs font-semibold text-textPrimary">{quantity}</span>
+                                <span className="w-8 text-center text-xs font-semibold text-textPrimary">{quantity}</span>
                                 <button
                                     type="button"
                                     onClick={() => setQuantity((q) => (selectedVariant && selectedVariant.stockQuantity && q >= selectedVariant.stockQuantity) ? q : q + 1)}
-                                    className="w-9 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-base"
+                                    className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-base"
                                     aria-label="Tăng số lượng"
                                 >
                                     +
@@ -418,7 +415,7 @@ export default function ProductDetail() {
                                 type="button"
                                 onClick={handleAddToCart}
                                 disabled={isOutOfStock || buyingNow}
-                                className={`flex-1 min-w-[150px] h-11 px-3 text-xs font-bold uppercase tracking-[0.12em] flex items-center justify-center gap-2 rounded-sm border transition-all duration-300 ${
+                                className={`flex-1 min-w-fit h-11 px-3.5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.06em] whitespace-nowrap flex items-center justify-center gap-1.5 rounded-sm border transition-all duration-300 ${
                                     isOutOfStock || buyingNow
                                         ? "bg-tertiary border-borderColor text-textMuted cursor-not-allowed"
                                         : "bg-secondary border-accentGold/60 text-textPrimary hover:border-accentGold hover:bg-accentGold/10 cursor-pointer"
@@ -434,7 +431,7 @@ export default function ProductDetail() {
                                 type="button"
                                 onClick={handleBuyNow}
                                 disabled={isOutOfStock || buyingNow}
-                                className={`flex-1 min-w-[130px] h-11 px-3 text-xs font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 rounded-sm transition-all duration-300 shadow-sm ${
+                                className={`shrink-0 h-11 px-5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.08em] whitespace-nowrap flex items-center justify-center gap-1.5 rounded-sm transition-all duration-300 shadow-sm ${
                                     isOutOfStock || buyingNow
                                         ? "bg-tertiary text-textMuted cursor-not-allowed"
                                         : "bg-accentGold hover:bg-accentHover text-black hover:shadow-md cursor-pointer"

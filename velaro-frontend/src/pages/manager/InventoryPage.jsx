@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import inventoryService from '../../services/inventoryService';
-import { Package, Search, Plus, Minus, X, RefreshCw } from 'lucide-react';
+import { Search, Plus, Minus, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
+import InventoryAdjustModal from '../../components/manager/InventoryAdjustModal';
 
 export default function InventoryPage({ isActive }) {
   const [inventories, setInventories] = useState([]);
@@ -13,7 +14,8 @@ export default function InventoryPage({ isActive }) {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState(null);
-  const [adjustAmount, setAdjustAmount] = useState('');
+  const [adjustMode, setAdjustMode] = useState('add');
+  const [submitting, setSubmitting] = useState(false);
   const rowHeightClass = "h-[44px] min-h-[44px]";
 
   const fetchInventories = async () => {
@@ -67,23 +69,22 @@ export default function InventoryPage({ isActive }) {
 
   const handleOpenAdjust = (inv, type = 'add') => {
     setSelectedVariant(inv);
-    setAdjustAmount(type === 'subtract' ? '-' : '');
+    setAdjustMode(type === 'subtract' ? 'subtract' : 'add');
     setIsModalOpen(true);
   };
 
-  const handleAdjustSubmit = async (e) => {
-    e.preventDefault();
-    if (!adjustAmount || isNaN(adjustAmount) || Number(adjustAmount) === 0) {
+  const handleAdjustConfirm = async (amountNum) => {
+    if (!amountNum || isNaN(amountNum) || amountNum === 0) {
       toast.error('Vui lòng nhập số lượng hợp lệ');
       return;
     }
 
-    const amountNum = Number(adjustAmount);
     if (selectedVariant.quantity + amountNum < 0) {
       toast.error('Lỗi: Số lượng tồn kho không được nhỏ hơn 0');
       return;
     }
 
+    setSubmitting(true);
     try {
       await inventoryService.adjustStock(
         selectedVariant.variantId,
@@ -95,6 +96,8 @@ export default function InventoryPage({ isActive }) {
       fetchInventories();
     } catch (error) {
       toast.error(error.response?.data || 'Lỗi khi cập nhật kho');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -257,54 +260,14 @@ export default function InventoryPage({ isActive }) {
       </div>
 
       {/* Adjust Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-primary/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto relative">
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-xl font-bold text-black">Cập nhật kho</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-textMuted hover:text-red-500 text-2xl leading-none" title="Đóng">
-                &times;
-              </button>
-            </div>
-
-            <div className="mb-4 bg-gray-50 p-3 rounded-lg border border-gray-200">
-              <p className="text-sm text-gray-700">Sản phẩm: <span className="text-black font-medium">{selectedVariant?.productName}</span></p>
-              <p className="text-sm text-gray-700">Phân loại: <span className="text-black font-medium">{selectedVariant?.variantColor} {selectedVariant?.variantSize}</span></p>
-              <p className="text-sm text-gray-700">Tồn kho hiện tại: <span className="text-black font-bold">{selectedVariant?.quantity}</span></p>
-            </div>
-
-            <form onSubmit={handleAdjustSubmit}>
-              <div className="mb-6">
-                <label className="block text-gray-700 text-sm mb-2">Số lượng thay đổi (+ để nhập, - để xuất/hủy)</label>
-                <input
-                  type="number"
-                  required
-                  value={adjustAmount}
-                  onChange={(e) => setAdjustAmount(e.target.value)}
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  placeholder="Ví dụ: 10 hoặc -2"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-lg text-textMuted hover:text-gray-700 transition-colors"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="bg-primary text-textPrimary px-6 py-2 rounded-lg font-medium hover:bg-tertiary transition-colors"
-                >
-                  Xác nhận
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <InventoryAdjustModal
+        isOpen={isModalOpen}
+        selectedVariant={selectedVariant}
+        initialMode={adjustMode}
+        submitting={submitting}
+        onClose={() => setIsModalOpen(false)}
+        onConfirm={handleAdjustConfirm}
+      />
     </div>
   );
 }

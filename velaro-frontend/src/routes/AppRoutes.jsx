@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import VelaroLoader from '../components/common/VelaroLoader';
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ROLES } from '../constants/role';
 
@@ -44,11 +45,7 @@ const InternalAccounts = lazy(() => import('../pages/admin/InternalAccounts'));
 const StaffDashboard = lazy(() => import('../pages/staff/Dashboard'));
 const ManagerDashboard = lazy(() => import('../pages/manager/Dashboard'));
 
-const PageLoader = () => (
-  <div className="min-h-[60vh] flex items-center justify-center text-sm text-textSecondary">
-    Đang tải...
-  </div>
-);
+const PageLoader = () => <VelaroLoader label="Đang tải trang..." minHeight="min-h-[70vh]" />;
 
 export default function AppRoutes() {
   return (

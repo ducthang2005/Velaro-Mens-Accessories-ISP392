@@ -10,6 +10,7 @@ import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
 import { ROUTES } from "../../constants/routes";
 import { User, MapPin, Bell } from "lucide-react";
+import VelaroLoader from '../../components/common/VelaroLoader';
 
 export default function Profile() {
   const [profile, setProfile] = useState(null);
@@ -67,7 +68,7 @@ export default function Profile() {
   };
 
   if (!profile) {
-    return <div className="text-center mt-32 text-sm text-textSecondary">Đang tải hồ sơ...</div>;
+    return <VelaroLoader label="Đang tải hồ sơ của bạn..." />;
   }
 
   return (

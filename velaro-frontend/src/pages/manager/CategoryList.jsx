@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import categoryService from "../../services/categoryService";
 import { toast } from "react-toastify";
+import { TablePageSkeleton } from "../../components/common/VelaroLoader";
+import CategoryFormModal from "../../components/manager/CategoryFormModal";
 
 export default function CategoryList({ isActive }) {
   const [categories, setCategories] = useState([]);
@@ -52,7 +54,7 @@ export default function CategoryList({ isActive }) {
   };
 
   const handleSubmit = async () => {
-    if (!form.categoryName) {
+    if (!form.categoryName.trim()) {
       setFormError("Vui lòng nhập tên danh mục.");
       return;
     }
@@ -60,8 +62,10 @@ export default function CategoryList({ isActive }) {
     try {
       if (editItem) {
         await categoryService.update(editItem.categoryId, form);
+        toast.success("Cập nhật danh mục thành công!");
       } else {
         await categoryService.create(form);
+        toast.success("Thêm danh mục thành công!");
       }
       setShowModal(false);
       fetchCategories();
@@ -76,13 +80,14 @@ export default function CategoryList({ isActive }) {
     if (!window.confirm("Xác nhận xóa danh mục này?")) return;
     try {
       await categoryService.delete(id);
+      toast.success("Đã xóa danh mục.");
       fetchCategories();
     } catch {
       toast.error("Xóa danh mục thất bại. Vui lòng thử lại.");
     }
   };
 
-  if (loading) return <div className="p-6">Đang tải...</div>;
+  if (loading) return <TablePageSkeleton title="Quản lý Danh mục" />;
 
   const filteredCategories = categories.filter((c) =>
     (c.categoryName || "")
@@ -190,7 +195,7 @@ export default function CategoryList({ isActive }) {
                       <button
                         onClick={() => handleDelete(c.categoryId)}
                         className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
-                        title="Xóa khách hàng"
+                        title="Xóa danh mục"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                       </button>
@@ -222,58 +227,16 @@ export default function CategoryList({ isActive }) {
       </div>
 
       {/* MODAL */}
-      {showModal && (
-        <div className="fixed inset-0 bg-primary/80 flex items-center justify-center z-50">
-          <div className="bg-secondary border border-borderColor rounded-xl shadow-2xl p-6 w-full max-w-md">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold text-textPrimary">
-                {editItem ? "Sửa danh mục" : "Thêm danh mục mới"}
-              </h2>
-              <button onClick={() => setShowModal(false)} className="text-textMuted hover:text-textPrimary transition-colors text-2xl font-light">&times;</button>
-            </div>
-
-            {formError && <p className="text-red-500 text-sm mb-4">{formError}</p>}
-
-            <div className="flex flex-col gap-5 mb-8">
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-2">Tên danh mục *</label>
-                <input
-                  className="w-full bg-transparent border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-gray-500 transition-colors"
-                  value={form.categoryName}
-                  onChange={e => setForm(prev => ({ ...prev, categoryName: e.target.value }))}
-                  placeholder="Nhập tên danh mục"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-textSecondary mb-2">Mô tả</label>
-                <textarea
-                  className="w-full bg-transparent border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-gray-500 transition-colors"
-                  rows={3}
-                  value={form.description}
-                  onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Nhập mô tả danh mục"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowModal(false)}
-                className="px-5 py-2.5 bg-transparent border border-borderColor text-textSecondary rounded-lg hover:bg-tertiary hover:text-textPrimary transition-colors font-medium"
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={submitting}
-                className="px-5 py-2.5 bg-textPrimary text-primary rounded-lg hover:opacity-80 transition-colors font-medium disabled:opacity-50"
-              >
-                {submitting ? "Đang lưu..." : "Lưu"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CategoryFormModal
+        isOpen={showModal}
+        editItem={editItem}
+        form={form}
+        setForm={setForm}
+        formError={formError}
+        submitting={submitting}
+        onClose={() => setShowModal(false)}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 }

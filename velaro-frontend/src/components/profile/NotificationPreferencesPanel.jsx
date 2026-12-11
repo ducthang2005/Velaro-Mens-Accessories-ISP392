@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Bell, Mail, ShieldCheck, Save } from "lucide-react";
 import { toast } from "react-toastify";
 import notificationService from "../../services/notificationService";
+import VelaroLoader from "../common/VelaroLoader";
 
 export default function NotificationPreferencesPanel() {
     const [preferences, setPreferences] = useState([]);
@@ -54,7 +55,7 @@ export default function NotificationPreferencesPanel() {
     };
 
     if (loading) {
-        return <div className="py-10 text-center text-sm text-textSecondary">Đang tải cài đặt thông báo...</div>;
+        return <VelaroLoader label="Đang tải cài đặt thông báo..." compact />;
     }
 
     return (

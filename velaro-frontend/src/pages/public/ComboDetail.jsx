@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ChevronDown, ChevronUp, ShoppingBag, Truck, Gift, ShieldCheck, Sparkles, Layers } from "lucide-react";
+import { ChevronDown, ChevronUp, ShoppingBag, Truck, Gift, ShieldCheck, Sparkles, Layers, Zap } from "lucide-react";
 import comboService from "../../services/comboService";
 import productService from "../../services/productService";
 import cartService from "../../services/cartService";
 import { toast } from "react-toastify";
+import VelaroLoader from "../../components/common/VelaroLoader";
 import { useAuth } from "../../context/AuthContext";
+import { ROUTES } from "../../constants/routes";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 import { extractIdFromSlug, getComboDetailUrl } from "../../utils/slugify";
@@ -68,6 +70,7 @@ export default function ComboDetail() {
     // Mapping from productId to selected variantId
     const [selections, setSelections] = useState({});
     const [addingToCart, setAddingToCart] = useState(false);
+    const [buyingNow, setBuyingNow] = useState(false);
 
     useEffect(() => {
         const fetchComboData = async () => {
@@ -182,44 +185,50 @@ export default function ComboDetail() {
         }));
     };
 
-    const handleAddToCart = async () => {
+    const addComboSelectionToCart = async () => {
         const unselectedItem = comboItems.find((item) => !selections[item.product.productId]);
         if (unselectedItem) {
             toast.warning(`Vui lòng chọn phân loại cho: ${unselectedItem.product.productName}`);
-            return;
+            return false;
         }
 
+        const selectionDetails = [];
+        const comboVariantIds = [];
+        comboItems.forEach((item) => {
+            const variantId = selections[item.product.productId];
+            const variant = item.variants.find((v) => v.variantId === variantId);
+            const desc = variant ? [variant.color, variant.size].filter(Boolean).join(" - ") : "Mặc định";
+            selectionDetails.push(`${item.product.productName}: ${desc}`);
+            if (variant) {
+                comboVariantIds.push(variant.variantId);
+            }
+        });
+
+        const payload = {
+            comboId: combo.comboId,
+            quantity,
+            comboSelections: selectionDetails.join(" | "),
+            comboVariantIds,
+        };
+
+        await cartService.addItem(payload, quantity, {
+            comboId: combo.comboId,
+            comboName: combo.comboName,
+            price: combo.price,
+            imageUrl: mainImage,
+        });
+
+        window.dispatchEvent(new CustomEvent("cart-updated"));
+        return true;
+    };
+
+    const handleAddToCart = async () => {
         setAddingToCart(true);
         try {
-            let selectionDetails = [];
-            let comboVariantIds = [];
-            comboItems.forEach((item) => {
-                const variantId = selections[item.product.productId];
-                const variant = item.variants.find((v) => v.variantId === variantId);
-                const desc = variant ? [variant.color, variant.size].filter(Boolean).join(" - ") : "Mặc định";
-                selectionDetails.push(`${item.product.productName}: ${desc}`);
-                if (variant) {
-                    comboVariantIds.push(variant.variantId);
-                }
-            });
-
-            const payload = {
-                comboId: combo.comboId,
-                quantity: quantity,
-                comboSelections: selectionDetails.join(" | "),
-                comboVariantIds: comboVariantIds,
-            };
-
-            await cartService.addItem(payload, quantity, {
-                comboId: combo.comboId,
-                comboName: combo.comboName,
-                price: combo.price,
-                imageUrl: mainImage,
-            });
-            toast.success("Đã thêm Combo vào giỏ hàng");
-
-            // Cập nhật số lượng giỏ hàng trên Navbar
-            window.dispatchEvent(new CustomEvent("cart-updated"));
+            const added = await addComboSelectionToCart();
+            if (added) {
+                toast.success("Đã thêm Combo vào giỏ hàng");
+            }
         } catch (error) {
             toast.error(error.message || "Thêm vào giỏ hàng thất bại");
         } finally {
@@ -227,13 +236,27 @@ export default function ComboDetail() {
         }
     };
 
+    const handleBuyNow = async () => {
+        setBuyingNow(true);
+        try {
+            const added = await addComboSelectionToCart();
+            if (!added) return;
+
+            if (localStorage.getItem("token") || user) {
+                navigate(ROUTES.CHECKOUT);
+            } else {
+                toast.info("Vui lòng đăng nhập để tiến hành thanh toán.");
+                navigate(ROUTES.LOGIN, { state: { from: ROUTES.CHECKOUT } });
+            }
+        } catch (error) {
+            toast.error(error.message || "Không thể xử lý mua ngay");
+        } finally {
+            setBuyingNow(false);
+        }
+    };
+
     if (loading) {
-        return (
-            <div className="pt-32 pb-24 text-center text-textSecondary uppercase tracking-widest text-xs bg-primary min-h-screen">
-                <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-accentGold border-t-transparent mb-3" />
-                <p>Đang tải chi tiết combo...</p>
-            </div>
-        );
+        return <VelaroLoader label="Đang tải chi tiết combo..." minHeight="min-h-[75vh]" />;
     }
 
     if (error) {
@@ -468,15 +491,27 @@ export default function ComboDetail() {
                                 </div>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={handleAddToCart}
-                                disabled={addingToCart || comboItems.length === 0}
-                                className="w-full text-xs font-bold uppercase tracking-[0.16em] py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 transition duration-300 bg-accentGold hover:bg-accentHover text-black shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                                <ShoppingBag className="w-4 h-4 stroke-[2]" />
-                                <span>{addingToCart ? "Đang thêm vào giỏ..." : "Thêm vào giỏ hàng"}</span>
-                            </button>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={handleAddToCart}
+                                    disabled={addingToCart || buyingNow || comboItems.length === 0}
+                                    className="w-full h-11 px-4 text-xs font-bold uppercase tracking-[0.06em] whitespace-nowrap rounded-xl border border-accentGold/60 bg-secondary text-textPrimary hover:border-accentGold hover:bg-accentGold/10 flex items-center justify-center gap-2 transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                    <ShoppingBag className="w-4 h-4 stroke-[2] shrink-0" />
+                                    <span>{addingToCart ? "Đang thêm..." : "Thêm vào giỏ hàng"}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleBuyNow}
+                                    disabled={addingToCart || buyingNow || comboItems.length === 0}
+                                    className="w-full h-11 px-4 text-xs font-bold uppercase tracking-[0.08em] whitespace-nowrap rounded-xl flex items-center justify-center gap-2 transition duration-300 bg-accentGold hover:bg-accentHover text-black shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                    <Zap className="w-4 h-4 shrink-0" />
+                                    <span>{buyingNow ? "Đang xử lý..." : "Mua ngay"}</span>
+                                </button>
+                            </div>
                         </div>
 
                         {/* MÔ TẢ COMBO (Được đặt bên dưới nút mua, có nút Thu gọn / Xem thêm) */}

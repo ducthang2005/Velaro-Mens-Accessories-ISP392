@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import comboService from "../../services/comboService";
 import productService from "../../services/productService";
 import { toast } from "react-toastify";
-import Select from "react-select";
+import ComboFormModal from "../../components/manager/ComboFormModal";
+import { TablePageSkeleton } from "../../components/common/VelaroLoader";
 
 export default function ComboManagePage({ isActive }) {
   const [combos, setCombos] = useState([]);
@@ -271,7 +272,7 @@ export default function ComboManagePage({ isActive }) {
     }
   };
 
-  if (loading) return <div className="p-6">Đang tải...</div>;
+  if (loading) return <TablePageSkeleton title="Quản lý Combo" />;
 
   const filteredCombos = combos.filter((c) =>
     (c.comboName || "")
@@ -414,225 +415,32 @@ export default function ComboManagePage({ isActive }) {
       </div>
 
       {/* MODAL */}
-      {showModal && (
-        <div className="fixed inset-0 bg-primary/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-black">
-                {editItem ? "Sửa Combo" : "Thêm Combo mới"}
-              </h2>
-              <button onClick={() => setShowModal(false)} className="text-textMuted hover:text-red-500 text-2xl leading-none" title="Hủy">&times;</button>
-            </div>
-
-            {formError && <p className="text-red-500 text-sm mb-3">{formError}</p>}
-
-            <div className="flex flex-col gap-3">
-              <div>
-                <label className="text-sm font-medium text-gray-700">Tên Combo *</label>
-                <input
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  value={form.comboName}
-                  onChange={e => setForm(prev => ({ ...prev, comboName: e.target.value }))}
-                  placeholder="Nhập tên Combo (VD: Velaro Essential Set)"
-                />
-              </div>
-              
-              <div>
-                <label className="text-sm font-medium text-gray-700">Mô tả chi tiết</label>
-                <textarea
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  rows={3}
-                  value={form.description}
-                  onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Nhập mô tả Combo..."
-                />
-              </div>
-
-              <div className="flex gap-4">
-                  <div className="flex-1">
-                    <label className="text-sm font-medium text-gray-700">Giá ưu đãi (VND) *</label>
-                    <input
-                        type="number"
-                        className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                        value={form.price}
-                        onChange={e => setForm(prev => ({ ...prev, price: Number(e.target.value) }))}
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label className="text-sm font-medium text-gray-700">Giá gốc (VND)</label>
-                    <input
-                        type="number"
-                        className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                        value={form.originalPrice}
-                        onChange={e => setForm(prev => ({ ...prev, originalPrice: Number(e.target.value) }))}
-                    />
-                  </div>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700">Trạng thái</label>
-                <select
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  value={form.status}
-                  onChange={e => setForm(prev => ({ ...prev, status: e.target.value }))}
-                >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700">
-                  {editItem ? "Thay ảnh đại diện mới" : "Ảnh đại diện (thumbnail)"}
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleThumbnailChange}
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                />
-                {thumbnailPreview && (
-                  <div className="relative mt-2 inline-block w-full">
-                    <img src={thumbnailPreview} alt="thumbnail preview" className="w-full h-40 object-cover rounded border" />
-                    <button
-                      type="button"
-                      onClick={() => { setThumbnail(null); setThumbnailPreview(null); }}
-                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700">Ảnh phụ (Gallery)</label>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={handleGalleryChange}
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                />
-                
-                {(existingGalleryImages.length > 0 || galleryPreviews.length > 0) && (
-                  <div className="mt-3 grid grid-cols-4 gap-2">
-                    {existingGalleryImages.map(img => (
-                      <div key={img.imageId} className="relative group">
-                        <img src={img.imageUrl} alt="gallery" className="w-full h-24 object-cover rounded border" />
-                        <button
-                          type="button"
-                          onClick={() => removeExistingGalleryImage(img.imageId)}
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                    {galleryPreviews.map((preview, i) => (
-                      <div key={i} className="relative group">
-                        <img src={preview} alt={`preview-${i}`} className="w-full h-24 object-cover rounded border" />
-                        <button
-                          type="button"
-                          onClick={() => removeGalleryFile(i)}
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          ✕
-                        </button>
-                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] text-center py-0.5 rounded-b">
-                          Mới
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* ── Sản phẩm trong Combo ── */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">Sản phẩm trong Combo *</label>
-                <div className="flex flex-col gap-2 mt-1">
-                  {comboItems.map((item, i) => (
-                    <div key={i} className="flex gap-2 items-center border rounded p-2">
-                      <div className="flex-1">
-                        <Select 
-                          className="text-sm text-black"
-                          options={productOptions}
-                          value={productOptions.find(opt => opt.value === item.productId) || null}
-                          onChange={selected => updateComboItem(i, "productId", selected ? selected.value : "")}
-                          placeholder="-- Tìm hoặc chọn sản phẩm --"
-                          isSearchable
-                          isClearable
-                          menuPortalTarget={document.body}
-                          styles={{ 
-                            menuPortal: base => ({ ...base, zIndex: 9999 }),
-                            control: base => ({
-                              ...base,
-                              minHeight: '38px',
-                              height: '38px',
-                              borderColor: '#d1d5db',
-                              boxShadow: 'none',
-                              '&:hover': { borderColor: '#9ca3af' }
-                            }),
-                            valueContainer: base => ({
-                              ...base,
-                              padding: '0 8px'
-                            }),
-                            option: (base, state) => ({
-                              ...base,
-                              padding: '6px 10px',
-                              fontSize: '13px',
-                              backgroundColor: state.isFocused ? '#2563eb' : 'white',
-                              color: state.isFocused ? 'white' : 'black',
-                              cursor: 'pointer'
-                            }),
-                            menuList: base => ({
-                              ...base,
-                              maxHeight: '250px',
-                              padding: 0
-                            })
-                          }}
-                        />
-                      </div>
-                      <input 
-                        className="w-20 border rounded px-2 py-1 text-sm text-black h-[38px]" 
-                        type="number" 
-                        min="1" 
-                        placeholder="SL"
-                        value={item.quantity} 
-                        onChange={e => updateComboItem(i, "quantity", e.target.value)} 
-                      />
-                      <button type="button" onClick={() => removeComboItemRow(i)}
-                        className="text-red-500 text-sm hover:underline flex justify-center px-2 h-[38px] items-center">Xóa</button>
-                    </div>
-                  ))}
-                </div>
-                <button type="button" onClick={addComboItemRow}
-                  className="mt-2 text-xs text-blue-600 hover:underline">
-                  + Thêm sản phẩm
-                </button>
-              </div>
-
-            </div>
-
-            <div className="flex justify-end gap-3 mt-5">
-              <button
-                onClick={() => setShowModal(false)}
-                className="px-4 py-2 rounded border text-sm hover:bg-gray-100 text-black font-medium"
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={submitting}
-                className="px-4 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-50"
-              >
-                {submitting ? "Đang lưu..." : (editItem ? "Cập nhật" : "Lưu")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ComboFormModal
+        isOpen={showModal}
+        editItem={editItem}
+        form={form}
+        setForm={setForm}
+        formError={formError}
+        thumbnailPreview={thumbnailPreview}
+        existingGalleryImages={existingGalleryImages}
+        galleryPreviews={galleryPreviews}
+        comboItems={comboItems}
+        productOptions={productOptions}
+        submitting={submitting}
+        onClose={() => setShowModal(false)}
+        onSubmit={handleSubmit}
+        onThumbnailChange={handleThumbnailChange}
+        onClearThumbnail={() => {
+          setThumbnail(null);
+          setThumbnailPreview(null);
+        }}
+        onGalleryChange={handleGalleryChange}
+        onRemoveExistingGallery={removeExistingGalleryImage}
+        onRemoveNewGallery={removeGalleryFile}
+        onAddComboItemRow={addComboItemRow}
+        onRemoveComboItemRow={removeComboItemRow}
+        onUpdateComboItem={updateComboItem}
+      />
     </div>
   );
 }

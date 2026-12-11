@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import comboService from "../../services/comboService";
 import { Link } from "react-router-dom";
 import { ArrowRight, Layers } from "lucide-react";
+import { ProductGridSkeleton } from "../common/VelaroLoader";
 
 const FALLBACK_IMAGES = [
     "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&auto=format&fit=crop&q=80",
@@ -34,8 +35,10 @@ export default function ComboSection() {
 
     if (loading) {
         return (
-            <section className="text-textPrimary text-center py-10">
-                <div>Đang tải danh sách Combo...</div>
+            <section className="text-textPrimary bg-primary py-10 sm:py-14 lg:py-16 -mx-4 sm:-mx-6 md:-mx-12 lg:-mx-20 px-4 sm:px-6 md:px-12 lg:px-20">
+                <div className="max-w-[1440px] mx-auto py-4">
+                    <ProductGridSkeleton count={4} />
+                </div>
             </section>
         );
     }

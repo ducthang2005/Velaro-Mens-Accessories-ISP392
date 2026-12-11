@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import orderService from "../../services/orderService";
+import { TablePageSkeleton } from "../../components/common/VelaroLoader";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
@@ -215,11 +216,7 @@ export default function OrderList() {
     );
 
     if (loading) {
-        return (
-            <div className="p-6 text-center text-textSecondary">
-                Đang tải danh sách đơn hàng...
-            </div>
-        );
+        return <TablePageSkeleton title="Quản lý Đơn hàng" />;
     }
 
     const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
@@ -238,7 +235,7 @@ export default function OrderList() {
                 </div>
                 <button
                     onClick={handleExportCSV}
-                    className="bg-green-600 hover:bg-green-700 text-textPrimary px-4 py-2 rounded-lg font-medium transition-colors shadow-lg flex items-center gap-2"
+                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shadow-lg flex items-center gap-2 cursor-pointer"
                 >
                     <svg
                         className="w-4 h-4"

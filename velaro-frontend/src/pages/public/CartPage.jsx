@@ -10,6 +10,7 @@ import productService from "../../services/productService";
 import { ROUTES } from "../../constants/routes";
 import { PATHS } from "../../constants/paths";
 import { toast } from "react-toastify";
+import VelaroLoader from "../../components/common/VelaroLoader";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n || 0);
@@ -92,12 +93,7 @@ export default function CartPage() {
     };
 
     if (loading) {
-        return (
-            <div className="bg-primary min-h-[70vh] flex flex-col items-center justify-center gap-3">
-                <div className="animate-spin rounded-full h-9 w-9 border-2 border-accentGold border-t-transparent" />
-                <p className="text-xs uppercase tracking-widest text-textSecondary">Đang tải giỏ hàng...</p>
-            </div>
-        );
+        return <VelaroLoader label="Đang tải giỏ hàng..." minHeight="min-h-[70vh]" />;
     }
 
     if (error) {

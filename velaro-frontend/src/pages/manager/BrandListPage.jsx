@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import BrandTable from '../../components/manager/BrandTable';
 import BrandModal from '../../components/manager/BrandModal';
 import brandService from "../../services/brandService";
+import { TablePageSkeleton } from "../../components/common/VelaroLoader";
 
 export default function BrandListPage() {
     const [brands, setBrands] = useState([]);
@@ -93,7 +94,7 @@ export default function BrandListPage() {
         }
     };
 
-    if (loading) return <div className="p-6 text-textSecondary">Đang tải...</div>;
+    if (loading) return <TablePageSkeleton title="Quản lý Thương Hiệu" />;
 
     const filteredBrands = brands.filter((b) =>
         (b.brandName || "")

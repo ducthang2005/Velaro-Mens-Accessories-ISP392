@@ -1,5 +1,7 @@
 package com.velaro.velaro_backend.service.impl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.velaro.velaro_backend.constant.NotificationType;
 import com.velaro.velaro_backend.dto.request.SepayWebhookRequest;
 import com.velaro.velaro_backend.entity.Order;
@@ -13,17 +15,27 @@ import com.velaro.velaro_backend.repository.PaymentMethodRepository;
 import com.velaro.velaro_backend.repository.PaymentRepository;
 import com.velaro.velaro_backend.service.EmailService;
 import com.velaro.velaro_backend.service.OrderService;
+import com.velaro.velaro_backend.service.OrderStatusHistoryService;
 import com.velaro.velaro_backend.service.SepayService;
 import com.velaro.velaro_backend.dto.response.OrderDetailResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,11 +46,31 @@ public class SepayServiceImpl implements SepayService {
     @Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
     private String frontendUrl;
 
+    @Value("${sepay.api.token:}")
+    private String sepayApiToken;
+
+    @Value("${sepay.api.url:https://my.sepay.vn/userapi/transactions/list}")
+    private String sepayApiUrl;
+
+    @Value("${sepay.account-number:0967567061}")
+    private String sepayAccountNumber;
+
+    @Value("${sepay.api.sync-cooldown-ms:4000}")
+    private long sepaySyncCooldownMs;
+
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentMethodRepository paymentMethodRepository;
     private final NotificationDispatchService notificationDispatchService;
     private final OrderService orderService;
+    private final OrderStatusHistoryService orderStatusHistoryService;
+    private final ObjectMapper objectMapper;
+    private final ObjectProvider<SepayService> sepayServiceSelfProvider;
+
+    private final AtomicLong lastSyncAtMs = new AtomicLong(0);
+    private final HttpClient sepayHttpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
 
     @Override
     @Transactional
@@ -112,8 +144,11 @@ public class SepayServiceImpl implements SepayService {
 
         // Nếu chuyển đủ hoặc dư tiền
         if (request.getAmountIn().compareTo(sepayPayment.getAmount()) >= 0) {
+            String previousStatus = order.getOrderStatus();
             order.setOrderStatus("paid");
             orderRepository.save(order);
+            orderStatusHistoryService.record(order, previousStatus, "paid", "PAYMENT_GATEWAY",
+                    "Thanh toán chuyển khoản thành công qua SePay");
 
             sepayPayment.setPaymentStatus("completed");
             sepayPayment.setTransactionCode(request.getReferenceCode() != null ? request.getReferenceCode() : "SEPAY-" + request.getId());
@@ -151,6 +186,144 @@ public class SepayServiceImpl implements SepayService {
                     .build());
         } else {
             System.out.println("Insufficient amount. Order amount: " + sepayPayment.getAmount() + ", received: " + request.getAmountIn());
+        }
+    }
+
+    @Override
+    public boolean syncOrderPaymentFromSepay(String orderCode) {
+        if (orderCode == null || orderCode.isBlank() || sepayApiToken == null || sepayApiToken.isBlank()) {
+            return false;
+        }
+
+        long now = System.currentTimeMillis();
+        long prev = lastSyncAtMs.get();
+        if (now - prev < Math.max(1000L, sepaySyncCooldownMs) || !lastSyncAtMs.compareAndSet(prev, now)) {
+            return false;
+        }
+
+        try {
+            String requestUrl = buildTransactionsUrl();
+            HttpRequest httpReq = HttpRequest.newBuilder()
+                    .uri(URI.create(requestUrl))
+                    .timeout(Duration.ofSeconds(6))
+                    .header("Authorization", "Bearer " + sepayApiToken.trim())
+                    .header("Accept", "application/json")
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = sepayHttpClient.send(httpReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                System.err.println("SePay Pull Sync HTTP " + response.statusCode() + ": " + response.body());
+                return false;
+            }
+
+            JsonNode root = objectMapper.readTree(response.body());
+            JsonNode items = root.has("transactions") && root.path("transactions").isArray()
+                    ? root.path("transactions")
+                    : root.path("data");
+
+            if (!items.isArray() || items.isEmpty()) {
+                return false;
+            }
+
+            String targetCompactCode = orderCode.toUpperCase().replace("-", "");
+            SepayWebhookRequest bestMatch = null;
+            BigDecimal bestAmount = BigDecimal.ZERO;
+
+            for (JsonNode tx : items) {
+                String content = firstNonEmptyText(tx, "transaction_content", "content", "description");
+                if (content == null || !content.toUpperCase().replace("-", "").contains(targetCompactCode)) {
+                    continue;
+                }
+
+                BigDecimal amountIn = parseDecimal(tx.path("amount_in"));
+                if (amountIn.compareTo(BigDecimal.ZERO) <= 0) {
+                    amountIn = parseDecimal(tx.path("transferAmount"));
+                }
+                if (amountIn.compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
+                }
+
+                if (bestMatch == null || amountIn.compareTo(bestAmount) > 0) {
+                    SepayWebhookRequest req = new SepayWebhookRequest();
+                    String idStr = tx.path("id").asText("");
+                    if (idStr.matches("\\d+")) {
+                        try {
+                            req.setId(Integer.parseInt(idStr));
+                        } catch (NumberFormatException ignored) {
+                            req.setId(0);
+                        }
+                    }
+                    String refCode = firstNonEmptyText(tx, "reference_number", "referenceCode");
+                    req.setReferenceCode(refCode != null ? refCode : (!idStr.isBlank() ? "SEPAY-API-" + idStr : null));
+                    req.setTransactionContent(content);
+                    req.setAmountIn(amountIn);
+
+                    bestMatch = req;
+                    bestAmount = amountIn;
+                }
+            }
+
+            if (bestMatch == null) {
+                return false;
+            }
+
+            sepayServiceSelfProvider.getObject().processWebhook(bestMatch);
+            Order refreshed = orderRepository.findByOrderCode(orderCode).orElse(null);
+            return refreshed != null
+                    && ("paid".equalsIgnoreCase(refreshed.getOrderStatus())
+                    || "completed".equalsIgnoreCase(refreshed.getOrderStatus()));
+        } catch (Exception e) {
+            System.err.println("SePay Pull Sync error for " + orderCode + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    private String buildTransactionsUrl() {
+        String base = sepayApiUrl != null && !sepayApiUrl.isBlank()
+                ? sepayApiUrl.trim()
+                : "https://my.sepay.vn/userapi/transactions/list";
+        if (base.contains("?")) {
+            return base;
+        }
+        StringBuilder sb = new StringBuilder(base);
+        boolean isV2 = base.contains("/v2/");
+        sb.append(isV2 ? "?per_page=20" : "?limit=20");
+        if (!isV2 && sepayAccountNumber != null && !sepayAccountNumber.isBlank()) {
+            sb.append("&account_number=")
+                    .append(URLEncoder.encode(sepayAccountNumber.trim(), StandardCharsets.UTF_8));
+        }
+        return sb.toString();
+    }
+
+    private static String firstNonEmptyText(JsonNode node, String... fields) {
+        for (String field : fields) {
+            JsonNode val = node.path(field);
+            if (val != null && !val.isMissingNode() && !val.isNull()) {
+                String txt = val.asText("").trim();
+                if (!txt.isEmpty()) {
+                    return txt;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static BigDecimal parseDecimal(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return BigDecimal.ZERO;
+        }
+        if (node.isNumber()) {
+            return node.decimalValue();
+        }
+        String text = node.asText("").trim();
+        if (text.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        try {
+            return new BigDecimal(text);
+        } catch (NumberFormatException e) {
+            return BigDecimal.ZERO;
         }
     }
 }

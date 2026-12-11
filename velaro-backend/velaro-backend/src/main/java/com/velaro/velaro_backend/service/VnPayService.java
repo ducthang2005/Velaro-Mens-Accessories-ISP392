@@ -24,13 +24,21 @@ public class VnPayService {
         String vnp_HashSecret = vnPayConfig.getVnpHashSecret();
         String vnp_PayUrl = vnPayConfig.getVnpPayUrl();
 
+        if (vnp_HashSecret == null || vnp_HashSecret.isBlank()) {
+            throw new IllegalStateException("VNPAY_HASH_SECRET chưa được cấu hình");
+        }
+
         String returnUrl = vnPayConfig.getVnpReturnUrl();
-        if (clientReturnUrl != null && !clientReturnUrl.trim().isEmpty() && !clientReturnUrl.contains("localhost:3000")) {
-            returnUrl = clientReturnUrl;
+        if (clientReturnUrl != null) {
+            String trimmedUrl = clientReturnUrl.trim();
+            if (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) {
+                returnUrl = trimmedUrl;
+            }
         }
 
         long vnpAmount = amount * 100L;
-        String vnp_IpAddr = (ipAddress != null && !ipAddress.isEmpty() && !ipAddress.equals("0:0:0:0:0:0:0:1")) ? ipAddress : "127.0.0.1";
+        String vnp_IpAddr = normalizeIpAddress(ipAddress);
+        String vnp_TxnRef = orderCode + "-" + System.currentTimeMillis();
 
         Map<String, String> vnp_Params = new HashMap<>();
         vnp_Params.put("vnp_Version", vnp_Version);
@@ -38,15 +46,17 @@ public class VnPayService {
         vnp_Params.put("vnp_TmnCode", vnp_TmnCode);
         vnp_Params.put("vnp_Amount", String.valueOf(vnpAmount));
         vnp_Params.put("vnp_CurrCode", "VND");
-        vnp_Params.put("vnp_TxnRef", orderCode);
+        vnp_Params.put("vnp_TxnRef", vnp_TxnRef);
         vnp_Params.put("vnp_OrderInfo", orderInfo != null && !orderInfo.isEmpty() ? orderInfo : ("Thanh toan don hang " + orderCode));
         vnp_Params.put("vnp_OrderType", "other");
         vnp_Params.put("vnp_Locale", "vn");
         vnp_Params.put("vnp_ReturnUrl", returnUrl);
         vnp_Params.put("vnp_IpAddr", vnp_IpAddr);
 
-        Calendar cld = Calendar.getInstance(TimeZone.getTimeZone("Etc/GMT+7"));
+        TimeZone vietnamTz = TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
+        Calendar cld = Calendar.getInstance(vietnamTz);
         SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMddHHmmss");
+        formatter.setTimeZone(vietnamTz);
         String vnp_CreateDate = formatter.format(cld.getTime());
         vnp_Params.put("vnp_CreateDate", vnp_CreateDate);
 
@@ -84,8 +94,19 @@ public class VnPayService {
         queryUrl += "&vnp_SecureHash=" + vnp_SecureHash;
 
         String paymentUrl = vnp_PayUrl + "?" + queryUrl;
-        log.info("Generated VNPay Payment URL for order {}: {}", orderCode, paymentUrl);
+        log.info("Generated VNPay Payment URL for order {} (txnRef={}): {}", orderCode, vnp_TxnRef, paymentUrl);
         return paymentUrl;
+    }
+
+    private String normalizeIpAddress(String ipAddress) {
+        if (ipAddress == null || ipAddress.isBlank()) {
+            return "127.0.0.1";
+        }
+        String firstIp = ipAddress.split(",")[0].trim();
+        if (firstIp.isEmpty() || "0:0:0:0:0:0:0:1".equals(firstIp) || "::1".equals(firstIp)) {
+            return "127.0.0.1";
+        }
+        return firstIp;
     }
 
     public boolean verifySignature(Map<String, String> vnp_Params) {

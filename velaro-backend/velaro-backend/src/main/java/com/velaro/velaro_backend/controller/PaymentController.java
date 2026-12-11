@@ -1,10 +1,14 @@
 package com.velaro.velaro_backend.controller;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,6 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.servlet.http.HttpServletRequest;
 
 import com.velaro.velaro_backend.entity.Order;
+import com.velaro.velaro_backend.entity.Payment;
+import com.velaro.velaro_backend.repository.OrderRepository;
+import com.velaro.velaro_backend.repository.PaymentRepository;
 import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.SepayService;
 import com.velaro.velaro_backend.service.VnPayService;
@@ -41,6 +48,8 @@ public class PaymentController {
     private final VnPayService vnPayService;
     private final OrderService orderService;
     private final SepayService sepayService;
+    private final OrderRepository orderRepository;
+    private final PaymentRepository paymentRepository;
 
     @Value("${sepay.webhook.token:}")
     private String sepayWebhookToken;
@@ -274,23 +283,48 @@ public class PaymentController {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
         }
         try {
-            Order order = orderService.getAllOrders().stream()
-                    .filter(o -> o.getOrderCode().equals(orderCode))
-                    .findFirst()
-                    .map(dto -> {
-                        Order entity = new Order();
-                        entity.setOrderStatus(dto.getOrderStatus());
-                        return entity;
-                    })
-                    .orElse(null);
-            
-            if (order != null) {
-                return ResponseEntity.ok(Map.of("status", order.getOrderStatus()));
+            Order order = orderRepository.findByOrderCode(orderCode).orElse(null);
+            if (order == null) {
+                return ResponseEntity.notFound().build();
             }
-            return ResponseEntity.notFound().build();
+
+            boolean isPrivileged = authentication.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(a -> "ROLE_ADMIN".equals(a) || "ROLE_MANAGER".equals(a) || "ROLE_STAFF".equals(a));
+            String ownerEmail = order.getAccount() != null ? order.getAccount().getEmail() : null;
+            if (!isPrivileged && (ownerEmail == null || !ownerEmail.equalsIgnoreCase(authentication.getName()))) {
+                return ResponseEntity.status(403).body(Map.of("error", "Forbidden"));
+            }
+
+            String status = order.getOrderStatus();
+            if (!"paid".equalsIgnoreCase(status) && !"completed".equalsIgnoreCase(status)) {
+                if (sepayService.syncOrderPaymentFromSepay(orderCode)) {
+                    order = orderRepository.findByOrderCode(orderCode).orElse(order);
+                    status = order.getOrderStatus();
+                }
+            }
+
+            List<Payment> payments = paymentRepository.findByOrderOrderId(order.getOrderId());
+            BigDecimal amount = payments.stream()
+                    .filter(p -> p.getPaymentMethod() != null && "SePay".equalsIgnoreCase(p.getPaymentMethod().getMethodName()))
+                    .map(Payment::getAmount)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElseGet(() -> payments.stream()
+                            .map(Payment::getAmount)
+                            .filter(Objects::nonNull)
+                            .findFirst()
+                            .orElse(BigDecimal.ZERO));
+
+            Map<String, Object> body = new HashMap<>();
+            body.put("status", status != null ? status : "pending");
+            body.put("amount", amount);
+            body.put("orderId", order.getOrderId());
+            body.put("orderCode", order.getOrderCode());
+            return ResponseEntity.ok(body);
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal error"));
         }
     }
 }

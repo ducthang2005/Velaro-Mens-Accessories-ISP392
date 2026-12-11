@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { ROUTES } from "../../constants/routes";
 import paymentService from "../../services/paymentService";
 import vnpayLogo from "../../assets/images/vnpay_logo.svg";
+import { getPaymentToastId, markRecentPaymentToast } from "../../utils/paymentToast";
 
 const PaymentReturnPage = () => {
     const [searchParams] = useSearchParams();
@@ -73,7 +74,10 @@ const PaymentReturnPage = () => {
             if (vnpResponseCode === "00") {
                 setStatus("success");
                 setMessage("Giao dịch thanh toán VNPAY đã được ghi nhận thành công!");
-                toast.success("Thanh toán thành công đơn hàng " + cleanOrderId);
+                markRecentPaymentToast(cleanOrderId);
+                toast.success("Thanh toán thành công đơn hàng " + cleanOrderId, {
+                    toastId: getPaymentToastId(cleanOrderId),
+                });
 
                 // Start backend verification
                 const syncPromise = paymentService.verifyVnPayPayment(payload);
@@ -108,7 +112,10 @@ const PaymentReturnPage = () => {
                         ? "Giao dịch đã hết hạn chờ thanh toán." 
                         : "Giao dịch qua VNPAY không thành công hoặc bị từ chối.");
                 setMessage(failReason);
-                toast.error("Thanh toán chưa hoàn tất cho đơn " + cleanOrderId);
+                markRecentPaymentToast(cleanOrderId);
+                toast.error("Thanh toán chưa hoàn tất cho đơn " + cleanOrderId, {
+                    toastId: getPaymentToastId(cleanOrderId),
+                });
             }
         };
 

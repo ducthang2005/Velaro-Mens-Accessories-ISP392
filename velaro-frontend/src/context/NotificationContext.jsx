@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import { useAuth } from "./AuthContext";
 import notificationService from "../services/notificationService";
 import { API_ENDPOINTS } from "../constants/apiEndpoints";
+import { shouldSuppressSsePaymentToast } from "../utils/paymentToast";
 
 const NotificationContext = createContext(null);
 
@@ -146,7 +147,8 @@ export function NotificationProvider({ children }) {
                             return [incoming, ...prev];
                         });
 
-                        if (incoming.title) {
+                        const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
+                        if (incoming.title && !shouldSuppressSsePaymentToast(incoming, currentPath)) {
                             toast.info(`${incoming.title}${incoming.message ? `: ${incoming.message}` : ""}`, {
                                 toastId: `notif-${incoming.notificationId}`,
                             });

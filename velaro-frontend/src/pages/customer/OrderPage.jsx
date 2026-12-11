@@ -1,43 +1,76 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import orderService from "../../services/orderService";
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Search, X } from 'lucide-react';
 import { PATHS } from "../../constants/paths";
+import { ORDER_FILTER_TABS, getOrderStatusMeta, matchesOrderFilterTab } from "../../constants/orderStatus";
 import ReturnRequestModal from '../../components/order/ReturnRequestModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import OrderItemThumbnail from '../../components/order/OrderItemThumbnail';
+import { OrderListSkeleton } from '../../components/common/VelaroLoader';
 import { toast } from 'react-toastify';
-
-const ORDER_STATUS_META = {
-    failed: { label: 'Thất Bại', badgeClass: 'border-red-300 text-red-600 bg-red-50 dark:border-[#7f1d1d] dark:text-[#f87171] dark:bg-[#7f1d1d]/10' },
-    cancelled: { label: 'Đã Hủy', badgeClass: 'border-red-300 text-red-600 bg-red-50 dark:border-[#7f1d1d] dark:text-[#f87171] dark:bg-[#7f1d1d]/10' },
-    delivered: { label: 'Đã Giao Hàng', badgeClass: 'border-green-300 text-green-700 bg-green-50 dark:border-[#1e5235] dark:text-[#4ade80] dark:bg-[#1e5235]/10' },
-    completed: { label: 'Hoàn Thành', badgeClass: 'border-green-300 text-green-700 bg-green-50 dark:border-[#1e5235] dark:text-[#4ade80] dark:bg-[#1e5235]/10' },
-    shipping: { label: 'Đang Giao Hàng', badgeClass: 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-900 dark:text-blue-400 dark:bg-blue-950/20' },
-    paid: { label: 'Đã Thanh Toán', badgeClass: 'border-blue-300 text-blue-600 bg-blue-50 dark:border-blue-700 dark:text-blue-400 dark:bg-blue-900/20' },
-    confirmed: { label: 'Đã Xác Nhận', badgeClass: 'border-cyan-300 text-cyan-700 bg-cyan-50 dark:border-cyan-700 dark:text-cyan-400 dark:bg-cyan-900/20' },
-    processing: { label: 'Đang Chuẩn Bị', badgeClass: 'border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-900 dark:text-amber-400 dark:bg-amber-950/20' },
-    returning: { label: 'Đang Hoàn Trả', badgeClass: 'border-purple-300 text-purple-600 bg-purple-50 dark:border-purple-700 dark:text-purple-400 dark:bg-purple-900/20' },
-    returned: { label: 'Hoàn Trả Thành Công', badgeClass: 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:bg-emerald-900/10' },
-};
-
-const getOrderStatusMeta = (status) =>
-    ORDER_STATUS_META[status] || { label: 'Chờ Xử Lý', badgeClass: 'border-borderColor text-textSecondary bg-tertiary' };
 
 const OrderPage = () => {
     const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const initialTabParam = searchParams.get('status');
+    const initialTab = ORDER_FILTER_TABS.some((t) => t.key === initialTabParam) ? initialTabParam : 'all';
+
     const justPaidOrderCode = location.state?.justPaidOrderCode;
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentTime, setCurrentTime] = useState(new Date().getTime());
+    const [activeTab, setActiveTab] = useState(initialTab);
+    const [searchQuery, setSearchQuery] = useState('');
     const [returnModalOrder, setReturnModalOrder] = useState(null);
     const [cancelModalData, setCancelModalData] = useState({ isOpen: false, orderId: null, orderCode: '' });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
 
+    const tabCounts = useMemo(() => {
+        const counts = {};
+        for (const tab of ORDER_FILTER_TABS) {
+            counts[tab.key] = tab.key === 'all'
+                ? orders.length
+                : orders.filter((o) => matchesOrderFilterTab(o.orderStatus, tab.key)).length;
+        }
+        return counts;
+    }, [orders]);
+
+    const filteredOrders = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return orders.filter((order) => {
+            if (!matchesOrderFilterTab(order.orderStatus, activeTab)) return false;
+            if (!q) return true;
+            const codeMatch = (order.orderCode || '').toLowerCase().includes(q);
+            const items = order.items || order.orderItems || [];
+            const itemMatch = items.some((item) => (item.productName || '').toLowerCase().includes(q));
+            return codeMatch || itemMatch;
+        });
+    }, [orders, activeTab, searchQuery]);
+
     const indexOfLastItem = currentPage * itemsPerPage;
     const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-    const currentOrders = orders.slice(indexOfFirstItem, indexOfLastItem);
-    const totalPages = Math.ceil(orders.length / itemsPerPage);
+    const currentOrders = filteredOrders.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+
+    const handleTabChange = (tabKey) => {
+        setActiveTab(tabKey);
+        setCurrentPage(1);
+        const nextParams = new URLSearchParams(searchParams);
+        if (tabKey === 'all') {
+            nextParams.delete('status');
+        } else {
+            nextParams.set('status', tabKey);
+        }
+        setSearchParams(nextParams, { replace: true });
+    };
+
+    const handleSearchChange = (value) => {
+        setSearchQuery(value);
+        setCurrentPage(1);
+    };
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -122,7 +155,7 @@ const OrderPage = () => {
         );
     };
 
-    if (loading) return <div className="p-8 text-center text-textSecondary bg-primary min-h-screen">Đang tải lịch sử đơn hàng...</div>;
+    if (loading) return <OrderListSkeleton />;
 
     return (
         <div className="bg-primary min-h-screen text-textPrimary font-sans antialiased selection:bg-[#c2a45a]/30">
@@ -142,174 +175,230 @@ const OrderPage = () => {
                     </div>
                 ) : (
                     <>
-                        {/* Mobile Card View (< md) */}
-                        <div className="md:hidden space-y-3.5">
-                            {currentOrders.map((order) => {
-                                const normalizedStatus = (order.orderStatus || '').toLowerCase();
-                                const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
-                                const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
-                                const canReturn = normalizedStatus === 'delivered';
-                                const canCancel = normalizedStatus === 'pending' || normalizedStatus === 'paid';
-                                const statusMeta = getOrderStatusMeta(order.orderStatus);
-
-                                return (
-                                    <div key={order.orderId} className="rounded-xl border border-borderColor bg-secondary/40 p-4 space-y-3">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div>
-                                                <p className="text-sm font-bold text-textPrimary tracking-wide">{order.orderCode}</p>
-                                                <p className="text-xs text-textSecondary mt-0.5">
-                                                    {new Date(order.createdAt).toLocaleDateString('vi-VN')}
-                                                </p>
-                                            </div>
-                                            <div className="flex flex-col items-end">
-                                                <span className={`inline-flex items-center justify-center px-3 py-0.5 rounded-full text-[10px] font-medium tracking-wide uppercase border ${statusMeta.badgeClass}`}>
-                                                    {statusMeta.label}
+                        {/* Status Filter Tabs (Velaro Order Lifecycle) */}
+                        <div className="bg-secondary/60 border border-borderColor rounded-t-lg overflow-hidden mb-4">
+                            <div className="flex items-center overflow-x-auto no-scrollbar border-b border-borderColor">
+                                {ORDER_FILTER_TABS.map((tab) => {
+                                    const isActive = activeTab === tab.key;
+                                    const count = tabCounts[tab.key] || 0;
+                                    return (
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            onClick={() => handleTabChange(tab.key)}
+                                            className={`relative px-4 py-3.5 text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${isActive
+                                                ? "text-[#c2a45a] font-semibold border-b-2 border-[#c2a45a] bg-primary/50"
+                                                : "text-textSecondary hover:text-textPrimary"
+                                                }`}
+                                        >
+                                            <span>{tab.label}</span>
+                                            {count > 0 && (
+                                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${isActive
+                                                    ? "bg-[#c2a45a]/15 text-[#c2a45a]"
+                                                    : "bg-tertiary text-textSecondary"
+                                                    }`}>
+                                                    {count}
                                                 </span>
-                                                {renderTimer(order)}
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center justify-between pt-2.5 border-t border-borderColor/60">
-                                            <span className="text-xs text-textSecondary">Tổng tiền</span>
-                                            <span className="font-bold text-[#c2a45a] text-sm">
-                                                {order.totalAmount.toLocaleString('vi-VN')} đ
-                                            </span>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-borderColor/60 text-xs font-medium">
-                                            <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465]">
-                                                Xem Chi Tiết
-                                            </Link>
-                                            {canReview && (
-                                                <Link
-                                                    to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
-                                                    className="text-[#c2a45a] hover:text-textPrimary underline underline-offset-4"
-                                                >
-                                                    Viết đánh giá
-                                                </Link>
                                             )}
-                                            {canCancel && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openCancelModal(order.orderId, order.orderCode)}
-                                                    className="text-red-400 hover:text-red-300"
-                                                >
-                                                    Hủy đơn hàng
-                                                </button>
-                                            )}
-                                            {canReturn && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setReturnModalOrder(order)}
-                                                    className="text-orange-400 hover:text-orange-300"
-                                                >
-                                                    Yêu cầu trả hàng
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
 
-                        {/* Desktop Table Container (>= md) */}
-                        <div className="hidden md:block bg-secondary/40 border border-borderColor rounded-sm overflow-hidden">
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse">
-                                    <thead>
-                                        <tr className="border-b border-borderColor text-textSecondary text-[12px] uppercase tracking-wider font-semibold">
-                                            <th className="py-5 px-6 font-medium w-[25%]">Mã Đơn</th>
-                                            <th className="py-5 px-6 font-medium w-[20%]">Ngày Đặt</th>
-                                            <th className="py-5 px-6 font-medium w-[20%]">Tổng Tiền</th>
-                                            <th className="py-5 px-6 font-medium w-[20%]">Trạng Thái</th>
-                                            <th className="py-5 px-6 font-medium w-[15%]">Hành Động</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="text-textPrimary text-[14px] divide-y divide-borderColor">
-                                        {currentOrders.map(order => {
-                                            const normalizedStatus = (order.orderStatus || '').toLowerCase();
-                                            const firstProductId = order.items?.[0]?.productId || order.orderItems?.[0]?.productId;
-                                            const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
-                                            const canReturn = normalizedStatus === 'delivered';
-                                            const canCancel = normalizedStatus === 'pending' || normalizedStatus === 'paid';
-                                            const statusMeta = getOrderStatusMeta(order.orderStatus);
-
-                                            return (
-                                                <tr key={order.orderId} className="hover:bg-textPrimary/5 transition-colors">
-                                                    {/* Mã Đơn */}
-                                                    <td className="py-5 px-6 font-bold text-textPrimary tracking-wide">
-                                                        {order.orderCode}
-                                                    </td>
-
-                                                    {/* Ngày Đặt */}
-                                                    <td className="py-5 px-6 text-textSecondary">
-                                                        {new Date(order.createdAt).toLocaleDateString('vi-VN')}
-                                                    </td>
-
-                                                    {/* Tổng Tiền */}
-                                                    <td className="py-5 px-6 font-bold text-[#c2a45a] text-[15px]">
-                                                        {order.totalAmount.toLocaleString('vi-VN')} đ
-                                                    </td>
-
-                                                    {/* Trạng Thái & Link Đánh Giá */}
-                                                    <td className="py-5 px-6">
-                                                        <div className="inline-flex flex-col items-start">
-                                                            <span className={`inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-medium tracking-wide uppercase border ${statusMeta.badgeClass}`}>
-                                                                {statusMeta.label}
-                                                            </span>
-
-                                                            {/*LINK ĐÁNH GIÁ*/}
-                                                            {canReview && (
-                                                                <Link
-                                                                    to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
-                                                                    className="text-[#c2a45a] hover:text-textPrimary text-[11px] mt-1.5 underline underline-offset-4 tracking-wide transition-colors duration-200"
-                                                                >
-                                                                    Viết đánh giá
-                                                                </Link>
-                                                            )}
-
-                                                            {renderTimer(order)}
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Hành Động */}
-                                                    <td className="py-5 px-6">
-                                                        <div className="flex flex-col gap-1.5 items-start">
-                                                            <Link to={PATHS.ORDER_DETAIL(order.orderId)} className="text-[#c2a45a] hover:text-[#d4b465] text-[13px] font-medium transition-colors">
-                                                                Xem Chi Tiết
-                                                            </Link>
-                                                            {canCancel && (
-                                                                <button
-                                                                    onClick={() => openCancelModal(order.orderId, order.orderCode)}
-                                                                    className="text-red-400 hover:text-red-300 text-[13px] font-medium transition-colors"
-                                                                >
-                                                                    Hủy đơn hàng
-                                                                </button>
-                                                            )}
-                                                            {canReturn && (
-                                                                <button
-                                                                    onClick={() => setReturnModalOrder(order)}
-                                                                    className="text-orange-400 hover:text-orange-300 text-[13px] font-medium transition-colors"
-                                                                >
-                                                                    Yêu cầu trả hàng
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-
-                                        {/* Giữ chiều cao cố định cho Table */}
-                                        {Array.from({ length: itemsPerPage - currentOrders.length }).map((_, i) => (
-                                            <tr key={`empty-${i}`} className="h-[65px]">
-                                                <td colSpan="5">&nbsp;</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                            {/* Quick Search Input */}
+                            <div className="p-3 bg-primary/40 flex items-center gap-2.5">
+                                <Search className="w-4 h-4 text-textMuted shrink-0" />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
+                                    placeholder="Tìm kiếm theo mã đơn hàng (VLR-...) hoặc tên sản phẩm..."
+                                    className="w-full bg-transparent text-xs sm:text-sm text-textPrimary placeholder:text-textMuted focus:outline-none"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSearchChange('')}
+                                        className="text-textMuted hover:text-textPrimary p-1 transition-colors"
+                                        aria-label="Xóa từ khóa tìm kiếm"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                )}
                             </div>
                         </div>
+
+                        {filteredOrders.length === 0 ? (
+                            <div className="text-center py-14 px-4 border border-borderColor rounded-lg bg-secondary/50">
+                                <p className="text-sm text-textSecondary mb-4">
+                                    Không tìm thấy đơn hàng nào phù hợp{searchQuery.trim() ? ` với từ khóa "${searchQuery.trim()}"` : " ở trạng thái này"}.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        handleTabChange('all');
+                                        handleSearchChange('');
+                                    }}
+                                    className="px-4 py-2 rounded-lg text-xs font-medium border border-[#c2a45a]/50 text-[#c2a45a] hover:bg-[#c2a45a]/10 transition-colors"
+                                >
+                                    Xem tất cả đơn hàng
+                                </button>
+                            </div>
+                        ) : (
+                            <>
+                            {/* Order Cards (Responsive Desktop & Mobile) */}
+                            <div className="space-y-4">
+                                {currentOrders.map((order) => {
+                                    const normalizedStatus = (order.orderStatus || '').toLowerCase();
+                                    const orderItems = order.items || order.orderItems || [];
+                                    const visibleItems = orderItems.slice(0, 2);
+                                    const remainingCount = Math.max(0, orderItems.length - 2);
+                                    const totalQty = orderItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
+                                    const firstProductId = orderItems.find((i) => i.productId)?.productId;
+                                    const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
+                                    const canReturn = normalizedStatus === 'delivered';
+                                    const canCancel = normalizedStatus === 'pending' || normalizedStatus === 'paid';
+                                    const statusMeta = getOrderStatusMeta(order.orderStatus);
+
+                                    return (
+                                        <div
+                                            key={order.orderId}
+                                            className="rounded-xl border border-borderColor bg-secondary/50 hover:border-[#c2a45a]/45 transition-colors overflow-hidden shadow-xs"
+                                        >
+                                            {/* Card Header */}
+                                            <div className="px-4 sm:px-6 py-3.5 border-b border-borderColor bg-primary/35 flex flex-wrap items-center justify-between gap-2.5">
+                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                    <Link
+                                                        to={PATHS.ORDER_DETAIL(order.orderId)}
+                                                        className="text-sm font-bold text-textPrimary hover:text-[#c2a45a] tracking-wide transition-colors"
+                                                    >
+                                                        #{order.orderCode}
+                                                    </Link>
+                                                    <span className="text-xs text-textSecondary">
+                                                        {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                                                    </span>
+                                                    {order.paymentMethod && (
+                                                        <span className="px-2 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider bg-tertiary text-textSecondary border border-borderColor">
+                                                            {order.paymentMethod}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex items-center gap-2.5">
+                                                    {renderTimer(order)}
+                                                    <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold tracking-wide uppercase border ${statusMeta.badgeClass}`}>
+                                                        {statusMeta.label}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            {/* Card Body: Product List */}
+                                            <div className="divide-y divide-borderColor/60 px-4 sm:px-6">
+                                                {visibleItems.length > 0 ? (
+                                                    visibleItems.map((item, idx) => {
+                                                        const variantText = [item.color, item.size].filter(Boolean).join(' • ');
+                                                        const linePrice = item.subtotal ?? item.unitPrice ?? 0;
+                                                        return (
+                                                            <Link
+                                                                key={item.orderItemId || idx}
+                                                                to={PATHS.ORDER_DETAIL(order.orderId)}
+                                                                className="py-3.5 flex items-center gap-3.5 sm:gap-4 group"
+                                                            >
+                                                                <OrderItemThumbnail
+                                                                    src={item.imageUrl}
+                                                                    alt={item.productName || 'Sản phẩm'}
+                                                                    size="md"
+                                                                />
+                                                                <div className="flex-1 min-w-0">
+                                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                                        {item.comboId && (
+                                                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[#c2a45a]/15 text-[#c2a45a] border border-[#c2a45a]/30 shrink-0">
+                                                                                Combo
+                                                                            </span>
+                                                                        )}
+                                                                        <p className="text-sm font-medium text-textPrimary group-hover:text-[#c2a45a] transition-colors line-clamp-2">
+                                                                            {item.productName || 'Sản phẩm Velaro'}
+                                                                        </p>
+                                                                    </div>
+                                                                    <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-textSecondary">
+                                                                        {variantText && <span>Phân loại: {variantText}</span>}
+                                                                        <span>x{item.quantity || 1}</span>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="text-right shrink-0">
+                                                                    <p className="text-xs sm:text-sm font-semibold text-textPrimary whitespace-nowrap">
+                                                                        {Number(linePrice).toLocaleString('vi-VN')}&nbsp;₫
+                                                                    </p>
+                                                                </div>
+                                                            </Link>
+                                                        );
+                                                    })
+                                                ) : (
+                                                    <div className="py-4 text-xs text-textMuted">
+                                                        Không có thông tin sản phẩm chi tiết.
+                                                    </div>
+                                                )}
+
+                                                {remainingCount > 0 && (
+                                                    <Link
+                                                        to={PATHS.ORDER_DETAIL(order.orderId)}
+                                                        className="block py-2.5 text-center text-xs font-medium text-textSecondary hover:text-[#c2a45a] transition-colors"
+                                                    >
+                                                        + {remainingCount} sản phẩm khác trong đơn hàng
+                                                    </Link>
+                                                )}
+                                            </div>
+
+                                            {/* Card Footer */}
+                                            <div className="px-4 sm:px-6 py-3.5 border-t border-borderColor bg-primary/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                <div className="flex items-center gap-2 text-xs sm:text-sm text-textSecondary">
+                                                    <span>{totalQty > 0 ? `${totalQty} sản phẩm` : 'Đơn hàng'} · Thành tiền:</span>
+                                                    <span className="text-base sm:text-lg font-bold text-[#c2a45a] whitespace-nowrap">
+                                                        {(order.totalAmount || 0).toLocaleString('vi-VN')}&nbsp;₫
+                                                    </span>
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                                                    {canReview && (
+                                                        <Link
+                                                            to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
+                                                            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#c2a45a] text-white dark:text-black hover:bg-accentHover transition-colors"
+                                                        >
+                                                            Đánh giá
+                                                        </Link>
+                                                    )}
+                                                    <Link
+                                                        to={PATHS.ORDER_DETAIL(order.orderId)}
+                                                        className="px-3.5 py-2 rounded-lg text-xs font-medium border border-borderColor bg-primary text-textPrimary hover:border-[#c2a45a] hover:text-[#c2a45a] transition-colors"
+                                                    >
+                                                        Xem chi tiết
+                                                    </Link>
+                                                    {canReturn && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setReturnModalOrder(order)}
+                                                            className="px-3.5 py-2 rounded-lg text-xs font-medium border border-orange-400/40 text-orange-500 hover:bg-orange-500/10 transition-colors cursor-pointer"
+                                                        >
+                                                            Yêu cầu trả hàng
+                                                        </button>
+                                                    )}
+                                                    {canCancel && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openCancelModal(order.orderId, order.orderCode)}
+                                                            className="px-3.5 py-2 rounded-lg text-xs font-medium border border-red-400/40 text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                                        >
+                                                            Hủy đơn hàng
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                            </>
+                        )}
                     </>
                 )}
 

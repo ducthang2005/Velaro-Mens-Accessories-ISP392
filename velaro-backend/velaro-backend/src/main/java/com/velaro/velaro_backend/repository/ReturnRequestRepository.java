@@ -10,4 +10,5 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, In
     List<ReturnRequest> findByReturnStatusOrderByCreatedAtDesc(String status);
     List<ReturnRequest> findAllByOrderByCreatedAtDesc();
     boolean existsByOrderOrderIdAndReturnStatusIn(Integer orderId, List<String> statuses);
+    List<ReturnRequest> findByOrderOrderIdOrderByCreatedAtAsc(Integer orderId);
 }

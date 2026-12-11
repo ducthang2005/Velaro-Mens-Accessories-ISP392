@@ -31,6 +31,7 @@ public class ReturnService {
     private final ShipmentRepository shipmentRepository;
     private final ComboRepository comboRepository;
     private final NotificationDispatchService notificationDispatchService;
+    private final OrderStatusHistoryService orderStatusHistoryService;
 
     @org.springframework.beans.factory.annotation.Value("${app.frontend-url:https://velaro-mens-accessories.vercel.app}")
     private String frontendUrl;
@@ -150,8 +151,11 @@ public class ReturnService {
         returnRequestRepository.save(rr);
 
         Order order = rr.getOrder();
+        String previousStatus = order.getOrderStatus();
         order.setOrderStatus("returning");
         orderRepository.save(order);
+        orderStatusHistoryService.record(order, previousStatus, "returning", "STAFF",
+                "Đơn hàng đang được hoàn trả về cửa hàng");
     }
 
     @Transactional
@@ -200,8 +204,11 @@ public class ReturnService {
 
         // Chỉ khi bước này chạy xong (hoàn trả thành công) mới đồng bộ Order
         Order order = rr.getOrder();
+        String previousStatus = order.getOrderStatus();
         order.setOrderStatus("returned");
         orderRepository.save(order);
+        orderStatusHistoryService.record(order, previousStatus, "returned", "STAFF",
+                "Hoàn tiền thành công cho yêu cầu trả hàng (#" + rr.getReturnId() + ")");
 
         // Đưa thông báo & email hoàn tiền vào Outbox trong cùng transaction
         String customerEmail = order.getAccount().getEmail();

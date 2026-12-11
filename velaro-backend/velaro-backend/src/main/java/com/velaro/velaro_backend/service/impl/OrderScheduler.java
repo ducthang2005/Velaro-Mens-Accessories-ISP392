@@ -13,6 +13,7 @@ import com.velaro.velaro_backend.repository.OrderItemRepository;
 import com.velaro.velaro_backend.repository.UserVoucherRepository;
 import com.velaro.velaro_backend.repository.VoucherRepository;
 import com.velaro.velaro_backend.service.InventoryService;
+import com.velaro.velaro_backend.service.OrderStatusHistoryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -38,6 +39,7 @@ public class OrderScheduler {
     private final OrderItemRepository orderItemRepository;
     private final InventoryService inventoryService;
     private final NotificationDispatchService notificationDispatchService;
+    private final OrderStatusHistoryService orderStatusHistoryService;
 
     // Chạy mỗi phút
     @Scheduled(fixedRate = 60000)
@@ -72,8 +74,11 @@ public class OrderScheduler {
                 continue;
             }
 
+            String previousStatus = order.getOrderStatus();
             order.setOrderStatus("cancelled");
             orderRepository.save(order);
+            orderStatusHistoryService.record(order, previousStatus, "cancelled", "SYSTEM",
+                    "Đơn hàng tự động hủy do quá hạn thanh toán 15 phút");
 
             // Hoàn voucher nếu đơn hàng có áp dụng voucher
             if (order.getVoucher() != null) {

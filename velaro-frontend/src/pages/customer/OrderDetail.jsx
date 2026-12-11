@@ -1,9 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import {
+    ArrowLeft,
+    Clock,
+    CreditCard,
+    Loader2,
+    MessageCircle,
+    RotateCcw,
+    Star,
+    Truck,
+} from 'lucide-react';
 import orderService from '../../services/orderService';
 import { TrackingModal } from '../../components/shipment';
+import OrderTimeline from '../../components/order/OrderTimeline';
+import OrderItemThumbnail from '../../components/order/OrderItemThumbnail';
+import ReturnRequestModal from '../../components/order/ReturnRequestModal';
+import { OrderDetailSkeleton } from '../../components/common/VelaroLoader';
 import api from '../../services/api';
 import { API_ENDPOINTS } from '../../constants/apiEndpoints';
+import { PATHS } from '../../constants/paths';
+import { ROUTES } from '../../constants/routes';
+import { getOrderStatusMeta } from '../../constants/orderStatus';
 
 const OrderDetail = () => {
     const { id } = useParams();
@@ -12,6 +30,9 @@ const OrderDetail = () => {
     const [loading, setLoading] = useState(true);
     const [timeLeft, setTimeLeft] = useState(0);
     const [trackingOpen, setTrackingOpen] = useState(false);
+    const [returnModalOpen, setReturnModalOpen] = useState(false);
+    const [retryingPayment, setRetryingPayment] = useState(false);
+    const [refreshTick, setRefreshTick] = useState(0);
 
     const formatCleanAddress = (raw) => {
         if (!raw) return 'N/A';
@@ -64,7 +85,7 @@ const OrderDetail = () => {
         }, 5000);
 
         return () => clearInterval(interval);
-    }, [id]);
+    }, [id, refreshTick]);
 
     useEffect(() => {
         if (order && order.orderStatus === 'pending') {
@@ -93,15 +114,56 @@ const OrderDetail = () => {
         return `${m}:${s}`;
     };
 
-    if (loading) return <div className="p-8 text-center text-textSecondary bg-primary min-h-screen">Đang tải chi tiết đơn hàng...</div>;
+    const handleRetryPayment = async () => {
+        if (!order || retryingPayment) return;
+        const method = (order.paymentMethod || '').toLowerCase();
+        if (method === 'sepay') {
+            navigate(`/customer/checkout/bank-transfer/${order.orderCode}`, {
+                state: { amount: order.totalAmount },
+            });
+            return;
+        }
+
+        setRetryingPayment(true);
+        try {
+            const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
+                orderCode: order.orderCode,
+                amount: order.totalAmount,
+                redirectUrl: window.location.origin + '/customer/payments/return',
+                origin: window.location.origin,
+            });
+            if (res.data?.payUrl) {
+                window.location.href = res.data.payUrl;
+            } else {
+                toast.error('Không nhận được đường dẫn thanh toán mới.');
+            }
+        } catch {
+            toast.error('Không thể tạo yêu cầu thanh toán mới. Vui lòng thử lại sau.');
+        } finally {
+            setRetryingPayment(false);
+        }
+    };
+
+    if (loading) return <OrderDetailSkeleton />;
     if (!order) return <div className="p-8 text-center text-red-500 bg-primary min-h-screen">Không tìm thấy đơn hàng.</div>;
+
+    const normalizedStatus = (order.orderStatus || '').toLowerCase();
+    const statusMeta = getOrderStatusMeta(normalizedStatus);
+    const firstProductId = order.items?.find((i) => i.productId)?.productId;
+    const canReview = normalizedStatus === 'delivered' && Boolean(firstProductId);
+    const canReturn = normalizedStatus === 'delivered';
+    const isOnlinePending = normalizedStatus === 'pending' && order.paymentMethod !== 'COD';
+    const canRetryPayment =
+        (normalizedStatus === 'pending' || normalizedStatus === 'failed')
+        && order.paymentMethod !== 'COD'
+        && !(normalizedStatus === 'pending' && timeLeft === 0);
 
     return (
         <div className="max-w-5xl mx-auto p-6 md:p-10 mt-10 mb-20 bg-primary text-textSecondary rounded-xl border border-borderColor shadow-[0_8px_30px_rgba(0,0,0,0.04)] relative overflow-hidden">
             {/* Ambient Background Glow */}
             <div className="absolute top-0 left-1/4 w-96 h-96 bg-accentGold/5 rounded-full blur-[100px] pointer-events-none"></div>
 
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-borderColor pb-8 mb-10 gap-6 relative z-10">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-borderColor pb-8 mb-8 gap-6 relative z-10">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-light text-textPrimary tracking-widest uppercase">
                         ĐƠN HÀNG <span className="font-bold text-[#D4AF37]">#{order.orderCode}</span>
@@ -111,9 +173,83 @@ const OrderDetail = () => {
                         Đã đặt lúc: {new Date(order.createdAt).toLocaleString('vi-VN')}
                     </p>
                 </div>
-                <Link to="/customer/orders" className="px-5 py-2 rounded-none border border-borderColor text-textSecondary hover:text-textPrimary hover:border-accentGold hover:bg-tertiary transition-all text-xs uppercase tracking-widest font-medium flex items-center gap-2">
-                    &larr; Lịch sử mua hàng
+                <Link
+                    to={ROUTES.ORDERS}
+                    className="px-4 py-2.5 rounded-lg border border-borderColor bg-secondary/50 text-textSecondary hover:text-textPrimary hover:border-[#c2a45a] hover:bg-tertiary transition-all text-xs font-medium inline-flex items-center gap-2"
+                >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Lịch sử mua hàng
                 </Link>
+            </div>
+
+            {/* Order Lifecycle Timeline */}
+            <OrderTimeline order={order} />
+
+            {/* Quick Action Strip */}
+            <div className="bg-secondary rounded-lg px-6 py-4 border border-borderColor mb-8 flex flex-wrap items-center justify-between gap-3 relative z-10">
+                <p className="text-xs text-textSecondary">
+                    Trạng thái hiện tại:{" "}
+                    <span className="font-semibold text-textPrimary">{statusMeta.label}</span>
+                    {order.trackingCode && (
+                        <>
+                            {" "}· Mã vận đơn:{" "}
+                            <span className="font-mono font-semibold text-accentGold">{order.trackingCode}</span>
+                        </>
+                    )}
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {canRetryPayment && (
+                        <button
+                            type="button"
+                            onClick={handleRetryPayment}
+                            disabled={retryingPayment}
+                            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#c2a45a] text-white dark:text-black hover:bg-accentHover transition-colors inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
+                        >
+                            {retryingPayment ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                                <CreditCard className="w-3.5 h-3.5" />
+                            )}
+                            <span>{retryingPayment ? 'Đang chuyển hướng...' : 'Thanh toán lại'}</span>
+                        </button>
+                    )}
+                    {canReview && (
+                        <Link
+                            to={`${PATHS.PRODUCT_DETAIL(firstProductId)}?focus=review-form`}
+                            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#c2a45a] text-white dark:text-black hover:bg-accentHover transition-colors inline-flex items-center gap-1.5 shadow-xs"
+                        >
+                            <Star className="w-3.5 h-3.5" />
+                            <span>Đánh giá sản phẩm</span>
+                        </Link>
+                    )}
+                    {order.trackingCode && (
+                        <button
+                            type="button"
+                            onClick={() => setTrackingOpen(true)}
+                            className="px-4 py-2 rounded-lg text-xs font-medium border border-borderColor bg-primary text-textPrimary hover:border-accentGold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <Truck className="w-3.5 h-3.5 text-accentGold" />
+                            <span>Theo dõi vận đơn</span>
+                        </button>
+                    )}
+                    {canReturn && (
+                        <button
+                            type="button"
+                            onClick={() => setReturnModalOpen(true)}
+                            className="px-4 py-2 rounded-lg text-xs font-medium border border-orange-400/50 text-orange-500 hover:bg-orange-500/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Yêu cầu trả hàng</span>
+                        </button>
+                    )}
+                    <Link
+                        to={ROUTES.CUSTOMER_SUPPORT}
+                        className="px-4 py-2 rounded-lg text-xs font-medium border border-borderColor bg-primary/60 text-textSecondary hover:text-textPrimary hover:border-accentGold transition-colors inline-flex items-center gap-1.5"
+                    >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>Liên hệ hỗ trợ</span>
+                    </Link>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12 relative z-10">
@@ -138,67 +274,38 @@ const OrderDetail = () => {
                             <p className="text-textSecondary text-sm font-light leading-relaxed">{formatCleanAddress(order.customerAddress)}</p>
                         </div>
                         <div className="col-span-2">
-                            <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-2">Trạng thái đơn hàng</p>
-                            <div className="flex flex-row items-stretch gap-2 overflow-x-auto custom-scrollbar pb-1">
-                                <span className={`inline-flex py-2 px-3 rounded-none text-[10px] font-bold tracking-wider uppercase items-center justify-center border whitespace-nowrap ${(order.orderStatus === 'completed' || order.orderStatus === 'delivered' || order.orderStatus === 'returned') ? 'bg-emerald-100 text-emerald-600 border-emerald-200' :
-                                        (order.orderStatus === 'failed' || order.orderStatus === 'cancelled') ? 'bg-red-100 text-red-600 border-red-200' :
-                                            (order.orderStatus === 'shipping') ? 'bg-blue-100 text-blue-600 border-blue-200' :
-                                                (order.orderStatus === 'paid') ? 'bg-blue-100 text-blue-600 border-blue-200' :
-                                                    (order.orderStatus === 'confirmed') ? 'bg-cyan-100 text-cyan-600 border-cyan-200' :
-                                                        (order.orderStatus === 'processing') ? 'bg-amber-100 text-amber-600 border-amber-200' :
-                                                            (order.orderStatus === 'returning') ? 'bg-purple-100 text-purple-600 border-purple-200' :
-                                                                'bg-tertiary text-textSecondary border-borderColor'
-                                    }`}>
-                                    {order.orderStatus === 'completed' ? 'Hoàn Thành' :
-                                        order.orderStatus === 'delivered' ? 'Đã Giao Hàng' :
-                                            order.orderStatus === 'shipping' ? 'Đang Giao Hàng' :
-                                                order.orderStatus === 'paid' ? 'Đã Thanh Toán' :
-                                                    order.orderStatus === 'confirmed' ? 'Đã Xác Nhận' :
-                                                        order.orderStatus === 'processing' ? 'Đang Chuẩn Bị Hàng' :
-                                                            order.orderStatus === 'returning' ? 'Đang Hoàn Trả' :
-                                                                order.orderStatus === 'returned' ? 'Hoàn Trả Thành Công' :
-                                                                    order.orderStatus === 'failed' ? 'Thất Bại' :
-                                                                        order.orderStatus === 'cancelled' ? 'Đã Hủy' : 'Chờ Xử Lý'}
+                            <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-2.5">Trạng thái đơn hàng</p>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <span className={`inline-flex py-1.5 px-3.5 rounded-full text-[11px] font-semibold tracking-wide uppercase items-center justify-center border ${statusMeta.badgeClass}`}>
+                                    {statusMeta.label}
                                 </span>
 
-                                {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft > 0 && (
-                                    <span className="text-red-600 text-[11px] font-medium flex items-center justify-center bg-red-50 px-3 py-2 border border-red-200 whitespace-nowrap">
-                                        Hết hạn sau: {formatTime(timeLeft)}
+                                {isOnlinePending && timeLeft > 0 && (
+                                    <span className="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400 text-[11px] font-medium bg-red-50 dark:bg-red-950/30 px-3.5 py-1.5 rounded-full border border-red-200 dark:border-red-900/60">
+                                        <Clock className="w-3.5 h-3.5" />
+                                        <span>Hết hạn sau: {formatTime(timeLeft)}</span>
                                     </span>
                                 )}
 
-                                {order.orderStatus === 'pending' && order.paymentMethod !== 'COD' && timeLeft === 0 && (
-                                    <span className="text-textSecondary text-[11px] italic flex items-center px-2 py-2">
+                                {isOnlinePending && timeLeft === 0 && (
+                                    <span className="text-textMuted text-xs italic px-1 py-1">
                                         Đơn hàng đã hết hạn
                                     </span>
                                 )}
 
-                                {(order.orderStatus === 'pending' || order.orderStatus === 'failed') && order.paymentMethod !== 'COD' && !(order.orderStatus === 'pending' && timeLeft === 0) && (
+                                {canRetryPayment && (
                                     <button
-                                        onClick={async () => {
-                                            const method = (order.paymentMethod || '').toLowerCase();
-                                            if (method === 'sepay') {
-                                                navigate(`/customer/checkout/bank-transfer/${order.orderCode}`, { state: { amount: order.totalAmount } });
-                                                return;
-                                            }
-                                            
-                                            try {
-                                                const res = await api.post(API_ENDPOINTS.PAYMENT_RETRY, {
-                                                    orderCode: order.orderCode,
-                                                    amount: order.totalAmount,
-                                                    redirectUrl: window.location.origin + '/customer/payments/return',
-                                                    origin: window.location.origin
-                                                });
-                                                if (res.data && res.data.payUrl) {
-                                                    window.location.href = res.data.payUrl;
-                                                }
-                                            } catch (err) {
-                                                alert("Không thể tạo yêu cầu thanh toán mới. Vui lòng thử lại sau.");
-                                            }
-                                        }}
-                                        className="px-4 py-2 bg-accentGold hover:bg-accentHover text-black rounded-none text-xs font-bold uppercase tracking-wider transition-colors w-fit shadow-lg whitespace-nowrap shrink-0"
+                                        type="button"
+                                        onClick={handleRetryPayment}
+                                        disabled={retryingPayment}
+                                        className="px-4 py-2 bg-[#c2a45a] hover:bg-accentHover text-white dark:text-black rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-60"
                                     >
-                                        Thử thanh toán lại
+                                        {retryingPayment ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <CreditCard className="w-3.5 h-3.5" />
+                                        )}
+                                        <span>{retryingPayment ? 'Đang chuyển hướng...' : 'Thử thanh toán lại'}</span>
                                     </button>
                                 )}
                             </div>
@@ -224,14 +331,14 @@ const OrderDetail = () => {
                         </div>
                         <div className="col-span-2">
                             <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-1.5">Phí vận chuyển</p>
-                            <p className="text-emerald-500 text-sm font-medium">{(order.shippingFee || 0) === 0 ? 'Miễn phí' : `${(order.shippingFee).toLocaleString('vi-VN')} ₫`}</p>
+                            <p className="text-emerald-500 text-sm font-medium whitespace-nowrap">{(order.shippingFee || 0) === 0 ? 'Miễn phí' : `${(order.shippingFee).toLocaleString('vi-VN')}\u00A0₫`}</p>
                         </div>
                     </div>
 
                     <div className="mt-8 pt-6 border-t border-borderColor">
                         <p className="text-[10px] font-bold text-textSecondary uppercase tracking-widest mb-2">Tổng thanh toán</p>
-                        <p className="text-2xl font-bold tracking-wide text-accentGold">
-                            {order.totalAmount.toLocaleString('vi-VN')} ₫
+                        <p className="text-2xl font-bold tracking-wide text-accentGold whitespace-nowrap">
+                            {order.totalAmount.toLocaleString('vi-VN')}&nbsp;₫
                         </p>
                     </div>
                 </div>
@@ -258,7 +365,12 @@ const OrderDetail = () => {
                             <tbody className="text-textSecondary text-sm">
                                 {order.items && order.items.map((item, idx) => (
                                     <tr key={item.orderItemId} className={`hover:bg-tertiary transition-colors ${idx !== order.items.length - 1 ? 'border-b border-borderColor' : ''}`}>
-                                        <td className="py-5 px-6 font-medium text-textPrimary flex items-center gap-4">
+                                        <td className="py-5 px-6 font-medium text-textPrimary flex items-center gap-3.5">
+                                            <OrderItemThumbnail
+                                                src={item.imageUrl}
+                                                alt={item.productName || 'Sản phẩm'}
+                                                size="sm"
+                                            />
                                             <div>
                                                 <p className="text-sm font-bold tracking-wide">{item.productName}</p>
                                                 <p className="text-xs text-textSecondary mt-1 block md:hidden">{item.color || '-'} / {item.size || '-'}</p>
@@ -267,9 +379,9 @@ const OrderDetail = () => {
                                         <td className="py-5 px-6 text-center text-textSecondary hidden md:table-cell text-xs">
                                             {item.color || '-'} {item.size ? `• ${item.size}` : ''}
                                         </td>
-                                        <td className="py-5 px-6 text-center text-textSecondary text-xs">{item.unitPrice.toLocaleString('vi-VN')} ₫</td>
+                                        <td className="py-5 px-6 text-center text-textSecondary text-xs whitespace-nowrap">{item.unitPrice.toLocaleString('vi-VN')}&nbsp;₫</td>
                                         <td className="py-5 px-6 text-center font-medium text-textPrimary">{item.quantity}</td>
-                                        <td className="py-5 px-6 text-right font-bold text-accentGold">{item.subtotal.toLocaleString('vi-VN')} ₫</td>
+                                        <td className="py-5 px-6 text-right font-bold text-accentGold whitespace-nowrap">{item.subtotal.toLocaleString('vi-VN')}&nbsp;₫</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -284,6 +396,17 @@ const OrderDetail = () => {
                 onClose={() => setTrackingOpen(false)}
                 defaultOrderNumber={order.trackingCode || ''}
             />
+
+            {returnModalOpen && (
+                <ReturnRequestModal
+                    order={order}
+                    onClose={() => setReturnModalOpen(false)}
+                    onSuccess={() => {
+                        setReturnModalOpen(false);
+                        setRefreshTick((t) => t + 1);
+                    }}
+                />
+            )}
         </div>
     );
 };

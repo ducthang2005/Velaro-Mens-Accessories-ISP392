@@ -6,6 +6,7 @@ import com.velaro.velaro_backend.notification.enums.NotificationCategory;
 import com.velaro.velaro_backend.notification.event.NotificationRequestedEvent;
 import com.velaro.velaro_backend.notification.service.NotificationDispatchService;
 import com.velaro.velaro_backend.repository.OrderRepository;
+import com.velaro.velaro_backend.service.OrderStatusHistoryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -23,6 +24,7 @@ public class DeliverySimulationScheduler {
 
     private final OrderRepository orderRepository;
     private final NotificationDispatchService notificationDispatchService;
+    private final OrderStatusHistoryService orderStatusHistoryService;
     private final Random random = new Random();
 
     // Chạy mỗi 30 giây để kiểm tra và cập nhật
@@ -62,8 +64,11 @@ public class DeliverySimulationScheduler {
                 int chance = random.nextInt(100) + 1; // 1 to 100
                 
                 if (chance <= 10) {
+                    String previousStatus = order.getOrderStatus();
                     order.setOrderStatus("cancelled");
                     orderRepository.save(order);
+                    orderStatusHistoryService.record(order, previousStatus, "cancelled", "SYSTEM",
+                            "Giao hàng thất bại và quay đầu hoàn kho");
                     
                     // Gửi thông báo
                     notificationDispatchService.enqueue(NotificationRequestedEvent.builder()
@@ -82,8 +87,11 @@ public class DeliverySimulationScheduler {
                             .build());
                     log.info("Simulation: Đơn hàng {} giao THẤT BẠI (khoảng cách {}km, thời gian {}s)", order.getOrderCode(), distanceKm, expectedDeliverySeconds);
                 } else {
+                    String previousStatus = order.getOrderStatus();
                     order.setOrderStatus("delivered");
                     orderRepository.save(order);
+                    orderStatusHistoryService.record(order, previousStatus, "delivered", "CARRIER",
+                            "Đơn hàng đã được giao thành công đến bạn");
                     
                     // Gửi thông báo
                     notificationDispatchService.enqueue(NotificationRequestedEvent.builder()

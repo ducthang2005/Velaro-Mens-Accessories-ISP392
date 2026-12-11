@@ -29,5 +29,6 @@ class FlywayMigrationTest {
         assertTrue(versions.contains("3"), "Expected Flyway migration version 3");
         assertTrue(versions.contains("4"), "Expected Flyway migration version 4");
         assertTrue(versions.contains("5"), "Expected Flyway migration version 5");
+        assertTrue(versions.contains("6"), "Expected Flyway migration version 6");
     }
 }

@@ -12,6 +12,7 @@ import com.velaro.velaro_backend.notification.service.NotificationDispatchServic
 import com.velaro.velaro_backend.service.EmailService;
 import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.OrderService;
+import com.velaro.velaro_backend.service.OrderStatusHistoryService;
 import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,6 +46,8 @@ public class OrderServiceImpl implements OrderService {
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
     private final ShipmentRepository shipmentRepository;
+    private final ReturnRequestRepository returnRequestRepository;
+    private final OrderStatusHistoryService orderStatusHistoryService;
     private final InventoryService inventoryService;
     private final ComboRepository comboRepository;
     private final ProductImageRepository productImageRepository;
@@ -117,6 +120,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         Order savedOrder = orderRepository.save(order);
+        orderStatusHistoryService.record(savedOrder, null, "pending", "CUSTOMER", "Đơn hàng đã được đặt");
 
         for (CartItem item : cartItems) {
             if (item.getVariant() != null) {
@@ -183,11 +187,13 @@ public class OrderServiceImpl implements OrderService {
         }
 
         boolean isSuccess = "00".equals(responseCode);
+        String previousStatus = order.getOrderStatus();
 
         Map<String, Object> emailParams = null;
         if (isSuccess) {
             order.setOrderStatus("paid");
             orderRepository.save(order);
+            orderStatusHistoryService.record(order, previousStatus, "paid", "PAYMENT_GATEWAY", "Thanh toán thành công qua VNPAY");
             try {
                 OrderDetailResponse detail = getOrderDetail(order.getAccount().getEmail(), order.getOrderId());
                 emailParams = EmailService.buildOrderConfirmationParams(detail, frontendUrl);
@@ -196,6 +202,8 @@ public class OrderServiceImpl implements OrderService {
             }
         } else {
             order.setOrderStatus("failed");
+            orderStatusHistoryService.record(order, previousStatus, "failed", "PAYMENT_GATEWAY",
+                    "Thanh toán VNPAY thất bại (Mã: " + responseCode + ")");
             if (order.getVoucher() != null) {
                 Voucher v = order.getVoucher();
                 v.setUsedCount(Math.max(0, v.getUsedCount() - 1));
@@ -578,6 +586,11 @@ public class OrderServiceImpl implements OrderService {
         }).collect(Collectors.toList());
 
         res.setItems(itemDtos);
+
+        Shipment shipment = shipmentRepository.findByOrderOrderId(orderId).orElse(null);
+        List<ReturnRequest> returnRequests = returnRequestRepository.findByOrderOrderIdOrderByCreatedAtAsc(orderId);
+        res.setTimeline(orderStatusHistoryService.getTimelineForOrder(order, payments, shipment, returnRequests));
+
         return res;
     }
 
@@ -591,8 +604,10 @@ public class OrderServiceImpl implements OrderService {
         if (!order.getAccount().getAccountId().equals(account.getAccountId())) {
             throw new RuntimeException("No permission");
         }
+        String previousStatus = order.getOrderStatus();
         order.setOrderStatus("completed");
         orderRepository.save(order);
+        orderStatusHistoryService.record(order, previousStatus, "completed", "CUSTOMER", "Khách hàng xác nhận đã nhận hàng");
     }
 
     @Override
@@ -600,10 +615,13 @@ public class OrderServiceImpl implements OrderService {
     public void assignTracking(int orderId, String trackingCode, String shippingService) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+        String previousStatus = order.getOrderStatus();
         order.setTrackingCode(trackingCode);
         order.setShippingService(shippingService);
         order.setOrderStatus("shipping");
         orderRepository.save(order);
+        orderStatusHistoryService.record(order, previousStatus, "shipping", "STAFF",
+                "Đã giao cho ĐVVC (" + (shippingService != null ? shippingService : "GHN") + " - " + trackingCode + ")");
 
         // Update or Create Shipment
         Shipment shipment = shipmentRepository.findByOrderOrderId(orderId).orElse(new Shipment());
@@ -636,8 +654,10 @@ public class OrderServiceImpl implements OrderService {
     public void updateOrderStatus(int orderId, String status) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+        String previousStatus = order.getOrderStatus();
         order.setOrderStatus(status);
         orderRepository.save(order);
+        orderStatusHistoryService.record(order, previousStatus, status, "STAFF", describeStaffStatusNote(status));
 
         if ("delivered".equals(status)) {
             Shipment shipment = shipmentRepository.findByOrderOrderId(orderId).orElse(new Shipment());
@@ -674,6 +694,21 @@ public class OrderServiceImpl implements OrderService {
                             "frontendUrl", frontendUrl))
                     .build());
         }
+    }
+
+    private String describeStaffStatusNote(String status) {
+        if (status == null) {
+            return "Cập nhật trạng thái đơn hàng";
+        }
+        return switch (status.toLowerCase()) {
+            case "confirmed" -> "Cửa hàng đã xác nhận đơn và chuẩn bị hàng";
+            case "processing" -> "Đơn hàng đang được đóng gói";
+            case "shipping" -> "Đơn hàng đang được giao tới khách hàng";
+            case "delivered" -> "Đơn hàng đã được giao thành công";
+            case "completed" -> "Đơn hàng đã hoàn thành";
+            case "cancelled" -> "Đơn hàng đã bị hủy bởi cửa hàng";
+            default -> "Cập nhật trạng thái đơn hàng";
+        };
     }
 
     private BigDecimal calculateDiscountAmount(Voucher voucher, BigDecimal subtotal) {
@@ -714,6 +749,7 @@ public class OrderServiceImpl implements OrderService {
 
         order.setOrderStatus("cancelled");
         orderRepository.save(order);
+        orderStatusHistoryService.record(order, status, "cancelled", "CUSTOMER", "Khách hàng hủy đơn hàng");
 
         // Hoàn voucher nếu có
         if (order.getVoucher() != null) {
@@ -782,6 +818,7 @@ public class OrderServiceImpl implements OrderService {
             // BR-18: Hủy đơn hàng và hoàn voucher
             order.setOrderStatus("cancelled");
             orderRepository.save(order);
+            orderStatusHistoryService.record(order, currentStatus, "cancelled", "CARRIER", "Đơn hàng bị hủy bởi hệ thống GHN");
 
             if (order.getVoucher() != null) {
                 Voucher voucher = order.getVoucher();
@@ -832,6 +869,8 @@ public class OrderServiceImpl implements OrderService {
         } else if ("return".equalsIgnoreCase(status) || "returned".equalsIgnoreCase(status)) {
             order.setOrderStatus("returned");
             orderRepository.save(order);
+            orderStatusHistoryService.record(order, currentStatus, "returned", "CARRIER",
+                    "Đơn hàng giao không thành công và đang được hoàn về kho");
 
             Shipment shipment = shipmentRepository.findByOrderOrderId(order.getOrderId()).orElse(null);
             if (shipment != null) {

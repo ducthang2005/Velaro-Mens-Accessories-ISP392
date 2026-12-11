@@ -31,4 +31,7 @@ public class OrderDetailResponse {
 
     // Items
     private List<OrderItemDto> items;
+
+    // Lifecycle timeline
+    private List<OrderStatusHistoryDto> timeline;
 }

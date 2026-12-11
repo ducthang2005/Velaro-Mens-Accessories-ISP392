@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,6 +32,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductImageRepository productImageRepository;
     private final ReviewRepository reviewRepository;
     private final InventoryService inventoryService;
+    private final InventoryRepository inventoryRepository;
     // ===== PRODUCT =====
 
     @Override
@@ -49,9 +51,13 @@ public class ProductServiceImpl implements ProductService {
                 .findByProductProductIdIn(productIds)
                 .stream().collect(Collectors.groupingBy(img -> img.getProduct().getProductId()));
 
-        java.util.Map<Integer, List<ProductVariant>> variantsMap = variantRepository
-                .findByProductProductIdIn(productIds)
-                .stream().collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
+        List<ProductVariant> allVariants = variantRepository.findByProductProductIdIn(productIds);
+        java.util.Map<Integer, List<ProductVariant>> variantsMap = allVariants.stream()
+                .collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
+        List<Integer> allVariantIds = allVariants.stream()
+                .map(ProductVariant::getVariantId)
+                .toList();
+        Map<Integer, Integer> stockMap = fetchStockMap(allVariantIds);
 
         java.util.Map<Integer, Object[]> reviewsMap = reviewRepository.getReviewStatsByProductIds(productIds)
                 .stream().collect(Collectors.toMap(
@@ -69,7 +75,7 @@ public class ProductServiceImpl implements ProductService {
             Long reviewCount = reviewStats != null && reviewStats[2] != null ? ((Number) reviewStats[2]).longValue()
                     : 0L;
 
-            return buildProductResponse(p, images, variants, avgRating, reviewCount);
+            return buildProductResponse(p, images, variants, avgRating, reviewCount, stockMap);
         }).collect(Collectors.toList());
     }
 
@@ -138,10 +144,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<ProductVariantResponse> getVariantsByProductId(int productId) {
-        return variantRepository.findByProductProductId(productId)
+        List<ProductVariant> activeVariants = variantRepository.findByProductProductId(productId)
                 .stream()
                 .filter(v -> !"deleted".equals(v.getStatus()))
-                .map(this::toVariantResponse)
+                .toList();
+        List<Integer> variantIds = activeVariants.stream()
+                .map(ProductVariant::getVariantId)
+                .toList();
+        Map<Integer, Integer> stockMap = fetchStockMap(variantIds);
+        return activeVariants.stream()
+                .map(v -> toVariantResponse(v, stockMap.getOrDefault(v.getVariantId(), 0)))
                 .collect(Collectors.toList());
     }
 
@@ -285,17 +297,30 @@ public class ProductServiceImpl implements ProductService {
 
     // ===== MAPPERS =====
 
+    private Map<Integer, Integer> fetchStockMap(Collection<Integer> variantIds) {
+        if (variantIds == null || variantIds.isEmpty()) {
+            return Map.of();
+        }
+        return inventoryRepository.findQuantitiesByVariantIds(variantIds).stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).intValue(),
+                        row -> row[1] != null ? ((Number) row[1]).intValue() : 0,
+                        (a, b) -> a));
+    }
+
     private ProductResponse toProductResponse(Product p) {
         List<ProductImage> images = productImageRepository.findByProductProductId(p.getProductId());
         var variants = variantRepository.findByProductProductId(p.getProductId())
                 .stream().filter(v -> !"deleted".equals(v.getStatus())).collect(Collectors.toList());
+        Map<Integer, Integer> stockMap = fetchStockMap(
+                variants.stream().map(ProductVariant::getVariantId).toList());
         Double avgRating = reviewRepository.getAverageRatingByProductId(p.getProductId());
         Long reviewCount = reviewRepository.countByProductProductId(p.getProductId());
-        return buildProductResponse(p, images, variants, avgRating != null ? avgRating : 0.0, reviewCount);
+        return buildProductResponse(p, images, variants, avgRating != null ? avgRating : 0.0, reviewCount, stockMap);
     }
 
     private ProductResponse buildProductResponse(Product p, List<ProductImage> images, List<ProductVariant> variants,
-            Double avgRating, Long reviewCount) {
+            Double avgRating, Long reviewCount, Map<Integer, Integer> stockMap) {
         ProductResponse res = new ProductResponse();
         res.setProductId(p.getProductId());
         res.setCategoryName(p.getCategory().getCategoryName());
@@ -325,7 +350,7 @@ public class ProductServiceImpl implements ProductService {
                         .orElse(java.math.BigDecimal.ZERO));
 
         int totalStock = variants.stream()
-                .mapToInt(v -> inventoryService.getInventoryByVariantId(v.getVariantId()).getQuantity())
+                .mapToInt(v -> stockMap.getOrDefault(v.getVariantId(), 0))
                 .sum();
         res.setTotalStock(totalStock);
 
@@ -336,6 +361,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private ProductVariantResponse toVariantResponse(ProductVariant v) {
+        int stockQty = inventoryService.getInventoryByVariantId(v.getVariantId()).getQuantity();
+        return toVariantResponse(v, stockQty);
+    }
+
+    private ProductVariantResponse toVariantResponse(ProductVariant v, int stockQty) {
         ProductVariantResponse res = new ProductVariantResponse();
         res.setVariantId(v.getVariantId());
         res.setProductId(v.getProduct().getProductId());
@@ -345,7 +375,7 @@ public class ProductServiceImpl implements ProductService {
         res.setColor(v.getColor());
         res.setPrice(v.getPrice());
         res.setWeight(v.getWeight());
-        res.setStockQuantity(inventoryService.getInventoryByVariantId(v.getVariantId()).getQuantity());
+        res.setStockQuantity(stockQty);
         res.setStatus(v.getStatus());
         return res;
     }

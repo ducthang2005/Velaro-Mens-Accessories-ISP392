@@ -3,6 +3,8 @@ import productService from "../../services/productService";
 import categoryService from "../../services/categoryService";
 import brandService from "../../services/brandService";
 import { toast } from "react-toastify";
+import { TablePageSkeleton } from "../../components/common/VelaroLoader";
+import ProductFormModal from "../../components/manager/ProductFormModal";
 
 export default function ProductList({ isActive }) {
   const [products, setProducts] = useState([]);
@@ -177,23 +179,19 @@ export default function ProductList({ isActive }) {
     setGalleryFiles([]);
     setGalleryPreviews([]);
 
-    // Load ảnh hiện tại
-    try {
-      const images = await productService.getImages(product.productId);
-      setExistingImages(images);
-    } catch {
-      setExistingImages([]);
-    }
+    // Load ảnh và biến thể hiện tại song song
+    const [imagesResult, variantsResult] = await Promise.allSettled([
+      productService.getImages(product.productId),
+      productService.getVariants(product.productId),
+    ]);
 
-    // Load biến thể hiện tại
-    try {
-      const variants = await productService.getVariants(product.productId);
-      if (variants && variants.length > 0) {
-        setVariants(variants);
-      } else {
-        setVariants([{ sku: "", size: "", color: "", price: "", status: "active" }]);
-      }
-    } catch {
+    setExistingImages(imagesResult.status === "fulfilled" ? imagesResult.value : []);
+
+    const loadedVariants =
+      variantsResult.status === "fulfilled" ? variantsResult.value : null;
+    if (loadedVariants && loadedVariants.length > 0) {
+      setVariants(loadedVariants);
+    } else {
       setVariants([{ sku: "", size: "", color: "", price: "", status: "active" }]);
     }
 
@@ -220,6 +218,15 @@ export default function ProductList({ isActive }) {
       setFormError("Vui lòng điền đầy đủ thông tin bắt buộc.");
       return;
     }
+
+    const activeVariants = variants.filter((v) => v.price !== "" && v.price !== null && v.price !== undefined);
+    for (const v of activeVariants) {
+      if (parseFloat(v.price) <= 0 || Number.isNaN(parseFloat(v.price))) {
+        setFormError("Giá sản phẩm phải là số dương.");
+        return;
+      }
+    }
+
     setSubmitting(true);
     setFormError("");
     try {
@@ -237,35 +244,25 @@ export default function ProductList({ isActive }) {
         currentProductId = result.productId;
       }
 
-      for (const v of variants) {
-        if (!v.price) continue;
-        if (parseFloat(v.price) <= 0) {
-          setFormError("Giá sản phẩm phải là số dương.");
-          setSubmitting(false);
-          return;
-        }
-        const varPayload = {
-          productId: currentProductId,
-          sku: v.sku || null,
-          size: v.size || null,
-          color: v.color || null,
-          price: parseFloat(v.price),
-          status: v.status || "active",
-        };
-        if (v.variantId) {
-          await productService.updateVariant(
-            v.variantId,
-            varPayload
-          );
-        } else {
-          await productService.createVariant(
-            varPayload
-          );
-        }
-      }
+      const variantPromises = [
+        ...activeVariants.map((v) => {
+          const varPayload = {
+            productId: currentProductId,
+            sku: v.sku || null,
+            size: v.size || null,
+            color: v.color || null,
+            price: parseFloat(v.price),
+            status: v.status || "active",
+          };
+          return v.variantId
+            ? productService.updateVariant(v.variantId, varPayload)
+            : productService.createVariant(varPayload);
+        }),
+        ...deletedVariants.map((id) => productService.deleteVariant(id)),
+      ];
 
-      for (const id of deletedVariants) {
-        await productService.deleteVariant(id);
+      if (variantPromises.length > 0) {
+        await Promise.all(variantPromises);
       }
 
       // Upload thumbnail mới
@@ -297,7 +294,7 @@ export default function ProductList({ isActive }) {
     }
   };
 
-  if (loading) return <div className="p-6">Đang tải...</div>;
+  if (loading) return <TablePageSkeleton title="Quản lý Sản phẩm" />;
   if (error) return <div className="p-6 text-red-500">{error}</div>;
 
   const filteredProducts = products.filter((p) => {
@@ -404,7 +401,7 @@ export default function ProductList({ isActive }) {
                       </button>
                       <button onClick={() => handleDelete(p.productId)}
                         className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
-                        title="Xóa khách hàng"
+                        title="Xóa sản phẩm"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                       </button>
@@ -436,218 +433,33 @@ export default function ProductList({ isActive }) {
       </div>
 
       {/* ── MODAL ── */}
-      {showModal && (
-        <div className="fixed inset-0 bg-primary/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-black">{editingId ? "Sửa sản phẩm" : "Thêm sản phẩm mới"}</h2>
-              <button onClick={resetModal} className="text-textMuted hover:text-red-500 text-2xl leading-none" title="Hủy">
-                &times;
-              </button>
-            </div>
-
-            {formError && <p className="text-red-500 text-sm mb-3">{formError}</p>}
-
-            <div className="flex flex-col gap-3">
-              {/* Tên */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">Tên sản phẩm *</label>
-                <input
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  value={form.productName}
-                  onChange={e => setForm(prev => ({ ...prev, productName: e.target.value }))}
-                  placeholder="Nhập tên sản phẩm"
-                />
-              </div>
-
-              {/* Mô tả */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">Mô tả</label>
-                <textarea
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  rows={3}
-                  value={form.description}
-                  onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Nhập mô tả sản phẩm"
-                />
-              </div>
-
-              {/* Danh mục */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">Danh mục *</label>
-                <select
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  value={form.categoryId}
-                  onChange={e => setForm(prev => ({ ...prev, categoryId: e.target.value }))}
-                >
-                  <option value="">-- Chọn danh mục --</option>
-                  {categories.map(c => (
-                    <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Thương hiệu */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">Thương hiệu *</label>
-                <select
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  value={form.brandId}
-                  onChange={e => setForm(prev => ({ ...prev, brandId: e.target.value }))}
-                >
-                  <option value="">-- Chọn thương hiệu --</option>
-                  {brands.map(b => (
-                    <option key={b.brandId} value={b.brandId}>{b.brandName}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Trạng thái */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">Trạng thái</label>
-                <select
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                  value={form.status}
-                  onChange={e => setForm(prev => ({ ...prev, status: e.target.value }))}
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
-
-              {/* ── Ảnh hiện tại (chỉ khi sửa) ── */}
-              {editingId && existingImages.length > 0 && (
-                <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-2">
-                    Ảnh hiện tại ({existingImages.length} ảnh)
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {existingImages.map(img => (
-                      <div key={img.imageId} className="relative group">
-                        <img
-                          src={img.imageUrl}
-                          alt="product"
-                          className="w-full h-24 object-cover rounded border"
-                          onError={e => { e.target.src = "https://via.placeholder.com/100x100?text=No+Image"; }}
-                        />
-                        {img.isThumbnail && (
-                          <span className="absolute top-1 left-1 bg-blue-500 text-textPrimary text-[10px] px-1 rounded">
-                            Đại diện
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteExistingImage(img.imageId)}
-                          className="absolute top-1 right-1 bg-red-500 text-textPrimary rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                          title="Xóa ảnh"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* ── Ảnh đại diện mới ── */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">
-                  {editingId ? "Thay ảnh đại diện mới" : "Ảnh đại diện (thumbnail)"}
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleThumbnailChange}
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                />
-                {thumbnailPreview && (
-                  <div className="relative mt-2 inline-block w-full">
-                    <img src={thumbnailPreview} alt="thumbnail preview" className="w-full h-40 object-cover rounded" />
-                    <button
-                      type="button"
-                      onClick={() => { setThumbnail(null); setThumbnailPreview(null); }}
-                      className="absolute top-2 right-2 bg-red-500 text-textPrimary rounded-full w-6 h-6 text-xs flex items-center justify-center"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Ảnh phụ mới ── */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">
-                  {editingId ? "Thêm ảnh phụ mới" : "Ảnh phụ (gallery, chọn nhiều)"}
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleGalleryChange}
-                  className="w-full border rounded px-3 py-2 mt-1 text-sm text-black"
-                />
-                {galleryPreviews.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 mt-2">
-                    {galleryPreviews.map((src, i) => (
-                      <div key={i} className="relative group">
-                        <img src={src} alt={`gallery-${i}`} className="w-full h-24 object-cover rounded" />
-                        <button
-                          type="button"
-                          onClick={() => removeNewGallery(i)}
-                          className="absolute top-1 right-1 bg-red-500 text-textPrimary rounded-full w-5 h-5 text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* ── Biến thể ── */}
-              <div>
-                <label className="text-sm font-medium text-gray-700">Biến thể (size, màu, giá) *</label>
-                <div className="flex flex-col gap-2 mt-1">
-                  {variants.map((v, i) => (
-                    <div key={i} className="grid grid-cols-5 gap-2 items-center border rounded p-2">
-                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="SKU"
-                        value={v.sku} onChange={e => updateVariant(i, "sku", e.target.value)} />
-                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Size"
-                        value={v.size} onChange={e => updateVariant(i, "size", e.target.value)} />
-                      <input className="border rounded px-2 py-1 text-xs text-black" placeholder="Màu"
-                        value={v.color} onChange={e => updateVariant(i, "color", e.target.value)} />
-                      <input className="border rounded px-2 py-1 text-xs text-black" type="number" min="0" placeholder="Giá"
-                        value={v.price} onChange={e => updateVariant(i, "price", e.target.value)} onKeyDown={e => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }} />
-                      <button type="button" onClick={() => removeVariantRow(i)}
-                        className="text-red-500 text-xs hover:underline flex justify-center">Xóa</button>
-                    </div>
-                  ))}
-                </div>
-                <button type="button" onClick={addVariantRow}
-                  className="mt-2 text-xs text-blue-600 hover:underline">
-                  + Thêm biến thể
-                </button>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 mt-5">
-              <button
-                onClick={resetModal}
-                className="px-4 py-2 rounded border text-sm hover:bg-gray-100 text-black font-medium"
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={submitting}
-                className="px-4 py-2 rounded bg-blue-600 text-textPrimary text-sm hover:bg-blue-700 disabled:opacity-50"
-              >
-                {submitting ? "Đang lưu..." : (editingId ? "Cập nhật" : "Lưu")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ProductFormModal
+        isOpen={showModal}
+        editingId={editingId}
+        form={form}
+        setForm={setForm}
+        formError={formError}
+        categories={categories}
+        brands={brands}
+        existingImages={existingImages}
+        thumbnailPreview={thumbnailPreview}
+        galleryPreviews={galleryPreviews}
+        variants={variants}
+        submitting={submitting}
+        onClose={resetModal}
+        onSubmit={handleSubmit}
+        onDeleteExistingImage={handleDeleteExistingImage}
+        onThumbnailChange={handleThumbnailChange}
+        onClearThumbnail={() => {
+          setThumbnail(null);
+          setThumbnailPreview(null);
+        }}
+        onGalleryChange={handleGalleryChange}
+        onRemoveNewGallery={removeNewGallery}
+        onUpdateVariant={updateVariant}
+        onAddVariantRow={addVariantRow}
+        onRemoveVariantRow={removeVariantRow}
+      />
     </div>
   );
 }

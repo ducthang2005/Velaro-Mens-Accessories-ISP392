@@ -3,6 +3,8 @@ import { toast } from 'react-toastify';
 import voucherService from '../../services/voucherService';
 import VoucherFormModal from '../../components/manager/VoucherFormModal';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import { TablePageSkeleton } from '../../components/common/VelaroLoader';
+import ManagerPagination from '../../components/manager/ManagerPagination';
 
 const emptyForm = {
     voucherCode: '',
@@ -148,9 +150,9 @@ const VoucherManagePage = () => {
 
     const statusBadge = (status) => {
         const map = {
-            active: 'bg-green-500/10 text-green-400 border border-green-500/20',
+            active: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-500/30',
             inactive: 'bg-tertiary text-textSecondary border border-borderColor',
-            Expired: 'bg-red-500/10 text-red-400 border border-red-500/20',
+            Expired: 'bg-red-500/15 text-red-700 dark:text-red-400 border border-red-600/30 dark:border-red-500/30',
         };
         const textMap = {
             active: 'Hoạt động',
@@ -158,7 +160,7 @@ const VoucherManagePage = () => {
             Expired: 'Hết hạn',
         };
         return (
-            <span className={`px-2 py-1 rounded text-xs font-medium border whitespace-nowrap ${map[status] || 'bg-tertiary text-textSecondary border-borderColor'}`}>
+            <span className={`px-2 py-1 rounded text-xs font-semibold border whitespace-nowrap ${map[status] || 'bg-tertiary text-textSecondary border-borderColor'}`}>
                 {textMap[status] || status}
             </span>
         );
@@ -167,7 +169,7 @@ const VoucherManagePage = () => {
     const scopeBadge = (scope) => {
         const isTargeted = scope === 'targeted';
         return (
-            <span className={`px-2 py-1 rounded text-xs font-medium border whitespace-nowrap ${isTargeted ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' : 'bg-blue-500/10 text-blue-400 border-blue-500/20'}`}>
+            <span className={`px-2 py-1 rounded text-xs font-semibold border whitespace-nowrap ${isTargeted ? 'bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-600/30 dark:border-orange-500/30' : 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-500/30'}`}>
                 {isTargeted ? 'Chỉ định riêng' : 'Công khai'}
             </span>
         );
@@ -188,9 +190,9 @@ const VoucherManagePage = () => {
         );
     });
 
-    const totalPages = Math.ceil(
-        filteredVouchers.length / itemsPerPage
-    );
+    if (loading && vouchers.length === 0) {
+        return <TablePageSkeleton title="Quản lý Voucher" />;
+    }
 
     const currentVouchers = filteredVouchers.slice(
         (currentPage - 1) * itemsPerPage,
@@ -297,11 +299,11 @@ const VoucherManagePage = () => {
                                         <td className={`px-3 py-1 align-middle font-mono font-bold text-textPrimary leading-none ${rowHeightClass}`}>{v.voucherCode}</td>
                                         <td className={`px-3 py-1 align-middle font-medium text-textSecondary leading-none truncate ${rowHeightClass}`} title={v.voucherName}>{v.voucherName}</td>
                                         <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
-                                            <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${v.discountType === 'percentage' ? 'bg-blue-900/20 text-blue-400 border-blue-800' : 'bg-purple-900/20 text-purple-400 border-purple-800'}`}>
+                                            <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${v.discountType === 'percentage' ? 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-500/30' : 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-600/30 dark:border-purple-500/30'}`}>
                                                 {v.discountType === 'percentage' ? '%' : 'Cố định'}
                                             </span>
                                         </td>
-                                        <td className={`px-3 py-1 align-middle font-semibold text-yellow-400 leading-none ${rowHeightClass}`}>
+                                        <td className={`px-3 py-1 align-middle font-semibold text-amber-700 dark:text-yellow-400 leading-none ${rowHeightClass}`}>
                                             {v.discountType === 'percentage'
                                                 ? `${v.discountValue}%${v.maxDiscount ? ` (tối đa ${Number(v.maxDiscount).toLocaleString('vi-VN')}₫)` : ''}`
                                                 : `${Number(v.discountValue).toLocaleString('vi-VN')}₫`}
@@ -319,10 +321,10 @@ const VoucherManagePage = () => {
                                         <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>{scopeBadge(v.scope)}</td>
                                         <td className={`px-3 py-1 align-middle text-right leading-none ${rowHeightClass}`}>
                                             <div className="flex gap-2 justify-end items-center min-h-[24px]">
-                                                <button onClick={() => openEdit(v)} className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors" title="Sửa">
+                                                <button onClick={() => openEdit(v)} className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-500/10 rounded transition-colors cursor-pointer" title="Sửa">
                                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                                 </button>
-                                                <button onClick={() => setDeleteConfirmId(v.voucherId)} className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors" title="Xóa">
+                                                <button onClick={() => setDeleteConfirmId(v.voucherId)} className="p-1 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 rounded transition-colors cursor-pointer" title="Xóa">
                                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                                 </button>
                                             </div>
@@ -333,24 +335,13 @@ const VoucherManagePage = () => {
                         </table>
                     </div>
 
-                    <div className="flex justify-end p-4">
-                        <div className="flex gap-2">
-                            <button
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Trang trước
-                            </button>
-                            <button
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Trang sau
-                            </button>
-                        </div>
-                    </div>
+                    <ManagerPagination
+                        currentPage={currentPage}
+                        totalItems={filteredVouchers.length}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={setCurrentPage}
+                        itemLabel="voucher"
+                    />
                 </>
             )}
 

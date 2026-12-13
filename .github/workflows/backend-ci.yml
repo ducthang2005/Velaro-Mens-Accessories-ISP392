@@ -8,9 +8,6 @@ on:
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: ["main", "master", "dev", "production"]
-    paths:
-      - "velaro-backend/**"
-      - ".github/workflows/backend-ci.yml"
   workflow_dispatch:
 
 jobs:

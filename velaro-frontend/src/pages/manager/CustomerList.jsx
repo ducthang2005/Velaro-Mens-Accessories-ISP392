@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import userService from "../../services/userService";
 import { TablePageSkeleton } from "../../components/common/VelaroLoader";
 import CustomerFormModal from "../../components/manager/CustomerFormModal";
+import ManagerPagination from "../../components/manager/ManagerPagination";
 
 export default function CustomerList() {
   const [customers, setCustomers] = useState([]);
@@ -128,7 +129,6 @@ export default function CustomerList() {
     );
   });
 
-  const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage);
   const currentCustomers = filteredCustomers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
   const rowHeightClass = "h-[44px] min-h-[44px]";
 
@@ -230,9 +230,9 @@ export default function CustomerList() {
                     <div className="text-xs text-textMuted">{c.phone || "—"}</div>
                   </td>
                   <td className={`px-3 py-1 align-middle text-center font-medium leading-none ${rowHeightClass}`}>{c.totalOrders || 0}</td>
-                  <td className={`px-3 py-1 align-middle text-right text-green-400 font-semibold leading-none ${rowHeightClass}`}>{formatVND(c.totalSpent)}</td>
+                  <td className={`px-3 py-1 align-middle text-right text-emerald-700 dark:text-green-400 font-semibold leading-none ${rowHeightClass}`}>{formatVND(c.totalSpent)}</td>
                   <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
-                    <span className={`px-3 py-1 rounded-md border text-xs font-medium ${c.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/20' : c.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                    <span className={`px-3 py-1 rounded-md border text-xs font-semibold ${c.status === 'active' ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30' : c.status === 'pending' ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-500/30' : 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-600/30 dark:border-red-500/30'}`}>
                       {c.status === 'active' ? 'Hoạt động' : c.status === 'pending' ? 'Chờ xử lý' : c.status === 'suspended' ? 'Tạm khóa' : c.status}
                     </span>
                   </td>
@@ -240,14 +240,14 @@ export default function CustomerList() {
                     <div className="flex min-h-[24px] items-center justify-center gap-2">
                       <button
                         onClick={() => handleEditClick(c)}
-                        className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors"
+                        className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-500/10 rounded transition-colors cursor-pointer"
                         title="Sửa thông tin"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                       </button>
                       <button
                         onClick={() => handleDeleteClick(c)}
-                        className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                        className="p-1 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 rounded transition-colors cursor-pointer"
                         title="Xóa khách hàng"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
@@ -260,24 +260,13 @@ export default function CustomerList() {
           </tbody>
         </table>
       </div>
-      <div className="flex justify-end p-4">
-        <div className="flex gap-2">
-          <button
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang trước
-          </button>
-          <button
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang sau
-          </button>
-        </div>
-      </div>
+      <ManagerPagination
+        currentPage={currentPage}
+        totalItems={filteredCustomers.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+        itemLabel="khách hàng"
+      />
 
       {/* Add / Edit Modal */}
       <CustomerFormModal

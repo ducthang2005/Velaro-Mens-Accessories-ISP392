@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { TrackingModal } from '../../components/shipment';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
+import { TablePageSkeleton } from '../../components/common/VelaroLoader';
+import ManagerPagination from '../../components/manager/ManagerPagination';
 
 const token = () => localStorage.getItem('token');
 
@@ -137,45 +139,45 @@ export default function ShipmentPage() {
         const map = {
             pending: {
                 text: "Chờ xác nhận",
-                cls: "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20"
+                cls: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-600/30 dark:border-amber-500/30"
             },
             paid: {
                 text: "Đã thanh toán",
-                cls: "bg-green-500/10 text-green-400 border border-green-500/20"
+                cls: "bg-green-500/15 text-green-800 dark:text-green-300 border border-green-600/30 dark:border-green-500/30"
             },
             confirmed: {
                 text: "Đã xác nhận",
-                cls: "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
+                cls: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-600/30 dark:border-cyan-500/30"
             },
             processing: {
                 text: "Đang xử lý",
-                cls: "bg-orange-500/10 text-orange-400 border border-orange-500/20"
+                cls: "bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-600/30 dark:border-orange-500/30"
             },
             shipping: {
                 text: "Đang giao",
-                cls: "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                cls: "bg-blue-500/15 text-blue-800 dark:text-blue-300 border border-blue-600/30 dark:border-blue-500/30"
             },
             delivered: {
                 text: "Đã giao",
-                cls: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                cls: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-500/30"
             },
             returned: {
                 text: "Đã hoàn hàng",
-                cls: "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                cls: "bg-purple-500/15 text-purple-800 dark:text-purple-300 border border-purple-600/30 dark:border-purple-500/30"
             },
             failed: {
                 text: "Thất bại",
-                cls: "bg-red-500/10 text-red-400 border border-red-500/20"
+                cls: "bg-red-500/15 text-red-700 dark:text-red-400 border border-red-600/30 dark:border-red-500/30"
             },
             cancelled: {
                 text: "Đã hủy",
-                cls: "bg-red-500/10 text-red-400 border border-red-500/20"
+                cls: "bg-red-500/15 text-red-700 dark:text-red-400 border border-red-600/30 dark:border-red-500/30"
             }
         };
 
         return map[status] || {
             text: status,
-            cls: "bg-gray-500/10 text-textSecondary border border-gray-500/20"
+            cls: "bg-tertiary/70 text-textSecondary border border-borderColor"
         };
     };
 
@@ -188,7 +190,10 @@ export default function ShipmentPage() {
         );
     });
 
-    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+    if (loading && orders.length === 0) {
+        return <TablePageSkeleton title="Quản lý Vận chuyển" />;
+    }
+
     const currentOrders = filteredOrders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const actionButtonClass = "inline-flex items-center justify-center px-3 py-1 text-xs font-medium rounded-md border transition-colors";
     const rowHeightClass = "h-[44px] min-h-[44px]";
@@ -253,10 +258,8 @@ export default function ShipmentPage() {
                             <th className="px-4 py-3 text-left font-medium">Tổng tiền</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {loading ? (
-                            <tr><td colSpan={5} className="text-center py-10 text-textSecondary">Đang tải...</td></tr>
-                        ) : currentOrders.length === 0 ? (
+                    <tbody className={loading ? 'opacity-60 transition-opacity duration-200' : 'transition-opacity duration-200'}>
+                        {currentOrders.length === 0 ? (
                             <tr><td colSpan={5} className="text-center py-10 text-textSecondary">{searchTerm ? "Không tìm thấy đơn hàng phù hợp" : "Chưa có đơn hàng nào"}</td></tr>
                         ) : (
                             currentOrders.map((order) => {
@@ -265,7 +268,7 @@ export default function ShipmentPage() {
                                     <tr key={order.orderId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
                                         <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>#{order.orderId}</td>
                                         <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{order.orderCode}</td>
-                                        <td className={`px-3 py-1 align-middle font-mono text-xs text-blue-400 font-bold leading-none ${rowHeightClass}`}>
+                                        <td className={`px-3 py-1 align-middle font-mono text-xs text-blue-700 dark:text-blue-400 font-bold leading-none ${rowHeightClass}`}>
                                             {order.trackingCode || <span className="text-textMuted font-normal">—</span>}
                                         </td>
                                         <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
@@ -285,24 +288,13 @@ export default function ShipmentPage() {
                     </tbody>
                 </table>
             </div>
-            <div className="flex justify-end p-4">
-                <div className="flex gap-2">
-                    <button
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang trước
-                    </button>
-                    <button
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang sau
-                    </button>
-                </div>
-            </div>
+            <ManagerPagination
+                currentPage={currentPage}
+                totalItems={filteredOrders.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+                itemLabel="đơn hàng"
+            />
 
 
             <TrackingModal

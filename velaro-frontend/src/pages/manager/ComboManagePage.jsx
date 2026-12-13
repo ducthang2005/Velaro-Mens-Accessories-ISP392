@@ -3,6 +3,7 @@ import comboService from "../../services/comboService";
 import productService from "../../services/productService";
 import { toast } from "react-toastify";
 import ComboFormModal from "../../components/manager/ComboFormModal";
+import ManagerPagination from "../../components/manager/ManagerPagination";
 import { TablePageSkeleton } from "../../components/common/VelaroLoader";
 
 export default function ComboManagePage({ isActive }) {
@@ -280,10 +281,6 @@ export default function ComboManagePage({ isActive }) {
       .includes(searchTerm.toLowerCase())
   );
 
-  const totalPages = Math.ceil(
-    filteredCombos.length / itemsPerPage
-  );
-
   const currentCombos = filteredCombos.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
@@ -328,15 +325,15 @@ export default function ComboManagePage({ isActive }) {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
-        <table className="w-full table-fixed text-sm text-textSecondary">
+        <table className="w-full text-sm text-textSecondary">
           <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
-              <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
-              <th className="w-[15%] px-4 py-3 text-center font-medium">Hình ảnh</th>
-              <th className="w-[25%] px-4 py-3 text-left font-medium">Tên Combo</th>
-              <th className="w-[20%] px-4 py-3 text-left font-medium">Giá</th>
-              <th className="w-[15%] px-4 py-3 text-center font-medium">Trạng thái</th>
-              <th className="w-[15%] px-4 py-3 text-center font-medium">Thao tác</th>
+              <th className="w-16 px-4 py-3 text-left font-medium whitespace-nowrap">ID</th>
+              <th className="w-28 px-4 py-3 text-center font-medium whitespace-nowrap">Hình ảnh</th>
+              <th className="min-w-[280px] px-4 py-3 text-left font-medium whitespace-nowrap">Tên Combo</th>
+              <th className="px-4 py-3 text-left font-medium whitespace-nowrap">Giá</th>
+              <th className="px-4 py-3 text-center font-medium whitespace-nowrap">Trạng thái</th>
+              <th className="w-28 px-4 py-3 text-center font-medium whitespace-nowrap">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -349,7 +346,7 @@ export default function ComboManagePage({ isActive }) {
             ) : (
               currentCombos.map(c => (
                 <tr key={c.comboId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
-                  <td className={`px-4 py-2 align-middle leading-none ${rowHeightClass}`}>{c.comboId}</td>
+                  <td className={`px-4 py-2 align-middle leading-none whitespace-nowrap ${rowHeightClass}`}>{c.comboId}</td>
                   <td className={`px-4 py-2 align-middle text-center ${rowHeightClass}`}>
                      {c.imageUrl ? (
                          <img src={c.imageUrl} alt={c.comboName} className="h-10 w-16 object-cover rounded shadow-sm mx-auto" />
@@ -357,8 +354,8 @@ export default function ComboManagePage({ isActive }) {
                          <div className="h-10 w-16 bg-gray-200 rounded mx-auto flex items-center justify-center text-xs text-gray-500">No Img</div>
                      )}
                   </td>
-                  <td className={`px-4 py-2 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{c.comboName}</td>
-                  <td className={`px-4 py-2 align-middle leading-none ${rowHeightClass}`}>
+                  <td className={`px-4 py-2 align-middle font-medium text-textPrimary whitespace-nowrap leading-snug ${rowHeightClass}`}>{c.comboName}</td>
+                  <td className={`px-4 py-2 align-middle leading-none whitespace-nowrap ${rowHeightClass}`}>
                     <div className="flex flex-col">
                         <span className="text-textPrimary font-semibold">{c.price?.toLocaleString("vi-VN")}₫</span>
                         {c.originalPrice > c.price && (
@@ -366,8 +363,8 @@ export default function ComboManagePage({ isActive }) {
                         )}
                     </div>
                   </td>
-                  <td className={`px-4 py-2 align-middle text-center ${rowHeightClass}`}>
-                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${c.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  <td className={`px-4 py-2 align-middle text-center whitespace-nowrap ${rowHeightClass}`}>
+                     <span className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-md border text-xs font-semibold ${c.status === 'active' ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30' : 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-600/30 dark:border-red-500/30'}`}>
                          {c.status === 'active' ? 'Đang kích hoạt' : 'Đã ẩn'}
                      </span>
                   </td>
@@ -375,14 +372,14 @@ export default function ComboManagePage({ isActive }) {
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => openEdit(c)}
-                        className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors"
+                        className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-500/10 rounded transition-colors cursor-pointer"
                         title="Sửa thông tin"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                       </button>
                       <button
                         onClick={() => handleDelete(c.comboId)}
-                        className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                        className="p-1 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 rounded transition-colors cursor-pointer"
                         title="Xóa Combo"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
@@ -395,24 +392,13 @@ export default function ComboManagePage({ isActive }) {
           </tbody>
         </table>
       </div>
-      <div className="flex justify-end p-4">
-        <div className="flex gap-2">
-          <button
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang trước
-          </button>
-          <button
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages || totalPages === 0}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang sau
-          </button>
-        </div>
-      </div>
+      <ManagerPagination
+        currentPage={currentPage}
+        totalItems={filteredCombos.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+        itemLabel="combo"
+      />
 
       {/* MODAL */}
       <ComboFormModal

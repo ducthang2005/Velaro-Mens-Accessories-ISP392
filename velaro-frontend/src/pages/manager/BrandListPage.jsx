@@ -4,6 +4,7 @@ import BrandTable from '../../components/manager/BrandTable';
 import BrandModal from '../../components/manager/BrandModal';
 import brandService from "../../services/brandService";
 import { TablePageSkeleton } from "../../components/common/VelaroLoader";
+import ManagerPagination from "../../components/manager/ManagerPagination";
 
 export default function BrandListPage() {
     const [brands, setBrands] = useState([]);
@@ -102,7 +103,6 @@ export default function BrandListPage() {
             .includes(searchTerm.toLowerCase())
     );
 
-    const totalPages = Math.ceil(filteredBrands.length / itemsPerPage);
     const currentBrands = filteredBrands.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const rowHeightClass = "h-[44px] min-h-[44px]";
     return (
@@ -164,24 +164,13 @@ export default function BrandListPage() {
                 />
             </div>
 
-            <div className="flex justify-end p-4">
-                <div className="flex gap-2">
-                    <button
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang trước
-                    </button>
-                    <button
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang sau
-                    </button>
-                </div>
-            </div>
+            <ManagerPagination
+                currentPage={currentPage}
+                totalItems={filteredBrands.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+                itemLabel="thương hiệu"
+            />
 
 
             {/* Modal Form */}

@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,8 +27,41 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional
     public List<InventoryResponse> getAllInventories() {
-        return productVariantRepository.findAll().stream()
-                .map(variant -> getOrCreateInventory(variant.getVariantId()))
+        List<ProductVariant> variants = productVariantRepository.findAll();
+        if (variants.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Integer, Inventory> byVariantId = inventoryRepository.findAll().stream()
+                .filter(inv -> inv.getVariant() != null)
+                .collect(Collectors.toMap(
+                        inv -> inv.getVariant().getVariantId(),
+                        inv -> inv,
+                        (existing, duplicate) -> existing));
+
+        List<Inventory> missingInventories = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+        for (ProductVariant variant : variants) {
+            if (!byVariantId.containsKey(variant.getVariantId())) {
+                Inventory newInventory = new Inventory();
+                newInventory.setVariant(variant);
+                newInventory.setQuantity(0);
+                newInventory.setLastUpdated(now);
+                missingInventories.add(newInventory);
+            }
+        }
+
+        if (!missingInventories.isEmpty()) {
+            for (Inventory saved : inventoryRepository.saveAll(missingInventories)) {
+                if (saved.getVariant() != null) {
+                    byVariantId.put(saved.getVariant().getVariantId(), saved);
+                }
+            }
+        }
+
+        return variants.stream()
+                .map(variant -> byVariantId.get(variant.getVariantId()))
+                .filter(java.util.Objects::nonNull)
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }

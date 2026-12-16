@@ -39,7 +39,7 @@ const BrandTable = ({ brands, onEdit, onDelete }) => {
                                     <div className="flex min-h-[24px] items-center justify-center gap-2">
                                         <button
                                             onClick={() => onEdit(brand)}
-                                            className="p-1 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 rounded transition-colors"
+                                            className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-500/10 rounded transition-colors cursor-pointer"
                                             title="Sửa thương hiệu"
                                         >
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -54,7 +54,7 @@ const BrandTable = ({ brands, onEdit, onDelete }) => {
 
                                         <button
                                             onClick={() => onDelete(brand.brandId)}
-                                            className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                                            className="p-1 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 rounded transition-colors cursor-pointer"
                                             title="Xóa thương hiệu"
                                         >
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

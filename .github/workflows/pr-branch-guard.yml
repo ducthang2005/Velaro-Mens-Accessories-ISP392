@@ -1,0 +1,46 @@
+name: PR Branch Promotion Guard
+
+on:
+  pull_request:
+    branches:
+      - main
+      - production
+    types: [opened, reopened, synchronize, edited]
+
+jobs:
+  enforce-branch-promotion:
+    name: Enforce Branch Promotion Flow
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate source branch -> target branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          echo "Checking PR promotion flow: ${HEAD_REF} -> ${BASE_REF}"
+
+          if [ "$BASE_REF" = "main" ]; then
+            case "$HEAD_REF" in
+              dev|hotfix/*)
+                echo "✅ Hợp lệ: Cho phép PR từ '${HEAD_REF}' vào '${BASE_REF}'."
+                exit 0
+                ;;
+              *)
+                echo "::error::Nhánh 'main' chỉ nhận Pull Request từ 'dev' hoặc 'hotfix/*'. Hiện tại: '${HEAD_REF}'."
+                exit 1
+                ;;
+            esac
+          fi
+
+          if [ "$BASE_REF" = "production" ]; then
+            if [ "$HEAD_REF" = "main" ]; then
+              echo "✅ Hợp lệ: Cho phép PR release từ 'main' vào 'production'."
+              exit 0
+            else
+              echo "::error::Nhánh 'production' CHỈ nhận Pull Request từ 'main' (không cho phép merge nhảy cóc từ '${HEAD_REF}'). Vui lòng đưa qua 'main' trước."
+              exit 1
+            fi
+          fi
+
+          echo "✅ Hợp lệ: ${HEAD_REF} -> ${BASE_REF}"

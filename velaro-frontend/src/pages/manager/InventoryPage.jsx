@@ -3,6 +3,8 @@ import inventoryService from '../../services/inventoryService';
 import { Search, Plus, Minus, RefreshCw } from 'lucide-react';
 import { toast } from 'react-toastify';
 import InventoryAdjustModal from '../../components/manager/InventoryAdjustModal';
+import { TablePageSkeleton } from '../../components/common/VelaroLoader';
+import ManagerPagination from '../../components/manager/ManagerPagination';
 
 export default function InventoryPage({ isActive }) {
   const [inventories, setInventories] = useState([]);
@@ -55,10 +57,6 @@ export default function InventoryPage({ isActive }) {
         .includes(term)
     );
   });
-
-  const totalPages = Math.ceil(
-    filteredInventories.length / ITEMS_PER_PAGE
-  );
 
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
 
@@ -125,6 +123,10 @@ export default function InventoryPage({ isActive }) {
       fetchInventories();
     }
   };
+
+  if (isLoading && inventories.length === 0) {
+    return <TablePageSkeleton title="Quản lý Kho" />;
+  }
 
   return (
     <div className="p-6">
@@ -195,12 +197,8 @@ export default function InventoryPage({ isActive }) {
               <th className="w-1/6 px-4 py-3 text-center font-medium">Thao tác</th>
             </tr>
           </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={5} className="text-center py-10 text-textSecondary">Đang tải...</td>
-              </tr>
-            ) : filteredInventories.length === 0 ? (
+          <tbody className={isLoading ? "opacity-60 transition-opacity duration-200" : "transition-opacity duration-200"}>
+            {filteredInventories.length === 0 ? (
               <tr>
                 <td colSpan={5} className="text-center py-10 text-textSecondary">Không tìm thấy dữ liệu kho.</td>
               </tr>
@@ -211,7 +209,7 @@ export default function InventoryPage({ isActive }) {
                   <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>{inv.variantSku || 'N/A'}</td>
                   <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>{inv.variantColor} {inv.variantSize ? `- ${inv.variantSize}` : ''}</td>
                   <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
-                    <span className={`px-3 py-1 rounded-md font-bold ${inv.quantity > 10 ? 'bg-green-500/10 text-green-400 border border-green-500/20' : inv.quantity > 0 ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                    <span className={`px-3 py-1 rounded-md font-bold ${inv.quantity > 10 ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-500/30' : inv.quantity > 0 ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-600/30 dark:border-amber-500/30' : 'bg-red-500/15 text-red-700 dark:text-red-400 border border-red-600/30 dark:border-red-500/30'}`}>
                       {inv.quantity}
                     </span>
                   </td>
@@ -219,14 +217,14 @@ export default function InventoryPage({ isActive }) {
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => handleOpenAdjust(inv, 'add')}
-                        className="p-1 text-green-400 hover:text-green-300 hover:bg-green-400/10 rounded transition-colors"
+                        className="p-1 text-emerald-700 dark:text-green-400 hover:text-emerald-800 dark:hover:text-green-300 hover:bg-emerald-500/10 rounded transition-colors cursor-pointer"
                         title="Nhập kho"
                       >
                         <Plus size={16} />
                       </button>
                       <button
                         onClick={() => handleOpenAdjust(inv, 'subtract')}
-                        className="p-1 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded transition-colors"
+                        className="p-1 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/10 rounded transition-colors cursor-pointer"
                         title="Xuất/Hủy kho"
                       >
                         <Minus size={16} />
@@ -240,24 +238,13 @@ export default function InventoryPage({ isActive }) {
         </table>
       </div>
 
-      <div className="flex justify-end p-4">
-        <div className="flex gap-2">
-          <button
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang trước
-          </button>
-          <button
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang sau
-          </button>
-        </div>
-      </div>
+      <ManagerPagination
+        currentPage={currentPage}
+        totalItems={filteredInventories.length}
+        itemsPerPage={ITEMS_PER_PAGE}
+        onPageChange={setCurrentPage}
+        itemLabel="sản phẩm"
+      />
 
       {/* Adjust Modal */}
       <InventoryAdjustModal

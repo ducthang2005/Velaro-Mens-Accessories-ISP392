@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import orderService from "../../services/orderService";
 import { TablePageSkeleton } from "../../components/common/VelaroLoader";
+import ManagerPagination from "../../components/manager/ManagerPagination";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
@@ -23,13 +24,13 @@ const paymentMethodLabel = (method) => {
 };
 
 const paymentMethodStyle = (method) => {
-    if (!method) return "bg-gray-500/10 text-textSecondary border-gray-500/20";
+    if (!method) return "bg-tertiary/70 text-textSecondary border-borderColor";
     const m = method.toUpperCase();
     switch (m) {
-        case "COD": return "bg-amber-500/10 text-amber-400 border-amber-500/20";
-        case "MOMO": return "bg-pink-500/10 text-pink-400 border-pink-500/20";
-        case "SEPAY": return "bg-blue-500/10 text-blue-400 border-blue-500/20";
-        default: return "bg-gray-500/10 text-textSecondary border-gray-500/20";
+        case "COD": return "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-500/30";
+        case "MOMO": return "bg-pink-500/15 text-pink-700 dark:text-pink-300 border-pink-600/30 dark:border-pink-500/30";
+        case "SEPAY": return "bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-500/30";
+        default: return "bg-tertiary/70 text-textSecondary border-borderColor";
     }
 };
 
@@ -104,27 +105,26 @@ export default function OrderList() {
     const getStatusStyle = (status) => {
         switch (status) {
             case "pending":
-                return "bg-yellow-500/10 text-yellow-400 border-yellow-500/20";
+                return "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-500/30";
             case "paid":
-                return "bg-green-500/10 text-green-400 border-green-500/20";
+                return "bg-green-500/15 text-green-800 dark:text-green-300 border-green-600/30 dark:border-green-500/30";
             case "processing":
-                return "bg-orange-500/10 text-orange-400 border-orange-500/20";
+                return "bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-600/30 dark:border-orange-500/30";
             case "shipping":
-                return "bg-blue-500/10 text-blue-400 border-blue-500/20";
+                return "bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-500/30";
             case "delivered":
             case "completed":
-                return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+                return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30";
             case "returning":
-                return "bg-purple-500/10 text-purple-400 border-purple-500/20";
             case "returned":
             case "return":
-                return "bg-purple-500/10 text-purple-400 border-purple-500/20";
+                return "bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-600/30 dark:border-purple-500/30";
             case "cancelled":
-                return "bg-red-500/10 text-red-400 border-red-500/20";
+                return "bg-red-500/15 text-red-700 dark:text-red-400 border-red-600/30 dark:border-red-500/30";
             case "confirmed":
-                return "bg-cyan-500/10 text-cyan-400 border-cyan-500/20";
+                return "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-600/30 dark:border-cyan-500/30";
             default:
-                return "bg-gray-500/10 text-textSecondary border-gray-500/20";
+                return "bg-tertiary/70 text-textSecondary border-borderColor";
         }
     };
 
@@ -219,7 +219,6 @@ export default function OrderList() {
         return <TablePageSkeleton title="Quản lý Đơn hàng" />;
     }
 
-    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
     const currentOrders = filteredOrders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const rowHeightClass = "h-[44px] min-h-[44px]";
 
@@ -412,7 +411,7 @@ export default function OrderList() {
                                                             Size: {item.size}
                                                         </span>
                                                     )}
-                                                    <span className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] font-medium">
+                                                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-600/30 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
                                                         SL: {item.quantity}
                                                     </span>
                                                 </div>
@@ -445,24 +444,13 @@ export default function OrderList() {
             </div>
 
             {/* Thanh Phân Trang */}
-            <div className="flex justify-end p-4">
-                <div className="flex gap-2">
-                    <button
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang trước
-                    </button>
-                    <button
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang sau
-                    </button>
-                </div>
-            </div>
+            <ManagerPagination
+                currentPage={currentPage}
+                totalItems={filteredOrders.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+                itemLabel="đơn hàng"
+            />
         </div>
     );
 }

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ConfirmModal from "../../components/common/ConfirmModal";
 import { TablePageSkeleton } from "../../components/common/VelaroLoader";
 import ReturnRejectModal from "../../components/manager/ReturnRejectModal";
+import ManagerPagination from "../../components/manager/ManagerPagination";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
@@ -29,13 +30,13 @@ const formatDate = (dt) => {
 
 const getReturnStatusStyle = (status) => {
     switch (status) {
-        case "pending": return "bg-yellow-500/10 text-yellow-400 border-yellow-500/20";
-        case "approved": return "bg-cyan-500/10 text-cyan-400 border-cyan-500/20";
-        case "rejected": return "bg-red-500/10 text-red-400 border-red-500/20";
-        case "returning": return "bg-purple-500/10 text-purple-400 border-purple-500/20";
-        case "received": return "bg-orange-500/10 text-orange-400 border-orange-500/20";
-        case "refunded": return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-        default: return "bg-gray-500/10 text-textSecondary border-gray-500/20";
+        case "pending": return "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-500/30";
+        case "approved": return "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-600/30 dark:border-cyan-500/30";
+        case "rejected": return "bg-red-500/15 text-red-700 dark:text-red-400 border-red-600/30 dark:border-red-500/30";
+        case "returning": return "bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-600/30 dark:border-purple-500/30";
+        case "received": return "bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-600/30 dark:border-orange-500/30";
+        case "refunded": return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30";
+        default: return "bg-tertiary/70 text-textSecondary border-borderColor";
     }
 };
 
@@ -57,7 +58,6 @@ export default function ReturnManagement() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [searchTerm, setSearchTerm] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
-    const [pendingCount, setPendingCount] = useState(0);
     const itemsPerPage = 7;
 
     const [selectedReturnId, setSelectedReturnId] = useState(null);
@@ -74,60 +74,44 @@ export default function ReturnManagement() {
     const token = localStorage.getItem("token");
     const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
-    const loadReturns = (isInitial = false) => {
-        if (isInitial) setLoading(true);
-        const url = statusFilter === "all"
-            ? `${API_BASE_URL}/staff/returns`
-            : `${API_BASE_URL}/staff/returns?status=${statusFilter}`;
-        fetch(url, { headers })
-            .then((r) => {
-                if (r.status === 401 || r.status === 403) return [];
-                return r.json();
-            })
-            .then((data) => setReturns(Array.isArray(data) ? data : []))
-            .catch(console.error)
-            .finally(() => { if (isInitial) setLoading(false); });
-    };
-
-    const loadPendingCount = async () => {
+    const loadReturns = useCallback(async ({ isInitial = false, signal } = {}) => {
         try {
-            const res = await fetch(
-                `${API_BASE_URL}/staff/returns?status=pending`,
-                { headers }
-            );
-
-            const data = await res.json();
-
-            setPendingCount(Array.isArray(data) ? data.length : 0);
-        } catch (error) {
-            console.error(error);
+            const authToken = localStorage.getItem("token");
+            const r = await fetch(`${API_BASE_URL}/staff/returns`, {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${authToken}`,
+                },
+                signal,
+            });
+            if (r.status === 401 || r.status === 403) {
+                setReturns([]);
+                return;
+            }
+            const data = await r.json();
+            setReturns(Array.isArray(data) ? data : []);
+        } catch (err) {
+            if (err?.name !== "AbortError") {
+                console.error(err);
+            }
+        } finally {
+            if (isInitial) setLoading(false);
         }
-    };
-
-    useEffect(() => {
-        loadReturns(true);
-        loadPendingCount();
     }, []);
 
     useEffect(() => {
-        loadReturns(false);
-        loadPendingCount();
-        setCurrentPage(1);
-    }, [statusFilter]);
+        const controller = new AbortController();
+        void loadReturns({ isInitial: true, signal: controller.signal });
 
-
-    useEffect(() => {
         const intervalId = setInterval(() => {
-            loadReturns(false);
-            loadPendingCount();
+            void loadReturns({ isInitial: false, signal: controller.signal });
         }, 5000);
 
-        return () => clearInterval(intervalId);
-    }, [statusFilter]);
-
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [searchTerm]);
+        return () => {
+            controller.abort();
+            clearInterval(intervalId);
+        };
+    }, [loadReturns]);
 
     const openDetail = (r) => {
         setSelectedReturnId(r.returnId);
@@ -142,9 +126,9 @@ export default function ReturnManagement() {
             const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/approve`, { method: "PUT", headers });
             if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Duyệt thất bại");
             toast.success("Đã duyệt yêu cầu trả hàng");
-            loadReturns();
-            loadPendingCount();
+            setReturns((prev) => prev.map((item) => item.returnId === id ? { ...item, returnStatus: "approved" } : item));
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "approved" } : prev);
+            void loadReturns();
         } catch (e) {
             const { toast } = await import("react-toastify");
             toast.error(e.message);
@@ -172,9 +156,9 @@ export default function ReturnManagement() {
             toast.success("Đã từ chối yêu cầu trả hàng");
             setRejectModalOpen(false);
             setTargetRejectReturn(null);
-            loadReturns();
-            loadPendingCount();
+            setReturns((prev) => prev.map((item) => item.returnId === id ? { ...item, returnStatus: "rejected", rejectReason } : item));
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "rejected", rejectReason } : prev);
+            void loadReturns();
         } catch (e) {
             const { toast } = await import("react-toastify");
             toast.error(e.message);
@@ -190,8 +174,9 @@ export default function ReturnManagement() {
             const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/returning`, { method: "PUT", headers });
             if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Cập nhật thất bại");
             toast.success("Đã chuyển sang trạng thái Đang hoàn trả");
-            loadReturns();
+            setReturns((prev) => prev.map((item) => item.returnId === id ? { ...item, returnStatus: "returning" } : item));
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "returning" } : prev);
+            void loadReturns();
         } catch (e) {
             const { toast } = await import("react-toastify");
             toast.error(e.message);
@@ -207,8 +192,9 @@ export default function ReturnManagement() {
             const r = await fetch(`${API_BASE_URL}/staff/returns/${id}/received`, { method: "PUT", headers });
             if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Cập nhật thất bại");
             toast.success("Đã xác nhận nhận hàng trả về");
-            loadReturns();
+            setReturns((prev) => prev.map((item) => item.returnId === id ? { ...item, returnStatus: "received" } : item));
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "received" } : prev);
+            void loadReturns();
         } catch (e) {
             const { toast } = await import("react-toastify");
             toast.error(e.message);
@@ -242,8 +228,9 @@ export default function ReturnManagement() {
             if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Xác nhận hoàn tiền thất bại");
             toast.success("Hoàn trả thành công! Khách hàng đã nhận tiền.");
             setRefundCode("");
-            loadReturns();
+            setReturns((prev) => prev.map((item) => item.returnId === id ? { ...item, returnStatus: "refunded" } : item));
             setReturnDetail((prev) => prev ? { ...prev, returnStatus: "refunded" } : prev);
+            void loadReturns();
         } catch (e) {
             const { toast } = await import("react-toastify");
             toast.error(e.message);
@@ -256,13 +243,17 @@ export default function ReturnManagement() {
         return <TablePageSkeleton title="Quản lý Yêu cầu trả hàng" />;
     }
 
+    const pendingCount = returns.filter((r) => r.returnStatus === "pending").length;
+
     const filteredReturns = returns.filter((r) => {
+        if (statusFilter !== "all" && r.returnStatus !== statusFilter) {
+            return false;
+        }
         const term = searchTerm.trim().toLowerCase();
         if (!term) return true;
         return (r.orderCode || "").toLowerCase().includes(term);
     });
 
-    const totalPages = Math.ceil(filteredReturns.length / itemsPerPage);
     const currentReturns = filteredReturns.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const rowHeightClass = "h-[44px] min-h-[44px]";
 
@@ -278,9 +269,9 @@ export default function ReturnManagement() {
                 </div>
                 <div className="flex items-center gap-2">
                     <button
-                        className="h-10 px-4 rounded-lg bg-yellow-500/10
-        text-yellow-400 border border-yellow-500/20
-        text-sm font-medium"
+                        className="h-10 px-4 rounded-lg bg-amber-500/15
+        text-amber-800 dark:text-amber-300 border border-amber-600/30 dark:border-amber-500/30
+        text-sm font-semibold"
                     >
                         {pendingCount} chờ duyệt
                     </button>
@@ -309,14 +300,20 @@ export default function ReturnManagement() {
                     <input
                         type="text"
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(e) => {
+                            setSearchTerm(e.target.value);
+                            setCurrentPage(1);
+                        }}
                         placeholder="Tìm theo mã đơn hàng..."
                         className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
                     />
 
                     {searchTerm && (
                         <button
-                            onClick={() => setSearchTerm("")}
+                            onClick={() => {
+                                setSearchTerm("");
+                                setCurrentPage(1);
+                            }}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
                         >
                             ✕
@@ -422,7 +419,7 @@ export default function ReturnManagement() {
                             {returnDetail.items?.map((item, i) => (
                                 <div key={i} className="flex justify-between bg-tertiary border border-borderColor rounded-lg p-2">
                                     <span className="text-textPrimary">OrderItem #{item.orderItemId}</span>
-                                    <span className="text-amber-400 font-medium">SL: {item.quantity}</span>
+                                    <span className="text-amber-800 dark:text-amber-300 font-semibold">SL: {item.quantity}</span>
                                 </div>
                             ))}
                         </div>
@@ -432,14 +429,14 @@ export default function ReturnManagement() {
                         </span>
 
                         {returnDetail.rejectReason && (
-                            <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg p-2">
+                            <p className="text-xs text-red-700 dark:text-red-400 bg-red-500/15 border border-red-600/30 dark:border-red-500/30 rounded-lg p-2">
                                 Lý do từ chối: {returnDetail.rejectReason}
                             </p>
                         )}
 
                         {returnDetail.refundAmount && (
-                            <div className="text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-2 space-y-0.5">
-                                <p className="text-emerald-400 font-medium">Số tiền hoàn: {formatVND(returnDetail.refundAmount)}</p>
+                            <div className="text-xs bg-emerald-500/15 border border-emerald-600/30 dark:border-emerald-500/30 rounded-lg p-2 space-y-0.5">
+                                <p className="text-emerald-800 dark:text-emerald-300 font-semibold">Số tiền hoàn: {formatVND(returnDetail.refundAmount)}</p>
                                 {returnDetail.refundTransactionCode && (
                                     <p className="text-textSecondary">Mã GD: {returnDetail.refundTransactionCode}</p>
                                 )}
@@ -451,14 +448,14 @@ export default function ReturnManagement() {
                                 <button
                                     disabled={processing}
                                     onClick={() => handleApprove(returnDetail.returnId)}
-                                    className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 hover:bg-cyan-500/20 transition"
+                                    className="w-full px-2 py-2 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-600/30 dark:border-cyan-500/30 hover:bg-cyan-500/25 transition cursor-pointer"
                                 >
                                     ✓ Duyệt yêu cầu
                                 </button>
                                 <button
                                     disabled={processing}
                                     onClick={() => handleReject(returnDetail.returnId)}
-                                    className="w-full px-2 py-2 rounded-lg text-xs font-medium border border-red-700/40 text-red-400 hover:bg-red-500/10 transition"
+                                    className="w-full px-2 py-2 rounded-lg text-xs font-semibold border border-red-600/30 dark:border-red-500/30 text-red-700 dark:text-red-400 hover:bg-red-500/15 transition cursor-pointer"
                                 >
                                     × Từ chối
                                 </button>
@@ -469,7 +466,7 @@ export default function ReturnManagement() {
                             <button
                                 disabled={processing}
                                 onClick={() => handleMarkReturning(returnDetail.returnId)}
-                                className="w-full px-2 py-2 rounded-lg text-[11px] font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition whitespace-nowrap truncate"
+                                className="w-full px-2 py-2 rounded-lg text-[11px] font-semibold bg-purple-500/15 text-purple-800 dark:text-purple-300 border border-purple-600/30 dark:border-purple-500/30 hover:bg-purple-500/25 transition whitespace-nowrap truncate cursor-pointer"
                             >
                                 📦 Khách đã gửi hàng — Chuyển "Đang hoàn trả"
                             </button>
@@ -479,7 +476,7 @@ export default function ReturnManagement() {
                             <button
                                 disabled={processing}
                                 onClick={() => handleMarkReceived(returnDetail.returnId)}
-                                className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition"
+                                className="w-full px-2 py-2 rounded-lg text-xs font-semibold bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-600/30 dark:border-orange-500/30 hover:bg-orange-500/25 transition cursor-pointer"
                             >
                                 📥 Xác nhận đã nhận hàng trả về
                             </button>
@@ -498,7 +495,7 @@ export default function ReturnManagement() {
                                 <button
                                     disabled={processing}
                                     onClick={() => handleConfirmRefund(returnDetail.returnId)}
-                                    className="w-full px-2 py-2 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition"
+                                    className="w-full px-2 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-500/30 hover:bg-emerald-500/25 transition cursor-pointer"
                                 >
                                     💰 Xác nhận đã hoàn tiền
                                 </button>
@@ -513,24 +510,13 @@ export default function ReturnManagement() {
             </div>
 
             {/* Pagination */}
-            <div className="flex justify-end p-4">
-                <div className="flex gap-2">
-                    <button
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang trước
-                    </button>
-                    <button
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        Trang sau
-                    </button>
-                </div>
-            </div>
+            <ManagerPagination
+                currentPage={currentPage}
+                totalItems={filteredReturns.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+                itemLabel="yêu cầu"
+            />
 
             {/* Modals */}
             <ConfirmModal

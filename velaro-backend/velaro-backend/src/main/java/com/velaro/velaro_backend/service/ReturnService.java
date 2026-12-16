@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -100,17 +101,30 @@ public class ReturnService {
     public List<ReturnResponse> getMyReturns(String email) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
-        return returnRequestRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId())
-                .stream().map(r -> toResponse(r, returnItemRepository.findByReturnRequest_ReturnId(r.getReturnId())))
-                .collect(Collectors.toList());
+        return toResponses(returnRequestRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId()));
     }
 
     public List<ReturnResponse> getAllReturns(String status) {
         List<ReturnRequest> list = (status == null || status.isBlank())
                 ? returnRequestRepository.findAllByOrderByCreatedAtDesc()
                 : returnRequestRepository.findByReturnStatusOrderByCreatedAtDesc(status);
-        return list.stream()
-                .map(r -> toResponse(r, returnItemRepository.findByReturnRequest_ReturnId(r.getReturnId())))
+        return toResponses(list);
+    }
+
+    private List<ReturnResponse> toResponses(List<ReturnRequest> requests) {
+        if (requests.isEmpty()) {
+            return List.of();
+        }
+        Collection<Integer> returnIds = requests.stream()
+                .map(ReturnRequest::getReturnId)
+                .toList();
+        Map<Integer, List<ReturnItem>> itemsByReturnId = returnItemRepository
+                .findByReturnRequest_ReturnIdIn(returnIds)
+                .stream()
+                .collect(Collectors.groupingBy(item -> item.getReturnRequest().getReturnId()));
+
+        return requests.stream()
+                .map(r -> toResponse(r, itemsByReturnId.getOrDefault(r.getReturnId(), List.of())))
                 .collect(Collectors.toList());
     }
 

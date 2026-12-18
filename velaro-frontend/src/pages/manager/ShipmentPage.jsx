@@ -199,15 +199,18 @@ export default function ShipmentPage() {
     const rowHeightClass = "h-[44px] min-h-[44px]";
 
     return (
-        <div className="p-6">   
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-textPrimary">Quản lý vận chuyển</h1>
-                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-                    Tổng số: <span className="text-textPrimary font-medium">{filteredOrders.length}</span> đơn hàng
+        <div className="p-4 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                    <h1 className="text-xl sm:text-2xl font-bold text-textPrimary">Quản lý vận chuyển</h1>
+                    <span className="text-xs sm:text-sm text-textSecondary tabular-nums">
+                        Tổng số: <span className="text-textPrimary font-semibold">{filteredOrders.length}</span> đơn hàng
+                    </span>
                 </div>
                 <button
+                    type="button"
                     onClick={fetchOrders}
-                    className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-borderColor bg-primary px-4 py-2 text-xs sm:text-sm font-semibold text-textPrimary transition-colors hover:border-accentGold hover:text-accentGold cursor-pointer dark:bg-[#141414]"
                 >
                     ↻ Làm mới
                 </button>
@@ -215,7 +218,7 @@ export default function ShipmentPage() {
 
             {/* Ô tìm kiếm */}
             <div className="mb-4">
-                <div className="relative max-w-sm">
+                <div className="relative w-full sm:max-w-sm">
                     <svg
                         className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
                         fill="none"
@@ -234,12 +237,12 @@ export default function ShipmentPage() {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         placeholder="Tìm theo mã đơn hoặc mã GHN..."
-                        className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+                        className="w-full rounded-xl border border-borderColor bg-primary/80 pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-accentGold focus:outline-none dark:bg-[#141414]"
                     />
                     {searchTerm && (
                         <button
                             onClick={() => setSearchTerm('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs cursor-pointer"
                         >
                             ✕
                         </button>
@@ -247,15 +250,62 @@ export default function ShipmentPage() {
                 </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
-                <table className="w-full table-fixed text-sm text-textSecondary">
+            {/* Mobile Card View (< md) */}
+            <div className="md:hidden space-y-3">
+                {currentOrders.length === 0 ? (
+                    <div className="rounded-xl border border-borderColor bg-primary/40 py-10 text-center text-sm text-textSecondary dark:bg-[#141414]">
+                        {searchTerm ? "Không tìm thấy đơn hàng phù hợp" : "Chưa có đơn hàng nào"}
+                    </div>
+                ) : (
+                    currentOrders.map((order) => {
+                        const s = statusLabel(order.orderStatus);
+                        return (
+                            <div
+                                key={order.orderId}
+                                className="rounded-xl border border-borderColor bg-primary/50 p-3.5 space-y-2.5 dark:bg-[#141414]"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span className="text-xs text-textMuted tabular-nums">#{order.orderId}</span>
+                                        <span className="font-mono text-sm font-bold text-textPrimary truncate">
+                                            {order.orderCode}
+                                        </span>
+                                    </div>
+                                    <span className={`shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${s.cls}`}>
+                                        {s.text}
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2 border-t border-borderColor/60 pt-2 text-xs">
+                                    <div className="min-w-0">
+                                        <p className="text-[11px] text-textMuted">Mã GHN</p>
+                                        <p className="font-mono font-bold text-blue-700 dark:text-blue-400 truncate">
+                                            {order.trackingCode || <span className="text-textMuted font-normal">—</span>}
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-[11px] text-textMuted">Tổng tiền</p>
+                                        <p className="font-bold text-textPrimary tabular-nums">
+                                            {order.totalAmount?.toLocaleString('vi-VN')}đ
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
+            </div>
+
+            {/* Desktop & Tablet Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+                <table className="w-full min-w-[680px] text-sm text-textSecondary">
                     <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                         <tr>
-                            <th className="px-4 py-3 text-left font-medium">ID</th>
-                            <th className="px-4 py-3 text-left font-medium">Mã đơn</th>
-                            <th className="px-4 py-3 text-left font-medium">Mã GHN</th>
-                            <th className="px-4 py-3 text-left font-medium">Trạng thái</th>
-                            <th className="px-4 py-3 text-left font-medium">Tổng tiền</th>
+                            <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">ID</th>
+                            <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Mã đơn</th>
+                            <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Mã GHN</th>
+                            <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Trạng thái</th>
+                            <th className="px-4 py-3 text-right font-semibold whitespace-nowrap">Tổng tiền</th>
                         </tr>
                     </thead>
                     <tbody className={loading ? 'opacity-60 transition-opacity duration-200' : 'transition-opacity duration-200'}>
@@ -266,19 +316,19 @@ export default function ShipmentPage() {
                                 const s = statusLabel(order.orderStatus);
                                 return (
                                     <tr key={order.orderId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
-                                        <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>#{order.orderId}</td>
-                                        <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{order.orderCode}</td>
-                                        <td className={`px-3 py-1 align-middle font-mono text-xs text-blue-700 dark:text-blue-400 font-bold leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle text-textSecondary whitespace-nowrap tabular-nums ${rowHeightClass}`}>#{order.orderId}</td>
+                                        <td className={`px-4 py-2 align-middle font-mono font-semibold text-textPrimary whitespace-nowrap ${rowHeightClass}`}>{order.orderCode}</td>
+                                        <td className={`px-4 py-2 align-middle font-mono text-xs text-blue-700 dark:text-blue-400 font-bold whitespace-nowrap ${rowHeightClass}`}>
                                             {order.trackingCode || <span className="text-textMuted font-normal">—</span>}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle whitespace-nowrap ${rowHeightClass}`}>
                                             <span
-                                                className={`px-3 py-1 rounded-md border text-xs font-medium ${s.cls}`}
+                                                className={`inline-block px-2.5 py-1 rounded-md border text-xs font-medium whitespace-nowrap ${s.cls}`}
                                             >
                                                 {s.text}
                                             </span>
                                         </td>
-                                        <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle text-right font-semibold text-textPrimary whitespace-nowrap tabular-nums ${rowHeightClass}`}>
                                             {order.totalAmount?.toLocaleString('vi-VN')}đ
                                         </td>
                                     </tr>

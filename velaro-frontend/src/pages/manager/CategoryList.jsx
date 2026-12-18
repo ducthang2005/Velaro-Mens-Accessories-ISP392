@@ -104,22 +104,24 @@ export default function CategoryList({ isActive }) {
   const rowHeightClass = "h-[44px] min-h-[44px]";
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-textPrimary">Quản lý danh mục</h1>
-        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-          Tổng số: <span className="text-textPrimary font-medium">{filteredCategories.length}</span> danh mục
+    <div className="p-4 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-textPrimary">Quản lý danh mục</h1>
+          <span className="text-xs sm:text-sm text-textSecondary tabular-nums">
+            Tổng số: <span className="text-textPrimary font-semibold">{filteredCategories.length}</span> danh mục
+          </span>
         </div>
         <button
           onClick={openCreate}
-          className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-textPrimary px-4 py-2 text-xs sm:text-sm font-semibold text-primary shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
         >
           + Thêm danh mục
         </button>
       </div>
 
       <div className="mb-4">
-        <div className="relative max-w-sm">
+        <div className="relative w-full sm:max-w-sm">
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
             fill="none"
@@ -139,13 +141,13 @@ export default function CategoryList({ isActive }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Tìm theo tên danh mục..."
-            className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+            className="w-full rounded-xl border border-borderColor bg-primary/80 pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-accentGold focus:outline-none dark:bg-[#141414]"
           />
 
           {searchTerm && (
             <button
               onClick={() => setSearchTerm("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs cursor-pointer"
             >
               ✕
             </button>
@@ -153,14 +155,55 @@ export default function CategoryList({ isActive }) {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
-        <table className="w-full table-fixed text-sm text-textSecondary">
+      {/* Mobile Card View (< md) */}
+      <div className="md:hidden space-y-3">
+        {currentCategories.length === 0 ? (
+          <div className="rounded-xl border border-borderColor bg-primary/40 py-10 text-center text-sm text-textSecondary dark:bg-[#141414]">
+            Chưa có danh mục nào
+          </div>
+        ) : (
+          currentCategories.map((c) => (
+            <div
+              key={c.categoryId}
+              className="rounded-xl border border-borderColor bg-primary/50 p-3.5 space-y-2.5 dark:bg-[#141414]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-textPrimary">{c.categoryName}</h3>
+                <span className="shrink-0 text-xs text-textMuted tabular-nums">#{c.categoryId}</span>
+              </div>
+              <p className="text-xs text-textSecondary line-clamp-2">
+                {c.description || "Chưa có mô tả"}
+              </p>
+              <div className="flex items-center justify-end gap-2 border-t border-borderColor/60 pt-2">
+                <button
+                  type="button"
+                  onClick={() => openEdit(c)}
+                  className="inline-flex h-8 items-center rounded-lg border border-blue-600/25 bg-blue-500/10 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 cursor-pointer"
+                >
+                  Sửa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(c.categoryId)}
+                  className="inline-flex h-8 items-center rounded-lg border border-red-600/25 bg-red-500/10 px-3 text-xs font-semibold text-red-700 dark:text-red-400 cursor-pointer"
+                >
+                  Xóa
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop & Tablet Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+        <table className="w-full min-w-[640px] text-sm text-textSecondary">
           <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
-              <th className="w-16 px-4 py-3 text-left font-medium">ID</th>
-              <th className="w-1/4 px-4 py-3 text-left font-medium">Tên danh mục</th>
-              <th className="px-4 py-3 text-left font-medium">Mô tả</th>
-              <th className="w-24 px-4 py-3 text-center font-medium">Thao tác</th>
+              <th className="w-16 px-4 py-3 text-left font-semibold whitespace-nowrap">ID</th>
+              <th className="w-1/4 px-4 py-3 text-left font-semibold whitespace-nowrap">Tên danh mục</th>
+              <th className="px-4 py-3 text-left font-semibold">Mô tả</th>
+              <th className="w-24 px-4 py-3 text-center font-semibold whitespace-nowrap">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -173,14 +216,14 @@ export default function CategoryList({ isActive }) {
             ) : (
               currentCategories.map(c => (
                 <tr key={c.categoryId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
-                  <td className={`px-4 py-1 align-middle leading-none ${rowHeightClass}`}>{c.categoryId}</td>
-                  <td className={`px-4 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{c.categoryName}</td>
-                  <td className={`px-4 py-1 align-middle text-textSecondary text-xs sm:text-sm whitespace-normal overflow-hidden ${rowHeightClass}`}>
+                  <td className={`px-4 py-2 align-middle whitespace-nowrap tabular-nums ${rowHeightClass}`}>{c.categoryId}</td>
+                  <td className={`px-4 py-2 align-middle font-medium text-textPrimary whitespace-nowrap ${rowHeightClass}`}>{c.categoryName}</td>
+                  <td className={`px-4 py-2 align-middle text-textSecondary text-xs sm:text-sm max-w-[320px] ${rowHeightClass}`}>
                     <div className="truncate" title={c.description}>
                       {c.description || "—"}
                     </div>
                   </td>
-                  <td className={`px-4 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
+                  <td className={`px-4 py-2 align-middle text-center whitespace-nowrap ${rowHeightClass}`}>
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => openEdit(c)}

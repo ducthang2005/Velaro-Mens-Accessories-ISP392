@@ -106,22 +106,24 @@ export default function BrandListPage() {
     const currentBrands = filteredBrands.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const rowHeightClass = "h-[44px] min-h-[44px]";
     return (
-        <div className="p-6">
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-textPrimary">Quản lý Thương Hiệu</h1>
-                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-                    Tổng số: <span className="text-textPrimary font-medium">{filteredBrands.length}</span> thương hiệu
+        <div className="p-4 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                    <h1 className="text-xl sm:text-2xl font-bold text-textPrimary">Quản lý Thương Hiệu</h1>
+                    <span className="text-xs sm:text-sm text-textSecondary tabular-nums">
+                        Tổng số: <span className="text-textPrimary font-semibold">{filteredBrands.length}</span> thương hiệu
+                    </span>
                 </div>
                 <button
                     onClick={() => { setEditingBrand(null); setIsModalOpen(true); }}
-                    className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-textPrimary px-4 py-2 text-xs sm:text-sm font-semibold text-primary shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
                 >
                     + Thêm thương hiệu
                 </button>
             </div>
 
             <div className="mb-4">
-                <div className="relative max-w-sm">
+                <div className="relative w-full sm:max-w-sm">
                     <svg
                         className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
                         fill="none"
@@ -141,13 +143,13 @@ export default function BrandListPage() {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         placeholder="Tìm theo tên thương hiệu..."
-                        className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+                        className="w-full rounded-xl border border-borderColor bg-primary/80 pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-accentGold focus:outline-none dark:bg-[#141414]"
                     />
 
                     {searchTerm && (
                         <button
                             onClick={() => setSearchTerm("")}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs cursor-pointer"
                         >
                             ✕
                         </button>
@@ -155,14 +157,11 @@ export default function BrandListPage() {
                 </div>
             </div>
 
-            {/* Khung bao ngoài bảng với viền border-borderColor mỏng gọn */}
-            <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
-                <BrandTable
-                    brands={currentBrands}
-                    onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }}
-                    onDelete={handleDeleteBrand}
-                />
-            </div>
+            <BrandTable
+                brands={currentBrands}
+                onEdit={(brand) => { setEditingBrand(brand); setIsModalOpen(true); }}
+                onDelete={handleDeleteBrand}
+            />
 
             <ManagerPagination
                 currentPage={currentPage}

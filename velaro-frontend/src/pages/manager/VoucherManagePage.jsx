@@ -200,21 +200,23 @@ const VoucherManagePage = () => {
     );
 
     return (
-        <div className="p-6 max-w-6xl mx-auto">
+        <div className="p-4 sm:p-6">
             {/* Header */}
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
 
-                <h1 className="text-2xl font-bold text-textPrimary">Quản lý voucher</h1>
-                <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-                    Tổng số: <span className="text-textPrimary font-medium">{filteredVouchers.length}</span> voucher
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                    <h1 className="text-xl sm:text-2xl font-bold text-textPrimary">Quản lý voucher</h1>
+                    <span className="text-xs sm:text-sm text-textSecondary tabular-nums">
+                        Tổng số: <span className="text-textPrimary font-semibold">{filteredVouchers.length}</span> voucher
+                    </span>
                 </div>
 
                 <button
                     onClick={openCreate}
-                    className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg flex items-center gap-2"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-textPrimary px-4 py-2 text-xs sm:text-sm font-semibold text-primary shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
                 >
                     <svg
-                        className="w-5 h-5"
+                        className="w-4 h-4"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -231,7 +233,7 @@ const VoucherManagePage = () => {
             </div>
 
             <div className="mb-4">
-                <div className="relative max-w-sm">
+                <div className="relative w-full sm:max-w-sm">
                     <svg
                         className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
                         fill="none"
@@ -251,13 +253,13 @@ const VoucherManagePage = () => {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         placeholder="Tìm theo mã hoặc tên voucher..."
-                        className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+                        className="w-full rounded-xl border border-borderColor bg-primary/80 pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-accentGold focus:outline-none dark:bg-[#141414]"
                     />
 
                     {searchTerm && (
                         <button
                             onClick={() => setSearchTerm("")}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs cursor-pointer"
                         >
                             ✕
                         </button>
@@ -265,10 +267,10 @@ const VoucherManagePage = () => {
                 </div>
             </div>
 
-            {/* Table */}
+            {/* Table / Cards */}
             {loading ? (
                 <div className="flex items-center justify-center py-20">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-400"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accentGold"></div>
                 </div>
             ) : vouchers.length === 0 ? (
                 <div className="text-center py-20 text-textSecondary">
@@ -277,49 +279,122 @@ const VoucherManagePage = () => {
                 </div>
             ) : (
                 <>
-                    <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
-                        <table className="w-full table-fixed text-sm text-textSecondary">
+                    {/* Mobile Card View (< md) */}
+                    <div className="md:hidden space-y-3">
+                        {currentVouchers.length === 0 ? (
+                            <div className="rounded-xl border border-borderColor bg-primary/40 py-10 text-center text-sm text-textSecondary dark:bg-[#141414]">
+                                Không tìm thấy voucher phù hợp
+                            </div>
+                        ) : (
+                            currentVouchers.map((v) => {
+                                const discountDisplay = v.discountType === 'percentage'
+                                    ? `${v.discountValue}%${v.maxDiscount ? ` (tối đa ${Number(v.maxDiscount).toLocaleString('vi-VN')}₫)` : ''}`
+                                    : `${Number(v.discountValue).toLocaleString('vi-VN')}₫`;
+                                return (
+                                    <div
+                                        key={v.voucherId}
+                                        className="rounded-xl border border-borderColor bg-primary/50 p-3.5 space-y-2.5 dark:bg-[#141414]"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <span className="font-mono text-sm font-bold text-textPrimary">{v.voucherCode}</span>
+                                                <p className="text-xs font-medium text-textSecondary truncate">{v.voucherName}</p>
+                                            </div>
+                                            <div className="flex flex-wrap justify-end gap-1 shrink-0">
+                                                {statusBadge(v.status)}
+                                                {scopeBadge(v.scope)}
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-2 border-t border-borderColor/60 pt-2 text-xs">
+                                            <div>
+                                                <p className="text-[11px] text-textMuted">Giá trị giảm</p>
+                                                <p className="font-bold text-amber-700 dark:text-yellow-400 tabular-nums">{discountDisplay}</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-[11px] text-textMuted">Đơn tối thiểu</p>
+                                                <p className="font-medium text-textPrimary tabular-nums">
+                                                    {v.minOrderValue ? `${Number(v.minOrderValue).toLocaleString('vi-VN')}₫` : '—'}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[11px] text-textMuted">Hạn dùng</p>
+                                                <p className="text-textSecondary tabular-nums">
+                                                    {v.endDate ? new Date(v.endDate).toLocaleDateString('vi-VN') : '—'}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-[11px] text-textMuted">Đã dùng</p>
+                                                <p className="text-textSecondary tabular-nums">{v.usedCount} / {v.usageLimit ?? '∞'}</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center justify-end gap-2 border-t border-borderColor/60 pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => openEdit(v)}
+                                                className="inline-flex h-8 items-center rounded-lg border border-blue-600/25 bg-blue-500/10 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 cursor-pointer"
+                                            >
+                                                Sửa
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteConfirmId(v.voucherId)}
+                                                className="inline-flex h-8 items-center rounded-lg border border-red-600/25 bg-red-500/10 px-3 text-xs font-semibold text-red-700 dark:text-red-400 cursor-pointer"
+                                            >
+                                                Xóa
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
+
+                    {/* Desktop & Tablet Table (>= md) */}
+                    <div className="hidden md:block overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+                        <table className="w-full min-w-[980px] text-sm text-textSecondary">
                             <thead className="bg-secondary text-textSecondary border-b border-borderColor">
                                 <tr>
-                                    <th className="w-14 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">ID</th>
-                                    <th className="w-[11%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tên</th>
-                                    <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Loại</th>
-                                    <th className="w-[12%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Giá trị</th>
-                                    <th className="w-[10%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Tối thiểu</th>
-                                    <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Hạn dùng</th>
-                                    <th className="w-[8%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Đã dùng</th>
-                                    <th className="w-[9%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Trạng thái</th>
-                                    <th className="w-[11%] px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap">Phạm vi</th>
-                                    <th className="w-20 px-4 py-3 text-left font-medium tracking-wider whitespace-nowrap"></th>
+                                    <th className="px-4 py-3 text-left font-semibold tracking-wider whitespace-nowrap">Mã</th>
+                                    <th className="px-4 py-3 text-left font-semibold tracking-wider whitespace-nowrap">Tên</th>
+                                    <th className="px-4 py-3 text-left font-semibold tracking-wider whitespace-nowrap">Loại</th>
+                                    <th className="px-4 py-3 text-left font-semibold tracking-wider whitespace-nowrap">Giá trị</th>
+                                    <th className="px-4 py-3 text-left font-semibold tracking-wider whitespace-nowrap">Tối thiểu</th>
+                                    <th className="px-4 py-3 text-left font-semibold tracking-wider whitespace-nowrap">Hạn dùng</th>
+                                    <th className="px-4 py-3 text-center font-semibold tracking-wider whitespace-nowrap">Đã dùng</th>
+                                    <th className="px-4 py-3 text-center font-semibold tracking-wider whitespace-nowrap">Trạng thái</th>
+                                    <th className="px-4 py-3 text-center font-semibold tracking-wider whitespace-nowrap">Phạm vi</th>
+                                    <th className="w-20 px-4 py-3 text-right font-semibold tracking-wider whitespace-nowrap"></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {currentVouchers.map((v, i) => (
+                                {currentVouchers.map((v) => (
                                     <tr key={v.voucherId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
-                                        <td className={`px-3 py-1 align-middle font-mono font-bold text-textPrimary leading-none ${rowHeightClass}`}>{v.voucherCode}</td>
-                                        <td className={`px-3 py-1 align-middle font-medium text-textSecondary leading-none truncate ${rowHeightClass}`} title={v.voucherName}>{v.voucherName}</td>
-                                        <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
-                                            <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${v.discountType === 'percentage' ? 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-500/30' : 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-600/30 dark:border-purple-500/30'}`}>
+                                        <td className={`px-4 py-2 align-middle font-mono font-bold text-textPrimary whitespace-nowrap ${rowHeightClass}`}>{v.voucherCode}</td>
+                                        <td className={`px-4 py-2 align-middle font-medium text-textSecondary max-w-[180px] truncate ${rowHeightClass}`} title={v.voucherName}>{v.voucherName}</td>
+                                        <td className={`px-4 py-2 align-middle whitespace-nowrap ${rowHeightClass}`}>
+                                            <span className={`px-2 py-0.5 rounded text-xs font-semibold border whitespace-nowrap ${v.discountType === 'percentage' ? 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-500/30' : 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-600/30 dark:border-purple-500/30'}`}>
                                                 {v.discountType === 'percentage' ? '%' : 'Cố định'}
                                             </span>
                                         </td>
-                                        <td className={`px-3 py-1 align-middle font-semibold text-amber-700 dark:text-yellow-400 leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle font-semibold text-amber-700 dark:text-yellow-400 whitespace-nowrap tabular-nums ${rowHeightClass}`}>
                                             {v.discountType === 'percentage'
                                                 ? `${v.discountValue}%${v.maxDiscount ? ` (tối đa ${Number(v.maxDiscount).toLocaleString('vi-VN')}₫)` : ''}`
                                                 : `${Number(v.discountValue).toLocaleString('vi-VN')}₫`}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle text-textSecondary leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle text-textSecondary whitespace-nowrap tabular-nums ${rowHeightClass}`}>
                                             {v.minOrderValue ? `${Number(v.minOrderValue).toLocaleString('vi-VN')}₫` : '—'}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle text-textSecondary text-xs whitespace-nowrap leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle text-textSecondary text-xs whitespace-nowrap tabular-nums ${rowHeightClass}`}>
                                             {v.endDate ? new Date(v.endDate).toLocaleDateString('vi-VN') : '—'}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle text-center text-textSecondary leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle text-center text-textSecondary whitespace-nowrap tabular-nums ${rowHeightClass}`}>
                                             {v.usedCount} / {v.usageLimit ?? '∞'}
                                         </td>
-                                        <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>{statusBadge(v.status)}</td>
-                                        <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>{scopeBadge(v.scope)}</td>
-                                        <td className={`px-3 py-1 align-middle text-right leading-none ${rowHeightClass}`}>
+                                        <td className={`px-4 py-2 align-middle text-center whitespace-nowrap ${rowHeightClass}`}>{statusBadge(v.status)}</td>
+                                        <td className={`px-4 py-2 align-middle text-center whitespace-nowrap ${rowHeightClass}`}>{scopeBadge(v.scope)}</td>
+                                        <td className={`px-4 py-2 align-middle text-right whitespace-nowrap ${rowHeightClass}`}>
                                             <div className="flex gap-2 justify-end items-center min-h-[24px]">
                                                 <button onClick={() => openEdit(v)} className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-500/10 rounded transition-colors cursor-pointer" title="Sửa">
                                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>

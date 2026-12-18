@@ -3,6 +3,26 @@ import { API_ENDPOINTS } from "../constants/apiEndpoints";
 import { extractUploadErrorMessage, prepareImageFormData } from "../utils/imageOptimizer";
 
 const supportService = {
+    getAllTickets: async () => {
+        const { data } = await api.get(API_ENDPOINTS.SUPPORT_TICKETS);
+        return Array.isArray(data) ? data : [];
+    },
+
+    getTicketDetail: async (id) => {
+        const { data } = await api.get(API_ENDPOINTS.SUPPORT_TICKET_DETAIL(id));
+        return data || null;
+    },
+
+    replyTicket: async (id, payload) => {
+        const { data } = await api.post(API_ENDPOINTS.SUPPORT_TICKET_REPLY(id), payload);
+        return data;
+    },
+
+    updateTicketStatus: async (id, status) => {
+        const { data } = await api.put(API_ENDPOINTS.SUPPORT_TICKET_STATUS(id), { status });
+        return data;
+    },
+
     uploadImage: async (fileOrFormData) => {
         try {
             const optimizedFormData = await prepareImageFormData(fileOrFormData, {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import productService from "../../services/productService";
 import categoryService from "../../services/categoryService";
 import brandService from "../../services/brandService";
@@ -8,6 +9,7 @@ import ProductFormModal from "../../components/manager/ProductFormModal";
 import ManagerPagination from "../../components/manager/ManagerPagination";
 
 export default function ProductList({ isActive }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -156,6 +158,21 @@ export default function ProductList({ isActive }) {
     resetModal();
     setShowModal(true);
   };
+
+  useEffect(() => {
+    if (isActive === false) return;
+    if (searchParams.get("action") !== "create") return;
+
+    const openFromQuery = async () => {
+      await loadDependenciesIfNeeded();
+      resetModal();
+      setShowModal(true);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("action");
+      setSearchParams(nextParams, { replace: true });
+    };
+    void openFromQuery();
+  }, [isActive, searchParams, setSearchParams]);
 
   const handleEdit = async (product) => {
     await loadDependenciesIfNeeded();
@@ -312,15 +329,17 @@ export default function ProductList({ isActive }) {
   const rowHeightClass = "h-[44px] min-h-[44px]";
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-textPrimary">Quản lý sản phẩm</h1>
-        <div className="absolute left-[60%] -translate-x-1/2 text-sm text-textSecondary mt-1">
-          Tổng số: <span className="text-textPrimary font-medium">{filteredProducts.length}</span> sản phẩm
+    <div className="p-4 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-textPrimary">Quản lý sản phẩm</h1>
+          <span className="text-xs sm:text-sm text-textSecondary tabular-nums">
+            Tổng số: <span className="text-textPrimary font-semibold">{filteredProducts.length}</span> sản phẩm
+          </span>
         </div>
         <button
           onClick={handleAddNew}
-          className="bg-white text-black px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors shadow-lg"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-textPrimary px-4 py-2 text-xs sm:text-sm font-semibold text-primary shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
         >
           + Thêm sản phẩm
         </button>
@@ -328,7 +347,7 @@ export default function ProductList({ isActive }) {
 
       {/* Ô tìm kiếm */}
       <div className="mb-4">
-        <div className="relative max-w-sm">
+        <div className="relative w-full sm:max-w-sm">
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textMuted"
             fill="none"
@@ -347,12 +366,12 @@ export default function ProductList({ isActive }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Tìm theo tên, danh mục, thương hiệu..."
-            className="w-full bg-secondary border border-borderColor rounded-lg pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:border-gray-500"
+            className="w-full rounded-xl border border-borderColor bg-primary/80 pl-9 pr-8 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-accentGold focus:outline-none dark:bg-[#141414]"
           />
           {searchTerm && (
             <button
               onClick={() => setSearchTerm("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-textMuted hover:text-textPrimary text-xs cursor-pointer"
             >
               ✕
             </button>
@@ -360,16 +379,71 @@ export default function ProductList({ isActive }) {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
-        <table className="w-full table-fixed text-sm text-textSecondary">
+      {/* Mobile Card View (< md) */}
+      <div className="md:hidden space-y-3">
+        {currentProducts.length === 0 ? (
+          <div className="rounded-xl border border-borderColor bg-primary/40 py-10 text-center text-sm text-textSecondary dark:bg-[#141414]">
+            {searchTerm ? "Không tìm thấy sản phẩm phù hợp" : "Chưa có sản phẩm nào"}
+          </div>
+        ) : (
+          currentProducts.map((p) => (
+            <div
+              key={p.productId}
+              className="rounded-xl border border-borderColor bg-primary/50 p-3.5 space-y-2.5 dark:bg-[#141414]"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-[11px] font-medium text-textMuted tabular-nums">#{p.productId}</span>
+                  <h3 className="text-sm font-bold text-textPrimary leading-snug">{p.productName}</h3>
+                </div>
+                <span className={`shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${p.status === 'active' ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30' : 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-600/30 dark:border-red-500/30'}`}>
+                  {p.status === 'active' ? 'Còn hàng' : 'Hết hàng'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-textMuted">Danh mục</p>
+                  <p className="font-medium text-textPrimary truncate">{p.categoryName || "—"}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-textMuted">Thương hiệu</p>
+                  <p className="font-medium text-textPrimary truncate">{p.brandName || "—"}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-borderColor/60 pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleEdit(p)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-blue-600/25 bg-blue-500/10 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 cursor-pointer"
+                >
+                  Sửa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(p.productId)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-600/25 bg-red-500/10 px-3 text-xs font-semibold text-red-700 dark:text-red-400 cursor-pointer"
+                >
+                  Xóa
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop & Tablet Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-borderColor min-h-[354px]">
+        <table className="w-full min-w-[760px] text-sm text-textSecondary">
           <thead className="bg-secondary text-textSecondary border-b border-borderColor">
             <tr>
-              <th className="w-14 px-4 py-3 text-left font-medium">ID</th>
-              <th className="w-[35%] px-4 py-3 text-left font-medium">Tên sản phẩm</th>
-              <th className="w-[18%] px-4 py-3 text-left font-medium">Danh mục</th>
-              <th className="w-[18%] px-4 py-3 text-left font-medium">Thương hiệu</th>
-              <th className="w-[14%] px-4 py-3 text-left font-medium">Trạng thái</th>
-              <th className="w-[12%] px-4 py-3 text-center font-medium">Hành động</th>
+              <th className="w-14 px-4 py-3 text-left font-semibold whitespace-nowrap">ID</th>
+              <th className="px-4 py-3 text-left font-semibold">Tên sản phẩm</th>
+              <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Danh mục</th>
+              <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Thương hiệu</th>
+              <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Trạng thái</th>
+              <th className="w-24 px-4 py-3 text-center font-semibold whitespace-nowrap">Hành động</th>
             </tr>
           </thead>
           <tbody>
@@ -382,16 +456,16 @@ export default function ProductList({ isActive }) {
             ) : (
               currentProducts.map(p => (
                 <tr key={p.productId} className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}>
-                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.productId}</td>
-                  <td className={`px-3 py-1 align-middle font-medium text-textPrimary leading-none ${rowHeightClass}`}>{p.productName}</td>
-                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.categoryName}</td>
-                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>{p.brandName}</td>
-                  <td className={`px-3 py-1 align-middle leading-none ${rowHeightClass}`}>
-                    <span className={`px-2.5 py-1 rounded-md border text-xs font-semibold ${p.status === 'active' ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30' : 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-600/30 dark:border-red-500/30'}`}>
+                  <td className={`px-4 py-2 align-middle whitespace-nowrap tabular-nums ${rowHeightClass}`}>{p.productId}</td>
+                  <td className={`px-4 py-2 align-middle font-medium text-textPrimary max-w-[260px] truncate ${rowHeightClass}`} title={p.productName}>{p.productName}</td>
+                  <td className={`px-4 py-2 align-middle whitespace-nowrap ${rowHeightClass}`}>{p.categoryName}</td>
+                  <td className={`px-4 py-2 align-middle whitespace-nowrap ${rowHeightClass}`}>{p.brandName}</td>
+                  <td className={`px-4 py-2 align-middle whitespace-nowrap ${rowHeightClass}`}>
+                    <span className={`inline-block px-2.5 py-1 rounded-md border text-xs font-semibold whitespace-nowrap ${p.status === 'active' ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-500/30' : 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-600/30 dark:border-red-500/30'}`}>
                       {p.status === 'active' ? 'Còn hàng' : 'Hết hàng'}
                     </span>
                   </td>
-                  <td className={`px-3 py-1 align-middle text-center leading-none ${rowHeightClass}`}>
+                  <td className={`px-4 py-2 align-middle text-center whitespace-nowrap ${rowHeightClass}`}>
                     <div className="flex min-h-[24px] items-center justify-center gap-2">
                       <button onClick={() => handleEdit(p)}
                         className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-500/10 rounded transition-colors cursor-pointer"

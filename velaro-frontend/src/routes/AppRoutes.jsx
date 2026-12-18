@@ -13,6 +13,8 @@ import ProtectedRoute from '../guards/ProtectedRoute'
 // LAZY ROUTES (Code-splitting toàn bộ các route ngoài trang chủ)
 const AuthLayout = lazy(() => import('../layouts/AuthLayout'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
+const ManagerLayout = lazy(() => import('../layouts/ManagerLayout'));
+const StaffLayout = lazy(() => import('../layouts/StaffLayout'));
 
 // AUTH
 const Login = lazy(() => import('../pages/auth/Login'));
@@ -40,8 +42,11 @@ const OrderDetail = lazy(() => import('../pages/customer/OrderDetail'));
 const MySupportTickets = lazy(() => import('../pages/customer/MySupportTickets'));
 
 // DASHBOARDS & ADMIN
+const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
 const SecurityLogs = lazy(() => import('../pages/admin/SecurityLogs'));
 const InternalAccounts = lazy(() => import('../pages/admin/InternalAccounts'));
+const EmailQueueMonitor = lazy(() => import('../pages/admin/EmailQueueMonitor'));
+const SystemSettings = lazy(() => import('../pages/admin/SystemSettings'));
 const StaffDashboard = lazy(() => import('../pages/staff/Dashboard'));
 const ManagerDashboard = lazy(() => import('../pages/manager/Dashboard'));
 
@@ -175,19 +180,18 @@ export default function AppRoutes() {
       {/* ================= ADMIN ================= */}
       <Route
         path="/admin"
-        element={<Navigate to="/admin/accounts" replace />}
-      />
-      <Route
-        path="/admin/dashboard"
-        element={<Navigate to="/admin/accounts" replace />}
+        element={<Navigate to="/admin/dashboard" replace />}
       />
       <Route
         path="/admin/*"
         element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]}><AdminLayout /></ProtectedRoute>}
       >
-        <Route index element={<Navigate to="accounts" replace />} />
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="accounts" element={<InternalAccounts />} />
         <Route path="security-logs" element={<SecurityLogs />} />
+        <Route path="system-jobs" element={<EmailQueueMonitor />} />
+        <Route path="settings" element={<SystemSettings />} />
       </Route>
 
       {/* ================= MANAGER ================= */}
@@ -195,26 +199,33 @@ export default function AppRoutes() {
         path="/manager"
         element={<Navigate to="/manager/dashboard" replace />}
       />
-      {[
-        "/manager/dashboard",
-        "/manager/products",
-        "/manager/categories",
-        "/manager/combos",
-        "/manager/orders",
-        "/manager/returns",
-        "/manager/shipments",
-        "/manager/customers",
-        "/manager/brands",
-        "/manager/vouchers",
-        "/manager/inventory",
-        "/manager/campaigns"
-      ].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]}><MainLayout><ManagerDashboard /></MainLayout></ProtectedRoute>}
-        />
-      ))}
+      <Route
+        path="/manager/*"
+        element={
+          <ProtectedRoute allowedRoles={[ROLES.MANAGER]}>
+            <ManagerLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" replace />} />
+        {[
+          "dashboard",
+          "products",
+          "categories",
+          "combos",
+          "orders",
+          "returns",
+          "shipments",
+          "customers",
+          "brands",
+          "vouchers",
+          "inventory",
+          "campaigns",
+        ].map((subPath) => (
+          <Route key={subPath} path={subPath} element={<ManagerDashboard />} />
+        ))}
+        <Route path="*" element={<Navigate to="dashboard" replace />} />
+      </Route>
 
       {/* ================= STAFF ================= */}
       <Route
@@ -229,12 +240,12 @@ export default function AppRoutes() {
         <Route
           key={path}
           path={path}
-          element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
+          element={<ProtectedRoute allowedRoles={[ROLES.STAFF]}><StaffLayout><StaffDashboard /></StaffLayout></ProtectedRoute>}
         />
       ))}
       <Route
         path="/staff/support"
-        element={<ProtectedRoute allowedRoles={[ROLES.STAFF, ROLES.MANAGER, ROLES.ADMIN]}><MainLayout><StaffDashboard /></MainLayout></ProtectedRoute>}
+        element={<ProtectedRoute allowedRoles={[ROLES.STAFF, ROLES.MANAGER, ROLES.ADMIN]}><StaffLayout><StaffDashboard /></StaffLayout></ProtectedRoute>}
       />
 
       </Routes>

@@ -20,6 +20,9 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
         void deleteByProductProductId(int productId);
 
+        @Query("SELECT v FROM ProductVariant v JOIN FETCH v.product p JOIN FETCH p.category JOIN FETCH p.brand")
+        List<ProductVariant> findAllWithProductDetails();
+
         @Query("SELECT DISTINCT pv.product FROM ProductVariant pv " +
                         "WHERE pv.status = 'active' AND pv.product.status = 'active' " +
                         "AND (:categoryId IS NULL OR pv.product.category.categoryId = :categoryId) " +

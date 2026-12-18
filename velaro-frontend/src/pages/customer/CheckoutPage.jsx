@@ -15,14 +15,25 @@ import { toast } from "react-toastify";
 import codLogo from '../../assets/images/cod_logo.png';
 import vietqrLogo from '../../assets/images/VietQR_Logo.png';
 import vnpayLogo from '../../assets/images/vnpay_logo.svg';
+import { useSystemSettings } from '../../context/SystemSettingsContext';
 
 const CheckoutPage = () => {
+    const { settings } = useSystemSettings();
     const [loading, setLoading] = useState(false);
     const [cartItems, setCartItems] = useState([]);
     const [amount, setAmount] = useState(0);
     const [shippingFee, setShippingFee] = useState(0);
     const [paymentMethod, setPaymentMethod] = useState('vnpay');
     const navigate = useNavigate();
+
+    const enabledPaymentMethods = [
+        ...(settings.vnpayEnabled ? ['vnpay'] : []),
+        ...(settings.codEnabled ? ['cod'] : []),
+        ...(settings.sepayEnabled ? ['sepay'] : []),
+    ];
+    if (enabledPaymentMethods.length > 0 && !enabledPaymentMethods.includes(paymentMethod)) {
+        setPaymentMethod(enabledPaymentMethods[0]);
+    }
     const [errors, setErrors] = useState({});
 
     // Voucher states
@@ -861,6 +872,7 @@ const CheckoutPage = () => {
 
                             <div className="space-y-3">
                                 {/* COD */}
+                                {settings.codEnabled && (
                                 <label
                                     onClick={() => setPaymentMethod('cod')}
                                     className={`flex items-center justify-between p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200 ${
@@ -885,8 +897,10 @@ const CheckoutPage = () => {
                                     </div>
                                     <img src={codLogo} alt="COD" className="w-12 h-7 object-contain" />
                                 </label>
+                                )}
 
                                 {/* VNPAY */}
+                                {settings.vnpayEnabled && (
                                 <label
                                     onClick={() => setPaymentMethod('vnpay')}
                                     className={`flex items-center justify-between p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200 ${
@@ -911,8 +925,10 @@ const CheckoutPage = () => {
                                     </div>
                                     <img src={vnpayLogo} alt="VNPAY" className="h-7 w-20 object-contain rounded-md" />
                                 </label>
+                                )}
 
                                 {/* VietQR */}
+                                {settings.sepayEnabled && (
                                 <label
                                     onClick={() => setPaymentMethod('sepay')}
                                     className={`flex items-center justify-between p-3.5 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200 ${
@@ -937,6 +953,7 @@ const CheckoutPage = () => {
                                     </div>
                                     <img src={vietqrLogo} alt="VietQR" className="w-16 h-7 object-contain" />
                                 </label>
+                                )}
                             </div>
                         </section>
                     </div>

@@ -98,16 +98,18 @@ public class ReturnService {
         return toResponse(returnRequest, items);
     }
 
+    @Transactional(readOnly = true)
     public List<ReturnResponse> getMyReturns(String email) {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
-        return toResponses(returnRequestRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId()));
+        return toResponses(returnRequestRepository.findByAccountIdWithDetailsOrderByCreatedAtDesc(account.getAccountId()));
     }
 
+    @Transactional(readOnly = true)
     public List<ReturnResponse> getAllReturns(String status) {
         List<ReturnRequest> list = (status == null || status.isBlank())
-                ? returnRequestRepository.findAllByOrderByCreatedAtDesc()
-                : returnRequestRepository.findByReturnStatusOrderByCreatedAtDesc(status);
+                ? returnRequestRepository.findAllWithDetailsOrderByCreatedAtDesc()
+                : returnRequestRepository.findByReturnStatusWithDetailsOrderByCreatedAtDesc(status);
         return toResponses(list);
     }
 
@@ -119,7 +121,7 @@ public class ReturnService {
                 .map(ReturnRequest::getReturnId)
                 .toList();
         Map<Integer, List<ReturnItem>> itemsByReturnId = returnItemRepository
-                .findByReturnRequest_ReturnIdIn(returnIds)
+                .findByReturnRequestIdsWithDetails(returnIds)
                 .stream()
                 .collect(Collectors.groupingBy(item -> item.getReturnRequest().getReturnId()));
 

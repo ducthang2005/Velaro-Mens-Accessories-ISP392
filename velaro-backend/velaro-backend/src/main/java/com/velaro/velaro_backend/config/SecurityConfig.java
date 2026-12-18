@@ -55,7 +55,8 @@ public class SecurityConfig {
                                                                 "/actuator/prometheus",
                                                                 "/swagger-ui/**",
                                                                 "/v3/api-docs/**",
-                                                                "/api/public/contact")
+                                                                "/api/public/contact",
+                                                                "/api/public/settings")
                                                 .permitAll()
 
                                                 .requestMatchers("/api/auth/**").permitAll()

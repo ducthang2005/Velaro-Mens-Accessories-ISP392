@@ -1,167 +1,150 @@
-import React, { useState } from 'react';
+import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
+import ManagerPagination from "../manager/ManagerPagination";
+import {
+    formatLogTimestamp,
+    getSecurityActionMeta,
+} from "../../utils/adminDashboardHelpers";
 
-export default function SecurityLogsTable({ logs }) {
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 9;
-  const rowHeightClass = "h-[44px] min-h-[44px]";
+export default function SecurityLogsTable({ logs = [], filterKey = "" }) {
+    const [currentPage, setCurrentPage] = useState(1);
+    const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+    const itemsPerPage = 10;
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(logs.length / itemsPerPage)
-  );
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentLogs = logs.slice(startIndex, startIndex + itemsPerPage);
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) setCurrentPage(currentPage - 1);
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-  };
-
-  const getActionBadge = (action) => {
-    switch (action) {
-      case "LOGIN_SUCCESS":
-        return (
-          <span className="px-2 py-1 rounded-md text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/20">
-            Đăng nhập OK
-          </span>
-        );
-
-      case "LOGIN_FAILED":
-        return (
-          <span className="px-2 py-1 rounded-md text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20">
-            Đăng nhập lỗi
-          </span>
-        );
-
-      case "CREATE_ACCOUNT":
-        return (
-          <span className="px-2 py-1 rounded-md text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
-            Tạo tài khoản
-          </span>
-        );
-
-      case "REGISTER_SUCCESS":
-        return (
-          <span className="px-2 py-1 rounded-md text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
-            Đăng ký
-          </span>
-        );
-
-      case "TOGGLE_STATUS":
-        return (
-          <span className="px-2 py-1 rounded-md text-xs font-medium bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
-            Đổi trạng thái
-          </span>
-        );
-
-      default:
-        return (
-          <span className="px-2 py-1 rounded-md text-xs font-medium bg-gray-500/10 text-gray-400 border border-gray-500/20">
-            {action}
-          </span>
-        );
+    if (filterKey !== prevFilterKey) {
+        setPrevFilterKey(filterKey);
+        setCurrentPage(1);
     }
-  };
 
-  return (
-    <div className="mt-6">
-      <div className="overflow-x-auto rounded-xl border border-borderColor min-h-[442px]">
-        <table className="w-full table-fixed text-sm text-textSecondary">
-          <thead className="bg-secondary text-textSecondary border-b border-borderColor">
-            <tr>
-              <th className="w-[18%] px-4 py-3 text-left font-medium">
-                Thời gian
-              </th>
-              <th className="w-[25%] px-4 py-3 text-left font-medium">
-                Hành động
-              </th>
-              <th className="w-[25%] px-4 py-3 text-left font-medium">
-                Email
-              </th>
-              <th className="w-[15%] px-4 py-3 text-left font-medium">
-                IP Address
-              </th>
-              <th className="w-[27%] px-4 py-3 text-left font-medium">
-                Chi tiết
-              </th>
-            </tr>
-          </thead>
+    const totalPages = Math.max(1, Math.ceil(logs.length / itemsPerPage));
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * itemsPerPage;
+    const currentLogs = logs.slice(startIndex, startIndex + itemsPerPage);
 
-          <tbody>
-            {currentLogs.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="text-center py-4 text-textSecondary"
-                >
-                  Chưa có bản ghi nhật ký nào.
-                </td>
-              </tr>
-            ) : (
-              currentLogs.map((log) => (
-                <tr
-                  key={log.logId}
-                  className={`hover:bg-tertiary transition-colors border-b border-borderColor/50 last:border-0 ${rowHeightClass}`}
-                >
-                  <td
-                    className={`px-3 py-1 align-middle text-sm ${rowHeightClass}`}
-                  >
-                    {new Date(log.timestamp).toLocaleString("vi-VN")}
-                  </td>
+    return (
+        <div className="rounded-2xl border border-borderColor bg-white shadow-xs overflow-hidden dark:bg-[#1a1a1a]">
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+                <table className="w-full min-w-[780px] text-sm">
+                    <thead className="bg-primary/80 text-[11px] font-bold uppercase tracking-wider text-textMuted border-b border-borderColor dark:bg-[#141414]">
+                        <tr>
+                            <th className="px-4 py-3 text-left w-[170px]">Thời gian</th>
+                            <th className="px-4 py-3 text-left w-[150px]">Hành động</th>
+                            <th className="px-4 py-3 text-left w-[220px]">Tài khoản</th>
+                            <th className="px-4 py-3 text-left w-[135px]">Địa chỉ IP</th>
+                            <th className="px-4 py-3 text-left">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-borderColor">
+                        {currentLogs.length === 0 ? (
+                            <tr>
+                                <td colSpan={5} className="px-4 py-14 text-center text-textMuted">
+                                    <ShieldCheck size={26} className="mx-auto mb-2 opacity-40" />
+                                    <p className="text-sm font-semibold text-textSecondary">
+                                        Chưa có bản ghi nhật ký phù hợp
+                                    </p>
+                                    <p className="mt-1 text-xs">
+                                        Thử thay đổi bộ lọc hành động hoặc từ khóa tìm kiếm
+                                    </p>
+                                </td>
+                            </tr>
+                        ) : (
+                            currentLogs.map((log, idx) => {
+                                const meta = getSecurityActionMeta(log.action);
+                                return (
+                                    <tr
+                                        key={log.logId ?? `${log.timestamp}-${idx}`}
+                                        className="transition-colors hover:bg-primary/70 dark:hover:bg-[#222222]"
+                                    >
+                                        <td className="px-4 py-3 text-xs text-textSecondary whitespace-nowrap tabular-nums">
+                                            {formatLogTimestamp(log.timestamp)}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span
+                                                className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                                            >
+                                                {meta.label}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-3 font-medium text-textPrimary max-w-[220px] truncate">
+                                            {log.email || "SYSTEM"}
+                                        </td>
+                                        <td className="px-4 py-3 font-mono text-xs text-textMuted whitespace-nowrap">
+                                            {log.ipAddress || "—"}
+                                        </td>
+                                        <td
+                                            className="px-4 py-3 text-xs text-textSecondary leading-relaxed"
+                                            title={log.details || ""}
+                                        >
+                                            <p className="line-clamp-2">{log.details || "—"}</p>
+                                        </td>
+                                    </tr>
+                                );
+                            })
+                        )}
+                    </tbody>
+                </table>
+            </div>
 
-                  <td
-                    className={`px-3 py-1 align-middle ${rowHeightClass}`}
-                  >
-                    {getActionBadge(log.action)}
-                  </td>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-borderColor">
+                {currentLogs.length === 0 ? (
+                    <div className="px-4 py-12 text-center text-textMuted">
+                        <ShieldCheck size={24} className="mx-auto mb-2 opacity-40" />
+                        <p className="text-sm font-semibold text-textSecondary">
+                            Chưa có bản ghi nhật ký phù hợp
+                        </p>
+                    </div>
+                ) : (
+                    currentLogs.map((log, idx) => {
+                        const meta = getSecurityActionMeta(log.action);
+                        return (
+                            <div
+                                key={log.logId ?? `${log.timestamp}-${idx}`}
+                                className="p-3.5 space-y-2"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <span
+                                        className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                                    >
+                                        {meta.label}
+                                    </span>
+                                    <span className="text-[11px] text-textMuted tabular-nums">
+                                        {formatLogTimestamp(log.timestamp)}
+                                    </span>
+                                </div>
 
-                  <td
-                    className={`px-3 py-1 align-middle font-medium text-textPrimary truncate ${rowHeightClass}`}
-                  >
-                    {log.email || "SYSTEM"}
-                  </td>
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                    <span className="font-semibold text-textPrimary truncate">
+                                        {log.email || "SYSTEM"}
+                                    </span>
+                                    {log.ipAddress && (
+                                        <span className="shrink-0 rounded-md border border-borderColor bg-primary px-1.5 py-0.5 font-mono text-[10px] text-textMuted dark:bg-[#141414]">
+                                            {log.ipAddress}
+                                        </span>
+                                    )}
+                                </div>
 
-                  <td
-                    className={`px-3 py-1 align-middle text-textMuted text-sm font-mono truncate ${rowHeightClass}`}
-                  >
-                    {log.ipAddress}
-                  </td>
+                                <p className="text-xs text-textSecondary leading-relaxed break-words">
+                                    {log.details || "—"}
+                                </p>
+                            </div>
+                        );
+                    })
+                )}
+            </div>
 
-                  <td
-                    className={`px-3 py-1 align-middle text-textSecondary truncate ${rowHeightClass}`}
-                  >
-                    {log.details}
-                  </td>
-                </tr>
-              ))
+            {logs.length > 0 && (
+                <div className="border-t border-borderColor bg-primary/40 px-4 pb-4 pt-1 dark:bg-[#141414]/60">
+                    <ManagerPagination
+                        currentPage={safePage}
+                        totalItems={logs.length}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={setCurrentPage}
+                        itemLabel="bản ghi"
+                    />
+                </div>
             )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination Controls */}
-      <div className="flex justify-end p-4">
-        <div className="flex gap-2">
-          <button
-            onClick={handlePrevPage}
-            disabled={currentPage === 1}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang trước
-          </button>
-
-          <button
-            onClick={handleNextPage}
-            disabled={currentPage === totalPages}
-            className="px-3 py-1.5 text-sm bg-tertiary text-textPrimary rounded hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trang sau
-          </button>
         </div>
-      </div>
-    </div>
-  );
+    );
 }

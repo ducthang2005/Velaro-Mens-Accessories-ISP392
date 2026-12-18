@@ -11,6 +11,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 
 import { SecurityLogsProvider } from "./context/SecurityLogsContext";
 import { InternalAccountsProvider } from "./context/InternalAccountsContext";
+import { SystemSettingsProvider } from "./context/SystemSettingsContext";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <ThemeProvider>
@@ -18,11 +19,13 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <BrowserRouter>
         <NotificationProvider>
           <ScrollToTop />
-          <SecurityLogsProvider>
-            <InternalAccountsProvider>
-              <App />
-            </InternalAccountsProvider>
-          </SecurityLogsProvider>
+          <SystemSettingsProvider>
+            <SecurityLogsProvider>
+              <InternalAccountsProvider>
+                <App />
+              </InternalAccountsProvider>
+            </SecurityLogsProvider>
+          </SystemSettingsProvider>
         </NotificationProvider>
       </BrowserRouter>
     </AuthProvider>

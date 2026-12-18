@@ -336,6 +336,12 @@ export const shipmentService = {
         return data;
     },
 
+    // Đẩy đơn hàng lên GHN (Staff / Manager)
+    pushToGhn: async (orderId) => {
+        const { data } = await api.post(API_ENDPOINTS.SHIPMENT_PUSH_GHN(orderId));
+        return data;
+    },
+
     // Giả lập Webhook để test đổi trạng thái
     mockWebhook: async (orderCode, status) => {
         const { data } = await api.post('/webhooks/ghn', {

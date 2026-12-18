@@ -81,4 +81,10 @@ public interface NotificationDeliveryRepository extends JpaRepository<Notificati
     int deleteOldCompleted(
             @Param("sentBefore") LocalDateTime sentBefore,
             @Param("deadBefore") LocalDateTime deadBefore);
+
+    long countByStatus(String status);
+
+    List<NotificationDelivery> findTop100ByOrderByCreatedAtDesc();
+
+    List<NotificationDelivery> findTop100ByStatusOrderByCreatedAtDesc(String status);
 }

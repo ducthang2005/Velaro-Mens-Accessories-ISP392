@@ -38,9 +38,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Cacheable(value = "products", unless = "#result == null || #result.isEmpty()")
     public List<ProductResponse> getAllProducts() {
-        List<Product> products = productRepository.findAll().stream()
-                .filter(p -> !"inactive".equals(p.getStatus()))
-                .collect(Collectors.toList());
+        List<Product> products = productRepository.findAllActiveWithCategoryAndBrand();
         if (products.isEmpty())
             return new ArrayList<>();
 

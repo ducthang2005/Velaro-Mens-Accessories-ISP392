@@ -19,7 +19,7 @@
        │  Checks: Enforce Branch Promotion Flow + Backend CI + Frontend CI + Security/Infra CI
        ▼
 [production (Auto Deploy)]
-       ├── backend-ci.yml  (push to production -> Docker Hub & Koyeb hook)
+       ├── backend-ci.yml  (push to production -> Docker Hub & Render hook)
        └── frontend-ci.yml (push to production -> Wrangler deploy Cloudflare Workers)
 ```
 

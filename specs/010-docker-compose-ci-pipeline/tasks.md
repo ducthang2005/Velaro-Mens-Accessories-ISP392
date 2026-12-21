@@ -8,7 +8,7 @@
 
 - [x] [T001] [US1] [US4] Cập nhật `velaro-backend/velaro-backend/pom.xml` thêm dependency `spring-boot-starter-actuator` và `com.h2database:h2` (`scope: test`).
 - [x] [T002] [US1] [US4] Cập nhật `velaro-backend/velaro-backend/src/main/resources/application.properties`: cấu hình `management.endpoints.web.exposure.include=health,info`, `management.endpoint.health.show-details=when_authorized`, và gỡ các fallback secret mặc định hardcode của `jwt.secret` và `vnpay.hashSecret` (chỉ đọc từ biến môi trường).
-- [x] [T003] [US1] Cập nhật `velaro-backend/velaro-backend/src/main/java/com/velaro/velaro_backend/config/SecurityConfig.java` bổ sung `"/actuator/health"` vào danh sách `permitAll()` để phục vụ Docker/Koyeb healthcheck.
+- [x] [T003] [US1] Cập nhật `velaro-backend/velaro-backend/src/main/java/com/velaro/velaro_backend/config/SecurityConfig.java` bổ sung `"/actuator/health"` vào danh sách `permitAll()` để phục vụ Docker/Render healthcheck.
 - [x] [T004] [US1] Cập nhật `velaro-backend/velaro-backend/Dockerfile` tối ưu layer cache Maven (`pom.xml` + `mvn dependency:go-offline -B`), cài `curl` ở runtime stage kèm `HEALTHCHECK` tới `/actuator/health`, và xóa file trống `velaro-backend/velaro-backend/docker-compose.yml`.
 
 ---
@@ -42,7 +42,7 @@
 
 ## Phase 5: GitHub Actions CI/CD & Security Workflows (`US-02`, `US-03`, `US-04`)
 
-- [x] [T017] [US2] Nâng cấp `.github/workflows/backend-ci.yml`: trigger cả `push` và `pull_request` (`main`/`master`), chạy job `test` (`mvn -B test`) làm cổng chặn trước job `docker-build-and-deploy` (PR chỉ build check `push: false`, `push` vào `main`/`master` mới push Docker Hub và gọi Koyeb webhook).
+- [x] [T017] [US2] Nâng cấp `.github/workflows/backend-ci.yml`: trigger cả `push` và `pull_request` (`main`/`master`), chạy job `test` (`mvn -B test`) làm cổng chặn trước job `docker-build-and-deploy` (PR chỉ build check `push: false`, `push` vào `main`/`master` mới push Docker Hub và gọi Render webhook).
 - [x] [T018] [US3] Nâng cấp `.github/workflows/frontend-ci.yml`: chạy tuần tự `npm ci` → `npm run lint` → `npm test` → `npm run build`, thêm job `docker-build-check` (`push: false`), và chỉ chạy `deploy` Cloudflare khi `push` lên `main` và các job CI pass.
 - [x] [T019] [US4] Tạo `.github/workflows/security-ci.yml` chạy trên `push` và `pull_request`: job `secret-detection` sử dụng Gitleaks CLI open-source (kèm `.gitleaksignore` nếu có false-positive đã xác minh) và job `infra-validate` kiểm tra `docker compose --env-file .env.docker.example config --quiet` + `nginx -t`.
 

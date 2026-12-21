@@ -41,6 +41,9 @@ jobs:
     name: Build Docker Image & Deploy
     needs: test
     runs-on: ubuntu-latest
+    env:
+      HAS_DOCKERHUB_CREDS: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+      HAS_RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK != '' }}
 
     steps:
       - name: Checkout repository
@@ -53,36 +56,29 @@ jobs:
         if: >
           github.event_name == 'push' &&
           github.ref == 'refs/heads/production' &&
-          env.DOCKERHUB_USERNAME != '' &&
-          env.DOCKERHUB_TOKEN != ''
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          env.HAS_DOCKERHUB_CREDS == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build (and push on production) Spring Boot Docker image
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         uses: docker/build-push-action@v5
         with:
           context: ./velaro-backend/velaro-backend
           file: ./velaro-backend/velaro-backend/Dockerfile
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/production' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/production' && env.HAS_DOCKERHUB_CREDS == 'true' }}
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/velaro-backend:latest
             ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/velaro-backend:${{ github.sha }}
 
-      - name: Trigger Auto-Deploy on Koyeb
+      - name: Trigger Auto-Deploy on Render
         if: >
           github.event_name == 'push' &&
           github.ref == 'refs/heads/production' &&
-          env.KOYEB_DEPLOY_HOOK != ''
+          env.HAS_RENDER_DEPLOY_HOOK == 'true'
         env:
-          KOYEB_DEPLOY_HOOK: ${{ secrets.KOYEB_DEPLOY_HOOK }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          echo "Triggering Koyeb deployment webhook..."
-          curl -fsS -X POST "$KOYEB_DEPLOY_HOOK"
+          echo "Triggering Render deployment webhook..."
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK"

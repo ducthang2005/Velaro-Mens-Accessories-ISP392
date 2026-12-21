@@ -17,7 +17,7 @@ Dự án **Velaro Men's Accessories** hiện đang vận hành theo kiến trúc
    - Chưa có container **Redis 7** (để chuẩn bị hạ tầng cho Phase 3) và **PostgreSQL 16** local-profile để dev/test độc lập khi không muốn nối trực tiếp DB Supabase.
    - Chưa có **Nginx Reverse Proxy (Edge)** làm entrypoint duy nhất (`:80`) xử lý routing `/api/*` → Backend, `/` → Frontend SPA, Gzip, `X-Request-Id`, và Rate Limit IP.
 2. **Backend chưa có Healthcheck chuẩn & Test Harness**:
-   - Chưa tích hợp `spring-boot-starter-actuator` (`/actuator/health`) cho Docker/Koyeb healthcheck.
+   - Chưa tích hợp `spring-boot-starter-actuator` (`/actuator/health`) cho Docker/Render healthcheck.
    - `application.properties` còn fallback secret mặc định cho `jwt.secret` và `vnpay.hashSecret`.
    - Mới có 2 file test (`VelaroBackendApplicationTests`, `AddressVerificationServiceImplTest`) và chưa có profile `test` chạy H2 độc lập.
 3. **Frontend chưa có Lint & Unit Test**:
@@ -40,11 +40,11 @@ Là Developer/Reviewer, tôi muốn khởi động toàn bộ stack Velaro (Ngin
 3. **Given** developer muốn chạy database hoàn toàn offline, **When** chạy `docker compose --profile local-db up -d`, **Then** container `postgres:16-alpine` khởi chạy healthy trên mạng nội bộ để backend kết nối.
 
 ### US-02: Backend Automated Testing & CI Gate
-Là Developer, tôi muốn mọi `push` và `pull_request` tác động tới `velaro-backend/**` tự động chạy JUnit 5 + Mockito trên GitHub Actions (độc lập với DB Supabase thật thông qua profile `test` dùng H2 chế độ PostgreSQL) và verify build Docker image trước khi cho phép deploy lên Docker Hub & Koyeb.
+Là Developer, tôi muốn mọi `push` và `pull_request` tác động tới `velaro-backend/**` tự động chạy JUnit 5 + Mockito trên GitHub Actions (độc lập với DB Supabase thật thông qua profile `test` dùng H2 chế độ PostgreSQL) và verify build Docker image trước khi cho phép deploy lên Docker Hub & Render.
 
 **Acceptance Scenarios**:
 1. **Given** `src/test/resources/application-test.properties` cấu hình H2 (`MODE=PostgreSQL`) và các biến môi trường giả lập cho test, **When** chạy `mvn -f "velaro-backend/velaro-backend/pom.xml" test`, **Then** toàn bộ test suite (`VelaroBackendApplicationTests`, `AddressVerificationServiceImplTest`, `OtpServiceTest`, `SessionActivityServiceTest`, `JwtUtilTest`) pass 100% không cần Internet hay kết nối Supabase.
-2. **Given** một PR hoặc commit đẩy lên nhánh bất kỳ/nhánh `main`, **When** workflow `backend-ci.yml` kích hoạt, **Then** job `test` chạy trước; nếu `test` fail thì job build/push Docker image và trigger Koyeb webhook bị chặn hoàn toàn.
+2. **Given** một PR hoặc commit đẩy lên nhánh bất kỳ/nhánh `main`, **When** workflow `backend-ci.yml` kích hoạt, **Then** job `test` chạy trước; nếu `test` fail thì job build/push Docker image và trigger Render webhook bị chặn hoàn toàn.
 
 ### US-03: Frontend ESLint, Vitest & CI Gate
 Là Developer, tôi muốn mọi `push` và `pull_request` tác động tới `velaro-frontend/**` tự động chạy ESLint, Vitest unit tests, Vite production build và kiểm tra build Docker image trước khi deploy lên Cloudflare Workers/Pages.

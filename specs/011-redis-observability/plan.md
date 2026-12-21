@@ -152,7 +152,7 @@
 ## 4. Rủi ro & Biện pháp kiểm soát (Pitfalls)
 
 1. **`GenericJackson2JsonRedisSerializer` với `List.of()` và `LocalDateTime`**: `ProductResponse` có `LocalDateTime createdAt/updatedAt` và `ProductServiceImpl.getAllProducts()` từng dùng `List.of()`. Giải pháp: cấu hình `ObjectMapper` có `JavaTimeModule` + `DefaultTyping.NON_FINAL`, và đổi `List.of()` sang `new ArrayList<>()` hoặc dùng `unless = "#result == null || #result.isEmpty()"`.
-2. **Healthcheck `/actuator/health` khi Redis tắt**: Nếu không tắt `management.health.redis.enabled`, Spring Boot sẽ đánh dấu `DOWN` khi chạy trên Render/Koyeb không có Redis. Đặt `management.health.redis.enabled=${REDIS_ENABLED:false}` để khớp với `app.redis.enabled`.
+2. **Healthcheck `/actuator/health` khi Redis tắt**: Nếu không tắt `management.health.redis.enabled`, Spring Boot sẽ đánh dấu `DOWN` khi chạy trên Render không có Redis. Đặt `management.health.redis.enabled=${REDIS_ENABLED:false}` để khớp với `app.redis.enabled`.
 3. **Secret Scan (Gitleaks)**: Không dùng chuỗi secret giống credential thật trong `.env.docker.example` (Grafana dùng `admin` hoặc biến env) và test files.
 4. **Cập nhật `.env` local nếu chạy Docker ngay sau implement**: Nhớ nhắc hoặc đồng bộ `REDIS_ENABLED=true` vào `.env` (hoặc dựa vào default `${REDIS_ENABLED:-true}` trong `docker-compose.yml` nên chạy ngay không cần sửa `.env`).
 

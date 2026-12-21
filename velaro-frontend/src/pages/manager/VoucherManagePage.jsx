@@ -30,6 +30,11 @@ const VoucherManagePage = () => {
     const [errors, setErrors] = useState({});
     const [submitting, setSubmitting] = useState(false);
     const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+    const [extendTarget, setExtendTarget] = useState(null); // { mode: 'single', voucher } | { mode: 'bulk' }
+    const [extendMode, setExtendMode] = useState('preset'); // 'preset' | 'custom'
+    const [extendDays, setExtendDays] = useState(90);
+    const [customEndDate, setCustomEndDate] = useState('');
+    const [extending, setExtending] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 7;
     const [searchTerm, setSearchTerm] = useState("");
@@ -146,6 +151,53 @@ const VoucherManagePage = () => {
         }
     };
 
+    const isVoucherExpired = (v) => {
+        if (!v || String(v.status || '').toLowerCase() === 'inactive') return false;
+        if (String(v.status || '').toLowerCase() === 'expired') return true;
+        return Boolean(v.endDate && new Date(v.endDate) < new Date());
+    };
+
+    const expiredVouchers = vouchers.filter(isVoucherExpired);
+
+    const openExtendModal = (voucher = null) => {
+        setExtendMode('preset');
+        setExtendDays(90);
+        const defaultDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+        setCustomEndDate(defaultDate.toISOString().slice(0, 16));
+        setExtendTarget(voucher ? { mode: 'single', voucher } : { mode: 'bulk' });
+    };
+
+    const handleConfirmExtend = async () => {
+        if (!extendTarget || extending) return;
+        const payload =
+            extendMode === 'custom'
+                ? { newEndDate: customEndDate ? `${customEndDate}:00` : null }
+                : { extendDays: Number(extendDays) };
+
+        if (extendMode === 'custom' && (!customEndDate || new Date(customEndDate) <= new Date())) {
+            toast.error('Vui lòng chọn ngày kết thúc mới ở trong tương lai.');
+            return;
+        }
+
+        setExtending(true);
+        try {
+            if (extendTarget.mode === 'bulk') {
+                const res = await voucherService.extendAllExpired(payload);
+                const count = res?.extendedCount ?? 0;
+                toast.success(`Đã gia hạn ${count} voucher hết hạn!`);
+            } else {
+                await voucherService.extendVoucher(extendTarget.voucher.voucherId, payload);
+                toast.success(`Đã gia hạn voucher ${extendTarget.voucher.voucherCode}!`);
+            }
+            setExtendTarget(null);
+            fetchVouchers();
+        } catch (err) {
+            toast.error(err?.response?.data?.message || 'Không thể gia hạn voucher.');
+        } finally {
+            setExtending(false);
+        }
+    };
+
     const rowHeightClass = "h-[44px] min-h-[44px]";
 
     const statusBadge = (status) => {
@@ -211,25 +263,40 @@ const VoucherManagePage = () => {
                     </span>
                 </div>
 
-                <button
-                    onClick={openCreate}
-                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-textPrimary px-4 py-2 text-xs sm:text-sm font-semibold text-primary shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
-                >
-                    <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                <div className="flex flex-wrap items-center gap-2">
+                    {expiredVouchers.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => openExtendModal(null)}
+                            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 shadow-xs transition-colors hover:bg-amber-500/20 cursor-pointer"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Gia hạn mã hết hạn ({expiredVouchers.length})</span>
+                        </button>
+                    )}
+
+                    <button
+                        onClick={openCreate}
+                        className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-textPrimary px-4 py-2 text-xs sm:text-sm font-semibold text-primary shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
                     >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M12 4v16m8-8H4"
-                        />
-                    </svg>
-                    Tạo voucher
-                </button>
+                        <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M12 4v16m8-8H4"
+                            />
+                        </svg>
+                        Tạo voucher
+                    </button>
+                </div>
             </div>
 
             <div className="mb-4">
@@ -330,6 +397,15 @@ const VoucherManagePage = () => {
                                         </div>
 
                                         <div className="flex items-center justify-end gap-2 border-t border-borderColor/60 pt-2">
+                                            {isVoucherExpired(v) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openExtendModal(v)}
+                                                    className="inline-flex h-8 items-center rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 text-xs font-semibold text-amber-700 dark:text-amber-300 cursor-pointer"
+                                                >
+                                                    Gia hạn
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 onClick={() => openEdit(v)}
@@ -396,6 +472,18 @@ const VoucherManagePage = () => {
                                         <td className={`px-4 py-2 align-middle text-center whitespace-nowrap ${rowHeightClass}`}>{scopeBadge(v.scope)}</td>
                                         <td className={`px-4 py-2 align-middle text-right whitespace-nowrap ${rowHeightClass}`}>
                                             <div className="flex gap-2 justify-end items-center min-h-[24px]">
+                                                {isVoucherExpired(v) && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openExtendModal(v)}
+                                                        className="p-1 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 rounded transition-colors cursor-pointer"
+                                                        title="Gia hạn voucher"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                        </svg>
+                                                    </button>
+                                                )}
                                                 <button onClick={() => openEdit(v)} className="p-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-500/10 rounded transition-colors cursor-pointer" title="Sửa">
                                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                                 </button>
@@ -442,6 +530,101 @@ const VoucherManagePage = () => {
                 onConfirm={() => handleDelete(deleteConfirmId)}
                 onCancel={() => setDeleteConfirmId(null)}
             />
+
+            {/* Quick Extend Modal */}
+            {extendTarget && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget && !extending) setExtendTarget(null);
+                    }}
+                >
+                    <div className="w-full max-w-md rounded-2xl border border-borderColor bg-secondary p-6 shadow-2xl">
+                        <h3 className="text-lg font-bold text-textPrimary">
+                            {extendTarget.mode === 'bulk'
+                                ? `Gia hạn ${expiredVouchers.length} voucher hết hạn`
+                                : `Gia hạn voucher ${extendTarget.voucher.voucherCode}`}
+                        </h3>
+                        <p className="mt-1 text-xs text-textSecondary">
+                            Chọn thời hạn mới để kích hoạt lại trạng thái Hoạt động cho voucher.
+                        </p>
+
+                        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-borderColor bg-primary p-1">
+                            {[
+                                { id: 'preset', label: 'Gia hạn nhanh' },
+                                { id: 'custom', label: 'Chọn ngày cụ thể' },
+                            ].map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setExtendMode(tab.id)}
+                                    className={`rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+                                        extendMode === tab.id
+                                            ? 'bg-accentGold/15 text-accentGold border border-accentGold/30'
+                                            : 'text-textSecondary hover:text-textPrimary border border-transparent'
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {extendMode === 'preset' ? (
+                            <div className="mt-4 grid grid-cols-3 gap-2">
+                                {[
+                                    { days: 30, label: '+30 ngày' },
+                                    { days: 90, label: '+90 ngày' },
+                                    { days: 365, label: '+1 năm' },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.days}
+                                        type="button"
+                                        onClick={() => setExtendDays(opt.days)}
+                                        className={`rounded-xl border py-2.5 text-xs font-bold transition cursor-pointer ${
+                                            extendDays === opt.days
+                                                ? 'border-accentGold bg-accentGold text-black'
+                                                : 'border-borderColor bg-primary text-textPrimary hover:border-accentGold/60'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="mt-4">
+                                <label className="mb-1.5 block text-xs font-semibold text-textSecondary">
+                                    Ngày kết thúc mới
+                                </label>
+                                <input
+                                    type="datetime-local"
+                                    value={customEndDate}
+                                    onChange={(e) => setCustomEndDate(e.target.value)}
+                                    className="w-full rounded-xl border border-borderColor bg-primary px-3 py-2 text-sm text-textPrimary focus:border-accentGold focus:outline-none"
+                                />
+                            </div>
+                        )}
+
+                        <div className="mt-6 flex justify-end gap-2.5">
+                            <button
+                                type="button"
+                                disabled={extending}
+                                onClick={() => setExtendTarget(null)}
+                                className="rounded-xl border border-borderColor bg-tertiary px-4 py-2 text-xs font-semibold text-textPrimary hover:bg-borderColor transition cursor-pointer disabled:opacity-50"
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                disabled={extending}
+                                onClick={handleConfirmExtend}
+                                className="rounded-xl bg-textPrimary px-4 py-2 text-xs font-semibold text-primary hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+                            >
+                                {extending ? 'Đang gia hạn...' : 'Xác nhận gia hạn'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

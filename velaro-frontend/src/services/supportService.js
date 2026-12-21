@@ -23,6 +23,16 @@ const supportService = {
         return data;
     },
 
+    deleteMyTicket: async (id) => {
+        const { data } = await api.delete(API_ENDPOINTS.SUPPORT_TICKET_DELETE(id));
+        return data;
+    },
+
+    deleteClosedTickets: async () => {
+        const { data } = await api.delete(API_ENDPOINTS.SUPPORT_TICKETS_DELETE_CLOSED);
+        return data;
+    },
+
     uploadImage: async (fileOrFormData) => {
         try {
             const optimizedFormData = await prepareImageFormData(fileOrFormData, {

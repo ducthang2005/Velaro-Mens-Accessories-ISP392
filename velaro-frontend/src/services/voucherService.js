@@ -13,6 +13,12 @@ const voucherService = {
     updateVoucher: (id, data) =>
         api.put(`/vouchers/${id}`, data).then(r => r.data),
 
+    extendVoucher: (id, data = { extendDays: 90 }) =>
+        api.put(`/vouchers/${id}/extend`, data).then(r => r.data),
+
+    extendAllExpired: (data = { extendDays: 90 }) =>
+        api.put('/vouchers/extend-expired', data).then(r => r.data),
+
     deleteVoucher: (id) =>
         api.delete(`/vouchers/${id}`).then(r => r.data),
 

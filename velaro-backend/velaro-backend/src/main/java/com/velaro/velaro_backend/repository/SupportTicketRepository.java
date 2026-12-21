@@ -17,5 +17,9 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, In
 
     List<SupportTicket> findByAccountAccountIdOrderByLastMessageAtDescCreatedAtDesc(int accountId);
 
+    List<SupportTicket> findByAccountAccountIdAndCustomerDeletedAtIsNullOrderByLastMessageAtDescCreatedAtDesc(int accountId);
+
+    List<SupportTicket> findByAccountAccountIdAndStatusAndCustomerDeletedAtIsNull(int accountId, String status);
+
     long countByAccountAccountIdAndCreatedAtAfter(Integer accountId, LocalDateTime after);
 }

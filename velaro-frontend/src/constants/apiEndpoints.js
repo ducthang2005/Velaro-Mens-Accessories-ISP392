@@ -18,6 +18,7 @@ export const API_ENDPOINTS = {
     // ProductController
     PRODUCTS: "/products",
     PRODUCT_AUTOCOMPLETE: "/products/autocomplete",
+    PRODUCT_RECOMMENDATIONS: "/products/recommendations",
     PRODUCT_DETAIL: (id) => `/products/${id}`,
     PRODUCT_IMAGES: (productId) => `/products/${productId}/images/detail`,
     PRODUCT_UPLOAD_IMAGE: (productId) => `/products/${productId}/images`,
@@ -60,6 +61,8 @@ export const API_ENDPOINTS = {
     SUPPORT_TICKET_CUSTOMER_REPLY: (id) => `/support/tickets/${id}/customer-reply`,
     SUPPORT_TICKET_STATUS: (id) => `/support/tickets/${id}/status`,
     SUPPORT_TICKET_CLOSE: (id) => `/support/tickets/${id}/close`,
+    SUPPORT_TICKET_DELETE: (id) => `/support/tickets/${id}`,
+    SUPPORT_TICKETS_DELETE_CLOSED: "/support/tickets/my/closed",
 
     // Orders
     ORDERS: "/orders",

@@ -1,6 +1,9 @@
 // File: src/pages/account/MySupportTickets.jsx
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Trash2 } from "lucide-react";
+import { toast } from "react-toastify";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import supportService from "../../services/supportService";
 import useChatWindow from "../../hooks/useChatWindow";
 
@@ -31,6 +34,8 @@ export default function MySupportTickets() {
     const [replyImage, setReplyImage] = useState(null);
     const [replyImagePreview, setReplyImagePreview] = useState(null);
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleting, setDeleting] = useState(false);
     const {
         containerRef: chatContainerRef,
         visibleMessages,
@@ -208,6 +213,40 @@ export default function MySupportTickets() {
         }
     };
 
+    const closedTicketsCount = tickets.filter((t) => t.status === "CLOSED").length;
+
+    const handleConfirmDelete = async () => {
+        if (!deleteTarget || deleting) return;
+        setDeleting(true);
+        try {
+            if (deleteTarget.type === "closed") {
+                const res = await supportService.deleteClosedTickets();
+                const count = res?.deletedCount ?? 0;
+                const closedIds = new Set(tickets.filter((t) => t.status === "CLOSED").map((t) => t.ticketId));
+                setTickets((prev) => prev.filter((t) => t.status !== "CLOSED"));
+                if (selectedId && closedIds.has(selectedId)) {
+                    setSelectedId(null);
+                    setDetail(null);
+                }
+                toast.success(`Đã xóa ${count} đoạn chat đã đóng.`);
+            } else if (deleteTarget.ticket) {
+                const targetId = deleteTarget.ticket.ticketId;
+                await supportService.deleteMyTicket(targetId);
+                setTickets((prev) => prev.filter((t) => t.ticketId !== targetId));
+                if (selectedId === targetId) {
+                    setSelectedId(null);
+                    setDetail(null);
+                }
+                toast.success("Đã xóa đoạn chat hỗ trợ.");
+            }
+            setDeleteTarget(null);
+        } catch (err) {
+            toast.error(err?.response?.data?.message || err?.response?.data?.error || "Không thể xóa đoạn chat.");
+        } finally {
+            setDeleting(false);
+        }
+    };
+
     // ── Create ticket modal ──
     const resetCreateForm = () => {
         setCreateForm({ title: "", content: "", orderId: "", imageUrl: "" });
@@ -305,9 +344,24 @@ export default function MySupportTickets() {
                     </button>
                 </div>
 
-                <div className="flex gap-4">
+                <div className="flex flex-col md:flex-row gap-4">
                     {/* Danh sách ticket */}
-                    <div className="w-72 flex-shrink-0 bg-secondary rounded-xl border border-borderColor overflow-hidden self-start">
+                    <div className="w-full md:w-72 flex-shrink-0 bg-secondary rounded-xl border border-borderColor overflow-hidden self-start">
+                        {!loadingList && closedTicketsCount > 0 && (
+                            <div className="px-3 py-2 border-b border-borderColor bg-tertiary/60 flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-medium text-textSecondary">
+                                    {tickets.length} cuộc trò chuyện
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteTarget({ type: "closed" })}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-500 hover:text-red-400 transition cursor-pointer"
+                                >
+                                    <Trash2 size={12} />
+                                    <span>Xóa đã đóng ({closedTicketsCount})</span>
+                                </button>
+                            </div>
+                        )}
                         {loadingList ? (
                             <p className="text-center text-textSecondary py-8 text-sm">Đang tải...</p>
                         ) : tickets.length === 0 ? (
@@ -315,30 +369,47 @@ export default function MySupportTickets() {
                         ) : (
                             <div className="divide-y divide-borderColor max-h-[70vh] overflow-y-auto">
                                 {tickets.map((t) => (
-                                    <button
+                                    <div
                                         key={t.ticketId}
-                                        onClick={() => openDetail(t.ticketId)}
-                                        className={`w-full text-left p-3 hover:bg-tertiary transition ${selectedId === t.ticketId ? "bg-tertiary" : ""}`}
+                                        className={`relative group hover:bg-tertiary transition ${selectedId === t.ticketId ? "bg-tertiary" : ""}`}
                                     >
-                                        <div className="flex items-center justify-between gap-2 mb-1">
-                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${statusInfo(t.status).color}`}>
-                                                    {statusInfo(t.status).label}
-                                                </span>
-                                                {t.source === "CONTACT_FORM" && (
-                                                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-accentGold/15 text-accentGold border border-accentGold/25">
-                                                        Liên hệ
+                                        <button
+                                            type="button"
+                                            onClick={() => openDetail(t.ticketId)}
+                                            className="w-full text-left p-3 pr-9 cursor-pointer"
+                                        >
+                                            <div className="flex items-center justify-between gap-2 mb-1">
+                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${statusInfo(t.status).color}`}>
+                                                        {statusInfo(t.status).label}
                                                     </span>
-                                                )}
+                                                    {t.source === "CONTACT_FORM" && (
+                                                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-accentGold/15 text-accentGold border border-accentGold/25">
+                                                            Liên hệ
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="text-[10px] text-textSecondary shrink-0">{formatDate(t.lastMessageAt || t.createdAt)}</span>
                                             </div>
-                                            <span className="text-[10px] text-textSecondary shrink-0">{formatDate(t.lastMessageAt || t.createdAt)}</span>
-                                        </div>
-                                        <p className="text-sm font-medium text-textPrimary line-clamp-1">{t.title}</p>
-                                        {t.lastMessagePreview && (
-                                            <p className="text-[11px] text-textSecondary line-clamp-1 mt-0.5 italic">{t.lastMessagePreview}</p>
-                                        )}
-                                        {t.orderCode && <p className="text-[10px] text-textSecondary mt-0.5">#{t.orderCode}</p>}
-                                    </button>
+                                            <p className="text-sm font-medium text-textPrimary line-clamp-1">{t.title}</p>
+                                            {t.lastMessagePreview && (
+                                                <p className="text-[11px] text-textSecondary line-clamp-1 mt-0.5 italic">{t.lastMessagePreview}</p>
+                                            )}
+                                            {t.orderCode && <p className="text-[10px] text-textSecondary mt-0.5">#{t.orderCode}</p>}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setDeleteTarget({ type: "single", ticket: t });
+                                            }}
+                                            title="Xóa đoạn chat này"
+                                            aria-label="Xóa đoạn chat này"
+                                            className="absolute right-2 bottom-2.5 p-1.5 rounded-lg text-textSecondary hover:text-red-500 hover:bg-red-500/10 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </div>
                                 ))}
                             </div>
                         )}
@@ -356,14 +427,25 @@ export default function MySupportTickets() {
                             </div>
                         ) : detail ? (
                             <>
-                                <div className="p-4 border-b border-borderColor flex items-center justify-between shrink-0">
-                                    <div>
-                                        <h3 className="font-semibold text-textPrimary">{detail.title}</h3>
+                                <div className="p-4 border-b border-borderColor flex items-center justify-between gap-3 shrink-0">
+                                    <div className="min-w-0">
+                                        <h3 className="font-semibold text-textPrimary truncate">{detail.title}</h3>
                                         {detail.orderCode && <p className="text-xs text-textSecondary mt-0.5">Đơn hàng #{detail.orderCode}</p>}
                                     </div>
-                                    <span className={`px-2 py-1 rounded-lg text-xs font-medium border ${statusInfo(detail.status).color}`}>
-                                        {statusInfo(detail.status).label}
-                                    </span>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <span className={`px-2 py-1 rounded-lg text-xs font-medium border ${statusInfo(detail.status).color}`}>
+                                            {statusInfo(detail.status).label}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDeleteTarget({ type: "single", ticket: detail })}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-red-500/25 bg-red-500/10 text-red-500 hover:bg-red-500/20 transition cursor-pointer"
+                                            title="Xóa đoạn chat này"
+                                        >
+                                            <Trash2 size={13} />
+                                            <span>Xóa đoạn chat</span>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 {detail.content && (
@@ -595,6 +677,28 @@ export default function MySupportTickets() {
                     </div>
                 </div>
             )}
+            {/* Modal xác nhận xóa đoạn chat */}
+            <ConfirmModal
+                isOpen={Boolean(deleteTarget)}
+                title={
+                    deleteTarget?.type === "closed"
+                        ? `Xóa ${closedTicketsCount} đoạn chat đã đóng?`
+                        : "Xóa đoạn chat hỗ trợ?"
+                }
+                message={
+                    deleteTarget?.type === "closed"
+                        ? "Toàn bộ các cuộc trò chuyện đã đóng sẽ bị ẩn khỏi danh sách của bạn."
+                        : deleteTarget?.ticket?.status !== "CLOSED"
+                            ? `Đoạn chat "${deleteTarget?.ticket?.title || ""}" sẽ được tự động đóng và xóa khỏi danh sách của bạn.`
+                            : `Đoạn chat "${deleteTarget?.ticket?.title || ""}" sẽ bị xóa khỏi danh sách của bạn.`
+                }
+                confirmText={deleting ? "Đang xóa..." : "Xóa đoạn chat"}
+                cancelText="Hủy"
+                onConfirm={handleConfirmDelete}
+                onCancel={() => {
+                    if (!deleting) setDeleteTarget(null);
+                }}
+            />
         </div>
     );
 }

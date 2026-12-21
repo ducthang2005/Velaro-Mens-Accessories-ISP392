@@ -91,6 +91,16 @@ public class ProductController {
         return ResponseEntity.ok(productService.autocomplete(q, limit));
     }
 
+    // --- Related & Recent Product Recommendations ---
+    @GetMapping("/recommendations")
+    public ResponseEntity<List<ProductResponse>> getRecommendations(
+            @RequestParam(name = "productId", required = false) Integer productId,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "excludeIds", required = false) List<Integer> excludeIds,
+            @RequestParam(name = "limit", required = false, defaultValue = "4") int limit) {
+        return ResponseEntity.ok(productService.getRecommendations(productId, q, excludeIds, limit));
+    }
+
     // --- AI Chatbox Preview ---
     @GetMapping("/preview")
     public ResponseEntity<List<ProductResponse>> getProductPreviews(

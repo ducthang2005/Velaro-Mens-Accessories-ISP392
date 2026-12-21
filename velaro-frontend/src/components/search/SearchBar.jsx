@@ -23,10 +23,12 @@ export default function SearchBar({
     isFocused,
     setIsFocused,
     results,
+    emptyRecommendations,
     loading,
     searchHistory,
     viewedProducts,
     saveSearchHistory,
+    clearSearchHistory,
     clearViewedHistory,
     refreshHistoryAndViews,
     mode,
@@ -73,6 +75,10 @@ export default function SearchBar({
   };
 
   const handleSelectProduct = (product) => {
+    const trimmed = query.trim();
+    if (trimmed) {
+      saveSearchHistory(trimmed);
+    }
     setIsFocused(false);
     if (product) {
       navigate(getProductDetailUrl(product));
@@ -132,11 +138,13 @@ export default function SearchBar({
           mode={mode}
           query={query}
           results={results}
+          emptyRecommendations={emptyRecommendations}
           loading={loading}
           searchHistory={searchHistory}
           viewedProducts={viewedProducts}
           onSelectKeyword={handleSelectKeyword}
           onSelectProduct={handleSelectProduct}
+          onClearSearchHistory={clearSearchHistory}
           onClearViewed={clearViewedHistory}
           className={isMobile ? "left-0 right-0 max-w-full" : "left-0"}
         />

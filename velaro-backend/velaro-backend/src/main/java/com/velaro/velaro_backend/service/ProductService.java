@@ -17,4 +17,6 @@ public interface ProductService {
     void deleteVariant(int variantId);
 
     AutocompleteResponse autocomplete(String keyword, int productLimit);
+
+    List<ProductResponse> getRecommendations(Integer productId, String keyword, List<Integer> excludeIds, int limit);
 }

@@ -11,6 +11,7 @@ import { ROUTES } from "../../constants/routes";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 import { extractIdFromSlug, getComboDetailUrl } from "../../utils/slugify";
+import { getStockStatusMeta } from "../../utils/stockDisplay";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -418,22 +419,45 @@ export default function ComboDetail() {
                                 </div>
 
                                 <div className="space-y-3">
-                                    {comboItems.map((item, idx) => (
+                                    {comboItems.map((item, idx) => {
+                                        const selectedVar = item.variants?.find(
+                                            (v) => v.variantId === selections[item.product.productId]
+                                        );
+                                        const itemStockMeta =
+                                            selectedVar && selectedVar.stockQuantity !== undefined && selectedVar.stockQuantity !== null
+                                                ? getStockStatusMeta(selectedVar.stockQuantity)
+                                                : null;
+                                        return (
                                         <div key={idx} className="pb-3 border-b border-borderColor/40 last:border-0 last:pb-0">
-                                            <div className="flex justify-between items-center text-xs font-medium mb-1.5">
-                                                <div className="flex items-center gap-2">
+                                            <div className="flex justify-between items-center gap-2 text-xs font-medium mb-1.5">
+                                                <div className="flex items-center gap-2 min-w-0">
                                                     {item.imageUrl && (
                                                         <img
                                                             src={item.imageUrl}
                                                             alt={item.product.productName}
                                                             onClick={() => setMainImage(item.imageUrl)}
-                                                            className="w-7 h-7 rounded-md object-cover border border-borderColor/80 cursor-pointer hover:border-accentGold hover:scale-105 transition-all shadow-2xs"
+                                                            className="w-7 h-7 rounded-md object-cover border border-borderColor/80 cursor-pointer hover:border-accentGold hover:scale-105 transition-all shadow-2xs shrink-0"
                                                             title="Bấm để xem ảnh món này trên khung lớn"
                                                         />
                                                     )}
-                                                    <span className="text-textPrimary font-semibold">{item.product.productName}</span>
+                                                    <span className="text-textPrimary font-semibold truncate">{item.product.productName}</span>
                                                 </div>
-                                                <span className="text-textMuted text-[11px]">SL: {item.quantity}</span>
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    {itemStockMeta && (
+                                                        <span
+                                                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                                                                itemStockMeta.state === "out"
+                                                                    ? "text-red-500 bg-red-500/10"
+                                                                    : itemStockMeta.state === "low"
+                                                                    ? "text-amber-600 dark:text-amber-400 bg-amber-500/15"
+                                                                    : "text-[#2f9e44] dark:text-[#4cd964] bg-[#4cd964]/10"
+                                                            }`}
+                                                        >
+                                                            {itemStockMeta.shortBadgeText}
+                                                        </span>
+                                                    )}
+                                                    <span className="text-textMuted text-[11px]">SL: {item.quantity}</span>
+                                                </div>
                                             </div>
 
                                             {/* Variant Pills */}
@@ -443,6 +467,11 @@ export default function ComboDetail() {
                                                         .filter((v) => v.status !== "inactive")
                                                         .map((v) => {
                                                             const isSelected = selections[item.product.productId] === v.variantId;
+                                                            const isVariantOut =
+                                                                v.stockQuantity !== undefined &&
+                                                                v.stockQuantity !== null &&
+                                                                Number(v.stockQuantity) <= 0;
+                                                            const label = [v.color, v.size].filter(Boolean).join(" - ") || "Mặc định";
                                                             return (
                                                                 <button
                                                                     key={v.variantId}
@@ -452,9 +481,9 @@ export default function ComboDetail() {
                                                                         isSelected
                                                                             ? "border-accentGold text-accentGold bg-accentGold/10 font-bold shadow-xs"
                                                                             : "border-borderColor text-textSecondary hover:border-accentGold/60 hover:text-textPrimary bg-primary/40"
-                                                                    }`}
+                                                                    } ${isVariantOut ? "opacity-45 line-through" : ""}`}
                                                                 >
-                                                                    {[v.color, v.size].filter(Boolean).join(" - ") || "Mặc định"}
+                                                                    {label}{isVariantOut ? " (Hết)" : ""}
                                                                 </button>
                                                             );
                                                         })}
@@ -463,7 +492,8 @@ export default function ComboDetail() {
                                                 <p className="text-[11px] text-red-500 italic">Sản phẩm này đang tạm hết phân loại</p>
                                             )}
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}

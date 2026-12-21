@@ -292,7 +292,7 @@ public class NotificationEmailTemplateRenderer {
                 + "<strong style=\"color: #000; font-size: 16px; letter-spacing: 2px;\">VELARO</strong><br>"
                 + "Thương hiệu phụ kiện nam cao cấp<br>"
                 + "Email: <a href=\"mailto:velaro.fpt@gmail.com\" style=\"color: #c2a45a; text-decoration: none;\">velaro.fpt@gmail.com</a><br>"
-                + "Hotline: <strong style=\"color: #000;\">0393 702 857</strong><br><br>"
+                + "Hotline: <strong style=\"color: #000;\">0967 567 061</strong><br><br>"
                 + "&copy; 2026 Velaro Men's Accessories. All rights reserved.<br>"
                 + "Email này được gửi tự động, vui lòng không trả lời."
                 + "</div>";

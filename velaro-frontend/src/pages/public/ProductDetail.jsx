@@ -3,15 +3,26 @@ import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronUp, RotateCcw, ShieldCheck, Truck, Zap } from "lucide-react";
 import cartService from "../../services/cartService";
 import productService from "../../services/productService";
+import searchService from "../../services/searchService";
 import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
 import VelaroLoader from "../../components/common/VelaroLoader";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
+import ProductRecommendationSection from "../../components/product/ProductRecommendationSection";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
 import { PATHS } from "../../constants/paths";
 import { ROUTES } from "../../constants/routes";
 import { extractIdFromSlug, getProductDetailUrl } from "../../utils/slugify";
-import { saveViewedProduct } from "../../hooks/useSearchDropdown";
+import {
+    saveViewedProduct,
+    getStoredViewedProducts,
+    clearStoredViewedProducts,
+} from "../../hooks/useSearchDropdown";
+import {
+    getAvailableStock,
+    getOptionStock,
+    getStockStatusMeta,
+} from "../../utils/stockDisplay";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -31,6 +42,8 @@ export default function ProductDetail() {
     const [isZoomOpen, setIsZoomOpen] = useState(false);
     const [isDescExpanded, setIsDescExpanded] = useState(false);
     const [buyingNow, setBuyingNow] = useState(false);
+    const [relatedProducts, setRelatedProducts] = useState([]);
+    const [viewedProducts, setViewedProducts] = useState([]);
 
     const { user } = useAuth();
     const location = useLocation();
@@ -64,13 +77,46 @@ export default function ProductDetail() {
                     "/assets/images/product1.jpg"
                 );
 
-                // Lưu vào lịch sử sản phẩm vừa xem cho Smart Search
+                // Lưu vào lịch sử sản phẩm vừa xem cho Smart Search & đề xuất gần đây
+                const productId = prodData.productId || prodData.id;
+                const thumbUrl =
+                    prodData.imageUrl || (prodData.images && prodData.images[0]) || null;
+                const computedTotalStock = (variantData || []).reduce(
+                    (sum, v) => sum + (v.stockQuantity || 0),
+                    0
+                );
+                const computedMinPrice =
+                    prodData.minPrice ??
+                    (variantData && variantData.length > 0
+                        ? Math.min(...variantData.map((v) => Number(v.price) || 0))
+                        : 0);
+
                 saveViewedProduct({
-                    id: prodData.productId || prodData.id,
+                    id: productId,
+                    productId,
                     productName: prodData.productName,
-                    minPrice: prodData.minPrice,
-                    thumbnailUrl: prodData.imageUrl || (prodData.images && prodData.images[0]) || null,
+                    minPrice: computedMinPrice,
+                    thumbnailUrl: thumbUrl,
+                    imageUrl: thumbUrl,
+                    categoryName: prodData.categoryName || null,
+                    brandName: prodData.brandName || null,
+                    status: prodData.status || "active",
+                    totalStock: prodData.totalStock ?? computedTotalStock,
+                    averageRating: prodData.averageRating ?? 0,
+                    reviewCount: prodData.reviewCount ?? 0,
                 });
+
+                setViewedProducts(
+                    getStoredViewedProducts()
+                        .filter((item) => Number(item.id ?? item.productId) !== Number(productId))
+                        .slice(0, 4)
+                );
+
+                // Tải sản phẩm liên quan (cùng danh mục/thương hiệu)
+                searchService
+                    .getRecommendations({ productId, limit: 4 })
+                    .then((recs) => setRelatedProducts(recs || []))
+                    .catch(() => setRelatedProducts([]));
 
                 // Tự động chuẩn hóa URL hiển thị trên thanh địa chỉ nếu người dùng vào từ link cũ /products/72
                 const canonicalPath = getProductDetailUrl(prodData);
@@ -112,8 +158,22 @@ export default function ProductDetail() {
         (colors.length === 0 || v.color === selectedColor)
     );
 
-    const totalStock = variants.reduce((sum, v) => sum + (v.stockQuantity || 0), 0);
-    const isOutOfStock = selectedVariant ? selectedVariant.stockQuantity === 0 : totalStock === 0;
+    const availableStock = getAvailableStock(
+        variants,
+        selectedColor,
+        selectedSize,
+        product?.totalStock
+    );
+    const stockMeta = getStockStatusMeta(availableStock);
+    const isOutOfStock = selectedVariant
+        ? (Number(selectedVariant.stockQuantity) || 0) <= 0
+        : availableStock <= 0;
+
+    useEffect(() => {
+        if (availableStock > 0) {
+            setQuantity((q) => Math.max(1, Math.min(q, availableStock)));
+        }
+    }, [availableStock]);
 
     const priceDisplay = () => {
         if (selectedVariant) return formatVND(selectedVariant.price);
@@ -162,6 +222,11 @@ export default function ProductDetail() {
         if (added) {
             toast.success("Đã thêm vào giỏ hàng!");
         }
+    };
+
+    const handleClearViewed = () => {
+        clearStoredViewedProducts();
+        setViewedProducts([]);
     };
 
     const handleBuyNow = async () => {
@@ -311,15 +376,22 @@ export default function ProductDetail() {
                                 <span className="text-2xl md:text-[28px] font-bold text-[#cca43b] tracking-tight whitespace-nowrap">
                                     {priceDisplay()}
                                 </span>
-                                {!isOutOfStock ? (
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#4cd964] bg-[#4cd964]/10 px-2.5 py-0.5 rounded-full">
+                                {stockMeta.state === "in" && (
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2f9e44] dark:text-[#4cd964] bg-[#4cd964]/10 px-2.5 py-0.5 rounded-full">
                                         <span className="w-1.5 h-1.5 rounded-full bg-[#4cd964]"></span>
-                                        Còn hàng
+                                        {stockMeta.badgeText}
                                     </span>
-                                ) : (
+                                )}
+                                {stockMeta.state === "low" && (
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-500/15 px-2.5 py-0.5 rounded-full">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                        {stockMeta.badgeText}
+                                    </span>
+                                )}
+                                {stockMeta.state === "out" && (
                                     <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-red-500 bg-red-500/10 px-2.5 py-0.5 rounded-full">
                                         <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                        Hết hàng
+                                        {stockMeta.badgeText}
                                     </span>
                                 )}
                             </div>
@@ -345,20 +417,25 @@ export default function ProductDetail() {
                                     Màu sắc: <span className="text-textPrimary font-bold normal-case ml-1">{selectedColor || "Chưa chọn"}</span>
                                 </p>
                                 <div className="flex flex-wrap gap-2">
-                                    {colors.map((color) => (
-                                        <button
-                                            key={color}
-                                            type="button"
-                                            onClick={() => handleSelectColor(color)}
-                                            className={`px-3.5 py-1.5 border text-xs tracking-wider transition rounded-sm uppercase min-w-[56px] text-center font-medium cursor-pointer ${
-                                                selectedColor === color
-                                                    ? "border-accentGold text-accentGold bg-accentGold/10 shadow-xs"
-                                                    : "border-borderColor text-textSecondary hover:border-textSecondary bg-secondary"
-                                            }`}
-                                        >
-                                            {color}
-                                        </button>
-                                    ))}
+                                    {colors.map((color) => {
+                                        const optionStock = getOptionStock(variants, "color", color, selectedSize);
+                                        const isOptionOut = optionStock <= 0;
+                                        return (
+                                            <button
+                                                key={color}
+                                                type="button"
+                                                onClick={() => handleSelectColor(color)}
+                                                title={isOptionOut ? `${color} (Hết hàng)` : color}
+                                                className={`px-3.5 py-1.5 border text-xs tracking-wider transition rounded-sm uppercase min-w-[56px] text-center font-medium cursor-pointer ${
+                                                    selectedColor === color
+                                                        ? "border-accentGold text-accentGold bg-accentGold/10 shadow-xs"
+                                                        : "border-borderColor text-textSecondary hover:border-textSecondary bg-secondary"
+                                                } ${isOptionOut ? "opacity-45 line-through" : ""}`}
+                                            >
+                                                {color}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}
@@ -370,21 +447,25 @@ export default function ProductDetail() {
                                     Kích thước: <span className="text-textPrimary font-bold normal-case ml-1">{selectedSize || "Chưa chọn"}</span>
                                 </p>
                                 <div className="flex flex-wrap gap-2">
-                                    {sizes.map((size) => (
-                                        <button
-                                            key={size}
-                                            type="button"
-                                            onClick={() => handleSelectSize(size)}
-                                            className={`px-3.5 py-1.5 border text-xs tracking-wide text-center transition rounded-sm min-w-[64px] max-w-[200px] truncate font-medium cursor-pointer ${
-                                                selectedSize === size
-                                                    ? "border-accentGold text-accentGold bg-accentGold/10 shadow-xs"
-                                                    : "border-borderColor text-textSecondary hover:border-textSecondary bg-secondary"
-                                            }`}
-                                            title={size}
-                                        >
-                                            {size}
-                                        </button>
-                                    ))}
+                                    {sizes.map((size) => {
+                                        const optionStock = getOptionStock(variants, "size", size, selectedColor);
+                                        const isOptionOut = optionStock <= 0;
+                                        return (
+                                            <button
+                                                key={size}
+                                                type="button"
+                                                onClick={() => handleSelectSize(size)}
+                                                title={isOptionOut ? `${size} (Hết hàng)` : size}
+                                                className={`px-3.5 py-1.5 border text-xs tracking-wide text-center transition rounded-sm min-w-[64px] max-w-[200px] truncate font-medium cursor-pointer ${
+                                                    selectedSize === size
+                                                        ? "border-accentGold text-accentGold bg-accentGold/10 shadow-xs"
+                                                        : "border-borderColor text-textSecondary hover:border-textSecondary bg-secondary"
+                                                } ${isOptionOut ? "opacity-45 line-through" : ""}`}
+                                            >
+                                                {size}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}
@@ -403,8 +484,9 @@ export default function ProductDetail() {
                                 <span className="w-8 text-center text-xs font-semibold text-textPrimary">{quantity}</span>
                                 <button
                                     type="button"
-                                    onClick={() => setQuantity((q) => (selectedVariant && selectedVariant.stockQuantity && q >= selectedVariant.stockQuantity) ? q : q + 1)}
-                                    className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary transition text-base"
+                                    onClick={() => setQuantity((q) => (availableStock > 0 && q >= availableStock) ? availableStock : q + 1)}
+                                    disabled={isOutOfStock || (availableStock > 0 && quantity >= availableStock)}
+                                    className="w-8 h-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-tertiary disabled:opacity-40 disabled:cursor-not-allowed transition text-base"
                                     aria-label="Tăng số lượng"
                                 >
                                     +
@@ -441,6 +523,20 @@ export default function ProductDetail() {
                                 <span>{isOutOfStock ? "Hết hàng" : (buyingNow ? "Đang xử lý..." : "Mua ngay")}</span>
                             </button>
                         </div>
+
+                        {stockMeta.detailText && (
+                            <p
+                                className={`mt-2 text-xs font-medium ${
+                                    stockMeta.state === "out"
+                                        ? "text-red-500"
+                                        : stockMeta.state === "low"
+                                        ? "text-amber-600 dark:text-amber-400"
+                                        : "text-textSecondary"
+                                }`}
+                            >
+                                {stockMeta.detailText}
+                            </p>
+                        )}
 
                         {/* MÔ TẢ SẢN PHẨM (Đặt bên dưới nút mua, có nút Xem thêm/Thu gọn) */}
                         <div className="mt-5 pt-4 border-t border-borderColor">
@@ -479,6 +575,20 @@ export default function ProductDetail() {
                         </div>
                     </div>
                 </div>
+
+                {/* Sản phẩm liên quan */}
+                <ProductRecommendationSection
+                    title="Sản phẩm liên quan"
+                    subtitle="Gợi ý cùng danh mục và thương hiệu dành cho bạn"
+                    products={relatedProducts}
+                />
+
+                {/* Sản phẩm vừa xem gần đây */}
+                <ProductRecommendationSection
+                    title="Sản phẩm vừa xem gần đây"
+                    products={viewedProducts}
+                    onClearHistory={handleClearViewed}
+                />
 
                 {/* Phần Đánh Giá Sản Phẩm */}
                 <ProductReviewSection productId={id} user={user} />

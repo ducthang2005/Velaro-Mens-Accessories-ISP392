@@ -21,6 +21,11 @@ const orderService = {
         await api.delete(`/orders/${id}/cancel`);
     },
 
+    updateStatus: async (id, status) => {
+        const { data } = await api.put(API_ENDPOINTS.ORDER_UPDATE_STATUS(id), { status });
+        return data;
+    },
+
 };
 
 export default orderService;

@@ -4,9 +4,15 @@ import categoryService from "../../services/categoryService";
 import brandService from "../../services/brandService";
 import ProductTopFilters from "../../components/product/ProductTopFilters";
 import ProductGrid from "../../components/product/ProductGrid";
+import ProductRecommendationSection from "../../components/product/ProductRecommendationSection";
 import AiChatBox from "../../components/ai/AiChatBox";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { slugify } from "../../utils/slugify";
+import { scoreProductMatch, getRelatedProducts } from "../../utils/searchMatch";
+import {
+  getStoredViewedProducts,
+  clearStoredViewedProducts,
+} from "../../hooks/useSearchDropdown";
 
 export default function ProductsPage() {
   const location = useLocation();
@@ -28,6 +34,12 @@ export default function ProductsPage() {
   const [priceRange, setPriceRange] = useState({ min: "", max: "" });
 
   const [sortBy, setSortBy] = useState(() => searchParams.get("sort") || "latest");
+  const [hasExplicitSort, setHasExplicitSort] = useState(() => Boolean(searchParams.get("sort")));
+  const [viewedProducts, setViewedProducts] = useState(getStoredViewedProducts);
+
+  useEffect(() => {
+    setViewedProducts(getStoredViewedProducts());
+  }, [location.key, search]);
 
   useEffect(() => {
     const fetchAllData = async () => {
@@ -95,6 +107,9 @@ export default function ProductsPage() {
     const sortQuery = searchParams.get("sort");
     if (sortQuery) {
       setSortBy(sortQuery);
+      setHasExplicitSort(true);
+    } else {
+      setHasExplicitSort(false);
     }
   }, [searchParams, categories, brands]);
 
@@ -163,9 +178,10 @@ export default function ProductsPage() {
 
   const handleSortChange = (newSort) => {
     setSortBy(newSort);
+    setHasExplicitSort(true);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (newSort && newSort !== "latest") {
+      if (newSort) {
         next.set("sort", newSort);
       } else {
         next.delete("sort");
@@ -179,27 +195,36 @@ export default function ProductsPage() {
     setSelectedBrandNames([]);
     setPriceRange({ min: "", max: "" });
     setSearch("");
+    setSortBy("latest");
+    setHasExplicitSort(false);
     setSearchParams({}, { replace: true });
   };
 
-  // --- LUỒNG TỰ ĐỘNG LỌC ---
-  const filtered = useMemo(() => {
-    return products.filter((p) => {
-      if (p.status !== "active") return false;
+  const handleClearViewed = () => {
+    clearStoredViewedProducts();
+    setViewedProducts([]);
+  };
 
-      // 1. Search
-      const searchKey = search.toLowerCase().trim();
-      const matchesName = p.productName?.toLowerCase().includes(searchKey);
-      const matchesBrand = p.brandName?.toLowerCase().includes(searchKey);
-      const matchesCategory = p.categoryName?.toLowerCase().includes(searchKey);
-      if (searchKey && !matchesName && !matchesBrand && !matchesCategory) return false;
+  // --- LUỒNG TỰ ĐỘNG LỌC & CHẤM ĐIỂM ---
+  const trimmedSearch = search.trim();
+  const scoredFiltered = useMemo(() => {
+    const entries = [];
+    for (const p of products) {
+      if (p.status !== "active") continue;
+
+      // 1. Search (tiếng Việt không dấu, chịu lỗi khoảng trắng, đa trường)
+      let searchScore = 0;
+      if (trimmedSearch) {
+        searchScore = scoreProductMatch(p, trimmedSearch);
+        if (searchScore <= 0) continue;
+      }
 
       // 2. Danh mục
       if (selectedCategoryName) {
         const pCatSlug = slugify(p.categoryName || "");
         const targetSlug = slugify(selectedCategoryName);
         if (pCatSlug !== targetSlug && p.categoryName?.toLowerCase() !== selectedCategoryName.toLowerCase()) {
-          return false;
+          continue;
         }
       }
 
@@ -208,33 +233,47 @@ export default function ProductsPage() {
         const brandSlugs = selectedBrandNames.map(slugify);
         const pBrandSlug = slugify(p.brandName || "");
         if (!selectedBrandNames.includes(p.brandName) && !brandSlugs.includes(pBrandSlug)) {
-          return false;
+          continue;
         }
       }
 
       // 4. Khoảng giá
       const price = p.minPrice || p.price || 0;
-      if (priceRange.min && Number(price) < Number(priceRange.min)) return false;
-      if (priceRange.max && Number(price) > Number(priceRange.max)) return false;
+      if (priceRange.min && Number(price) < Number(priceRange.min)) continue;
+      if (priceRange.max && Number(price) > Number(priceRange.max)) continue;
 
-      return true;
-    });
-  }, [products, search, selectedCategoryName, selectedBrandNames, priceRange]);
+      entries.push({ product: p, score: searchScore });
+    }
+    return entries;
+  }, [products, trimmedSearch, selectedCategoryName, selectedBrandNames, priceRange]);
 
   const sortedAndFiltered = useMemo(() => {
-    return [...filtered].sort((a, b) => {
-      const priceA = a.minPrice || a.price || 0;
-      const priceB = b.minPrice || b.price || 0;
+    const preferRelevance = Boolean(trimmedSearch) && !hasExplicitSort;
+    return [...scoredFiltered]
+      .sort((a, b) => {
+        const priceA = a.product.minPrice || a.product.price || 0;
+        const priceB = b.product.minPrice || b.product.price || 0;
 
-      if (sortBy === "priceAsc") {
-        return priceA - priceB;
-      }
-      if (sortBy === "priceDesc") {
-        return priceB - priceA;
-      }
-      return (b.productId || 0) - (a.productId || 0);
-    });
-  }, [filtered, sortBy]);
+        if (sortBy === "priceAsc") {
+          return priceA - priceB || b.score - a.score;
+        }
+        if (sortBy === "priceDesc") {
+          return priceB - priceA || b.score - a.score;
+        }
+        if (preferRelevance) {
+          return b.score - a.score || (b.product.productId || 0) - (a.product.productId || 0);
+        }
+        return (b.product.productId || 0) - (a.product.productId || 0);
+      })
+      .map((entry) => entry.product);
+  }, [scoredFiltered, sortBy, trimmedSearch, hasExplicitSort]);
+
+  const relatedSearchProducts = useMemo(() => {
+    if (!trimmedSearch || loading || products.length === 0) return [];
+    const excludeIds = sortedAndFiltered.map((p) => p.productId);
+    const anchors = sortedAndFiltered.slice(0, 3);
+    return getRelatedProducts(products, anchors, excludeIds, 4);
+  }, [trimmedSearch, loading, products, sortedAndFiltered]);
 
   const handleAddToCart = (e, product) => {
     e.preventDefault();
@@ -270,6 +309,30 @@ export default function ProductsPage() {
           loading={loading}
           onAddToCart={handleAddToCart}
         />
+
+        {/* SẢN PHẨM LIÊN QUAN KHI TÌM KIẾM */}
+        {trimmedSearch && relatedSearchProducts.length > 0 && (
+          <ProductRecommendationSection
+            title="Sản phẩm liên quan"
+            subtitle={
+              sortedAndFiltered.length > 0
+                ? "Các phụ kiện cùng danh mục hoặc thương hiệu bạn có thể thích"
+                : `Chưa tìm thấy kết quả trực tiếp cho "${trimmedSearch}", gợi ý các sản phẩm nổi bật`
+            }
+            products={relatedSearchProducts}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {/* SẢN PHẨM VỪA XEM GẦN ĐÂY */}
+        {viewedProducts.length > 0 && (
+          <ProductRecommendationSection
+            title="Sản phẩm vừa xem gần đây"
+            products={viewedProducts.slice(0, 4)}
+            onClearHistory={handleClearViewed}
+            onAddToCart={handleAddToCart}
+          />
+        )}
       </div>
       <AiChatBox />
     </div>

@@ -14,4 +14,5 @@ import java.util.List;
 public class AutocompleteResponse {
     private List<String> suggestions;
     private List<ProductPreviewDTO> products;
+    private List<ProductPreviewDTO> relatedProducts;
 }

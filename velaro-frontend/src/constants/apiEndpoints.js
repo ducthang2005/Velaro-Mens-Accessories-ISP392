@@ -18,6 +18,7 @@ export const API_ENDPOINTS = {
     // ProductController
     PRODUCTS: "/products",
     PRODUCT_AUTOCOMPLETE: "/products/autocomplete",
+    PRODUCT_RECOMMENDATIONS: "/products/recommendations",
     PRODUCT_DETAIL: (id) => `/products/${id}`,
     PRODUCT_IMAGES: (productId) => `/products/${productId}/images/detail`,
     PRODUCT_UPLOAD_IMAGE: (productId) => `/products/${productId}/images`,
@@ -58,13 +59,17 @@ export const API_ENDPOINTS = {
     SUPPORT_TICKET_DETAIL: (id) => `/support/tickets/${id}/detail`,
     SUPPORT_TICKET_REPLY: (id) => `/support/tickets/${id}/reply`,
     SUPPORT_TICKET_CUSTOMER_REPLY: (id) => `/support/tickets/${id}/customer-reply`,
+    SUPPORT_TICKET_STATUS: (id) => `/support/tickets/${id}/status`,
     SUPPORT_TICKET_CLOSE: (id) => `/support/tickets/${id}/close`,
+    SUPPORT_TICKET_DELETE: (id) => `/support/tickets/${id}`,
+    SUPPORT_TICKETS_DELETE_CLOSED: "/support/tickets/my/closed",
 
     // Orders
     ORDERS: "/orders",
     ORDER_DETAIL: (id) => `/orders/${id}`,
     ORDER_CREATE: "/orders/create",
     ORDER_CANCEL: (id) => `/orders/${id}/cancel`,
+    ORDER_UPDATE_STATUS: (id) => `/orders/${id}/status`,
 
     // Checkout
     CHECKOUT: "/checkout",
@@ -83,25 +88,36 @@ export const API_ENDPOINTS = {
     // Admin
     ADMIN_USERS: "/admin/users",
     ADMIN_ACCOUNTS: "/admin/accounts",
+    ADMIN_CUSTOMERS: "/admin/accounts/customers",
+    ADMIN_ACCOUNT_DETAIL: (id) => `/admin/accounts/${id}`,
+    ADMIN_ACCOUNT_STATUS: (id) => `/admin/accounts/${id}/status`,
+    ADMIN_ACCOUNT_RESET_PASSWORD: (id) => `/admin/accounts/${id}/reset-password`,
     ADMIN_ORDERS: "/admin/orders",
     ADMIN_PRODUCTS: "/admin/products",
     ADMIN_SECURITY_LOGS: "/admin/security-logs",
-    ADMIN_BACKUPS: "/admin/backups",
-    ADMIN_RESTORE_BACKUP: (fileName) => `/admin/backups/restore/${fileName}`,
-    ADMIN_DELETE_BACKUP: (fileName) => `/admin/backups/${fileName}`,
+    ADMIN_SYSTEM_OVERVIEW: "/admin/system/overview",
+    ADMIN_EMAIL_DELIVERIES: "/admin/system/email-deliveries",
+    ADMIN_EMAIL_RETRY: (id) => `/admin/system/email-deliveries/${id}/retry`,
+    ADMIN_SETTINGS: "/admin/settings",
 
     // Inventory
     INVENTORY: "/inventory",
     INVENTORY_ADJUST: (variantId) => `/inventory/${variantId}/adjust`,
 
-    // Manager
+    // Manager & Staff
     MANAGER_ORDERS: "/orders/manager/all",
+    STAFF_RETURNS: "/staff/returns",
+    STAFF_RETURN_APPROVE: (id) => `/staff/returns/${id}/approve`,
+    STAFF_RETURN_REJECT: (id) => `/staff/returns/${id}/reject`,
+    STAFF_RETURN_MARK_RETURNING: (id) => `/staff/returns/${id}/returning`,
+    STAFF_RETURN_MARK_RECEIVED: (id) => `/staff/returns/${id}/received`,
 
     // AI
     AI_RECOMMEND: "/ai/chat",
 
-    // Public Contact
+    // Public Contact & Settings
     PUBLIC_CONTACT: "/public/contact",
+    PUBLIC_SETTINGS: "/public/settings",
 
     // NotificationController & SSE & Preferences & Campaigns
     NOTIFICATIONS: "/notifications",
@@ -127,4 +143,5 @@ export const API_ENDPOINTS = {
     // ShipmentController
     SHIPMENT_SUGGEST_ADDRESS: "/shipment/suggest-address",
     SHIPMENT_VERIFY_ADDRESS: "/shipment/verify-address",
+    SHIPMENT_PUSH_GHN: (orderId) => `/shipment/push-to-ghn/${orderId}`,
 };

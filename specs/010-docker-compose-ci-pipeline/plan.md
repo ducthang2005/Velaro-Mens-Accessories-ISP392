@@ -39,7 +39,7 @@
           │
           ├──► backend-ci.yml
           │      └── Job 1: test (JDK 17, mvn test -B với H2 profile test)
-          │      └── Job 2: docker-build-check (PR: push=false | main: push Docker Hub + Koyeb hook)
+          │      └── Job 2: docker-build-check (PR: push=false | main: push Docker Hub + Render hook)
           │
           ├──► frontend-ci.yml
           │      └── Job 1: quality-and-build (Node 22, npm ci -> lint -> test -> build)
@@ -67,7 +67,7 @@
      ```
    - Loại bỏ fallback secret hardcode ở `jwt.secret=${JWT_SECRET:}` và `vnpay.hashSecret=${VNPAY_HASH_SECRET:}` (giá trị thực lấy từ `.env` / biến môi trường runtime, và giá trị giả lập dùng trong `application-test.properties`).
 3. **`src/main/java/com/velaro/velaro_backend/config/SecurityConfig.java`**:
-   - Thêm `"/actuator/health"` vào `.requestMatchers(...).permitAll()` để Docker healthcheck và Koyeb kiểm tra liveness/readiness. Các endpoint actuator khác (nếu bật sau này) vẫn bị chặn bởi `.anyRequest().authenticated()` và Edge Nginx (`403`).
+   - Thêm `"/actuator/health"` vào `.requestMatchers(...).permitAll()` để Docker healthcheck và Render kiểm tra liveness/readiness. Các endpoint actuator khác (nếu bật sau này) vẫn bị chặn bởi `.anyRequest().authenticated()` và Edge Nginx (`403`).
 4. **`velaro-backend/velaro-backend/Dockerfile`**:
    - Tối ưu cache Maven: copy `pom.xml` trước, chạy `mvn dependency:go-offline -B`, sau đó mới copy `src` và build `mvn clean package -DskipTests` (việc chạy unit test đã do CI test job đảm nhiệm trước khi build image).
    - Runtime stage (`eclipse-temurin:17-jre`): cài `curl` (qua `apt-get` dọn cache sạch) và thêm `HEALTHCHECK` gọi `http://localhost:8080/actuator/health`.
@@ -141,7 +141,7 @@
    - Job `test`: JDK 17 (`temurin` + cache `maven`), chạy `mvn -B test` tại `velaro-backend/velaro-backend`.
    - Job `docker-build-and-deploy` (`needs: test`):
      - Build Docker image (luôn chạy trên cả PR lẫn push để verify Dockerfile, chỉ `push: true` khi `github.event_name == 'push'` và nhánh `main`/`master` và có `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN`).
-     - Trigger Koyeb webhook chỉ khi `push` lên `main`/`master` và có `KOYEB_DEPLOY_HOOK`.
+     - Trigger Render webhook chỉ khi `push` lên `production` và có `RENDER_DEPLOY_HOOK`.
 2. **`.github/workflows/frontend-ci.yml`**:
    - `on`: `push` & `pull_request` (`branches: [main, master]`, paths `velaro-frontend/**`, `.github/workflows/frontend-ci.yml`).
    - Job `quality-and-build`: Node 22 + cache npm → `npm ci` → `npm run lint` → `npm test` → `npm run build`.
@@ -158,7 +158,7 @@
 
 1. **H2 Compatibility với Hibernate Config cũ**: `application.properties` đang bật `PhysicalNamingStrategyStandardImpl` và `globally_quoted_identifiers=true`. Khi chạy `@SpringBootTest` trên H2 trong `application-test.properties`, cần dùng `jdbc:h2:mem:velaro_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER,ORDER` để tránh lỗi reserved keyword / quoted identifier của H2.
 2. **Xung đột `@cloudflare/vite-plugin` với Vitest**: Không dùng chung `vite.config.js` cho Vitest; tạo riêng `vitest.config.js` chỉ nạp `@vitejs/plugin-react`.
-3. **Gỡ fallback `jwt.secret` & `vnpay.hashSecret` trong `application.properties`**: Đảm bảo các file test dùng `application-test.properties`, còn file `.env` local (đã gitignore) và biến môi trường Koyeb vẫn giữ nguyên cơ chế inject.
+3. **Gỡ fallback `jwt.secret` & `vnpay.hashSecret` trong `application.properties`**: Đảm bảo các file test dùng `application-test.properties`, còn file `.env` local (đã gitignore) và biến môi trường Render vẫn giữ nguyên cơ chế inject.
 4. **Gitleaks quét lịch sử Git cũ**: Nếu lịch sử commit cũ từng lỡ chứa chuỗi giống key, cấu hình `.gitleaksignore` theo fingerprint cụ thể (hoặc `--log-opts`) sau khi xác nhận, tuyệt đối không bỏ qua kiểm tra code mới.
 
 ---
@@ -167,5 +167,5 @@
 
 - **Mục I (Architecture & Tech Stack)**: Giữ nguyên Spring Boot 3.3.5 / Java 17 và React 19 / Vite 8 / Tailwind CSS v4 / Axios (`VITE_API_BASE_URL`). Không thay đổi kiến trúc 3 lớp hay expose JPA entity.
 - **Mục II (Payments & Logistics)**: Không chạm vào logic VNPay, SePay, GHN; chỉ chuẩn hóa việc đọc secret qua env var.
-- **Mục III (Security & RBAC)**: Chỉ mở `/actuator/health` để Docker/Koyeb kiểm tra sức khỏe; chặn `/actuator/*` từ Edge Nginx; loại bỏ fallback secret hardcode khỏi `application.properties`.
+- **Mục III (Security & RBAC)**: Chỉ mở `/actuator/health` để Docker/Render kiểm tra sức khỏe; chặn `/actuator/*` từ Edge Nginx; loại bỏ fallback secret hardcode khỏi `application.properties`.
 - **Mục IV (Quality Gates)**: Sau implement sẽ verify `mvn test`, `npm run lint`, `npm test`, `npm run build`, và `docker compose config`.

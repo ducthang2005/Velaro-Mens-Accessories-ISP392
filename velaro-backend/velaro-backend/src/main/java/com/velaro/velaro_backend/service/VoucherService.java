@@ -1,5 +1,6 @@
 package com.velaro.velaro_backend.service;
 
+import com.velaro.velaro_backend.dto.request.ExtendVoucherRequest;
 import com.velaro.velaro_backend.dto.request.VoucherRequest;
 import com.velaro.velaro_backend.dto.response.VoucherResponse;
 
@@ -10,6 +11,10 @@ public interface VoucherService {
     VoucherResponse createVoucher(VoucherRequest request);
 
     VoucherResponse updateVoucher(int voucherId, VoucherRequest request);
+
+    VoucherResponse extendVoucher(int voucherId, ExtendVoucherRequest request);
+
+    int extendAllExpiredVouchers(ExtendVoucherRequest request);
 
     void deleteVoucher(int voucherId);
 

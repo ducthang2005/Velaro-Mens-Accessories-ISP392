@@ -21,4 +21,7 @@ public interface InventoryRepository extends JpaRepository<Inventory, Integer> {
 
     @Query("SELECT i.variant.variantId, i.quantity FROM Inventory i WHERE i.variant.variantId IN :variantIds")
     List<Object[]> findQuantitiesByVariantIds(@Param("variantIds") Collection<Integer> variantIds);
+
+    @Query("SELECT i FROM Inventory i JOIN FETCH i.variant v JOIN FETCH v.product p JOIN FETCH p.category JOIN FETCH p.brand")
+    List<Inventory> findAllWithVariantDetails();
 }

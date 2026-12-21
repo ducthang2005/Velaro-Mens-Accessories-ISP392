@@ -13,8 +13,10 @@ import com.velaro.velaro_backend.repository.SupportTicketRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -132,5 +134,72 @@ class SupportTicketServiceTest {
         }
         assertTrue(idxOlder >= 0 && idxNewer >= 0 && idxOlder < idxNewer,
                 "Expected older ticket with new message to rank ahead of newer ticket");
+    }
+
+    @Test
+    void customerSoftDeleteHidesTicketFromCustomerButPreservesStaffViewAndRateLimit() {
+        Account customer = createAccount("customer");
+        Account otherCustomer = createAccount("customer");
+        Account staff = createAccount("staff");
+
+        SupportTicketRequest r1 = new SupportTicketRequest();
+        r1.setTitle("Ticket cần giữ");
+        r1.setContent("Nội dung 1");
+        SupportTicketResponse kept = supportTicketService.createTicket(customer.getEmail(), r1);
+
+        SupportTicketRequest r2 = new SupportTicketRequest();
+        r2.setTitle("Ticket cần xóa");
+        r2.setContent("Nội dung 2");
+        SupportTicketResponse toDelete = supportTicketService.createTicket(customer.getEmail(), r2);
+
+        // Chặn người khác xóa trái phép
+        ResponseStatusException forbiddenEx = assertThrows(ResponseStatusException.class,
+                () -> supportTicketService.deleteTicketByCustomer(otherCustomer.getEmail(), toDelete.getTicketId()));
+        assertEquals(HttpStatus.FORBIDDEN, forbiddenEx.getStatusCode());
+
+        // Chính chủ xóa ticket đang OPEN -> tự chuyển CLOSED & ẩn khỏi view khách hàng
+        supportTicketService.deleteTicketByCustomer(customer.getEmail(), toDelete.getTicketId());
+
+        List<SupportTicketResponse> myTickets = supportTicketService.getMyTickets(customer.getEmail());
+        assertEquals(1, myTickets.size());
+        assertEquals(kept.getTicketId(), myTickets.get(0).getTicketId());
+
+        ResponseStatusException detailNotFound = assertThrows(ResponseStatusException.class,
+                () -> supportTicketService.getTicketDetail(customer.getEmail(), toDelete.getTicketId()));
+        assertEquals(HttpStatus.NOT_FOUND, detailNotFound.getStatusCode());
+
+        // Staff vẫn xem được chi tiết và danh sách để đối soát
+        SupportTicketResponse staffView = supportTicketService.getTicketDetail(staff.getEmail(), toDelete.getTicketId());
+        assertEquals("CLOSED", staffView.getStatus());
+        assertTrue(supportTicketService.getAllTickets().stream()
+                .anyMatch(t -> t.getTicketId() == toDelete.getTicketId()));
+
+        // Rate-limit 48h vẫn đếm đủ các ticket đã tạo
+        long countInWindow = supportTicketRepository.countByAccountAccountIdAndCreatedAtAfter(
+                customer.getAccountId(), LocalDateTime.now().minusHours(48));
+        assertEquals(2, countInWindow);
+    }
+
+    @Test
+    void customerCanBulkDeleteOnlyClosedTickets() {
+        Account customer = createAccount("customer");
+
+        SupportTicketRequest openReq = new SupportTicketRequest();
+        openReq.setTitle("Ticket đang mở");
+        openReq.setContent("Vẫn cần hỗ trợ");
+        SupportTicketResponse openTicket = supportTicketService.createTicket(customer.getEmail(), openReq);
+
+        SupportTicketRequest closedReq = new SupportTicketRequest();
+        closedReq.setTitle("Ticket đã xong");
+        closedReq.setContent("Đã giải quyết");
+        SupportTicketResponse closedTicket = supportTicketService.createTicket(customer.getEmail(), closedReq);
+        supportTicketService.closeTicketByCustomer(customer.getEmail(), closedTicket.getTicketId());
+
+        int deletedCount = supportTicketService.deleteClosedTicketsByCustomer(customer.getEmail());
+        assertEquals(1, deletedCount);
+
+        List<SupportTicketResponse> remaining = supportTicketService.getMyTickets(customer.getEmail());
+        assertEquals(1, remaining.size());
+        assertEquals(openTicket.getTicketId(), remaining.get(0).getTicketId());
     }
 }

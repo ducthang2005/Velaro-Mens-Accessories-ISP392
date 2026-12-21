@@ -80,3 +80,27 @@ AI **KHÔNG** kích hoạt SDD Auto-Pilot khi người dùng chỉ:
 * Yêu cầu kiểm tra log, kiểm tra biến môi trường hoặc review code ngắn gọn.
 * Yêu cầu chạy một lệnh CLI cụ thể (ví dụ: "chạy git status", "build thử backend").
 
+---
+
+## 4. Kỷ Luật Viết Code Tối Giản (Ponytail — Lazy Senior Dev Mode)
+
+**Thứ tự ưu tiên**: `.specify/memory/constitution.md` và phạm vi trong `spec.md`/`tasks.md` luôn được ưu tiên cao nhất (giữ nguyên kiến trúc 3 lớp Backend `Controller` ➔ `Service` (Interface + Impl) ➔ `Repository`, DTOs, bảo mật JWT/RBAC, chuẩn Frontend `api.js`/`apiEndpoints.js`/`routes.js`, và các build gate).
+
+Kích hoạt chế độ Ponytail (`full` mặc định; có thể đổi `lite`/`full`/`ultra`/`off` theo yêu cầu người dùng) trong các bước **Plan**, **Tasks**, **Implement**, và **Review**:
+
+* **Tối giản phạm vi (YAGNI)**: Không tự thêm tính năng, abstraction, wrapper, option, config hay dependency ngoài yêu cầu của `spec.md`/`tasks.md`.
+* **Tái sử dụng trước khi viết mới**: Ưu tiên dùng lại helper, component, service, pattern có sẵn trong Velaro hoặc thư viện chuẩn/dependency đã cài.
+* **Diff ngắn nhất nhưng trọn vẹn**: Giữ diff gọn, dễ đọc, xử lý đủ mọi caller/test/edge case liên quan; khi sửa bug phải grep tất cả caller và sửa tại root cause.
+* **Không bao giờ cắt bỏ**: Validation ở trust boundary, error handling chống mất dữ liệu, bảo mật JWT/RBAC, accessibility, kiến trúc 3 lớp + DTO bắt buộc của Velaro.
+* **Kiểm chứng & ghi chú shortcut**: Logic phi tầm thường mới phải có test nhỏ hoặc tự kiểm chứng cùng build gate (`mvn compile`, `npm run build`). Shortcut có chủ đích phải đánh dấu `shortcut: <giới hạn>, <khi nào cần nâng cấp>`.
+* **Báo cáo ngắn gọn**: Cuối mỗi lần implement/review, ghi 1–2 dòng những phần đã bỏ qua/chưa kiểm tra và rủi ro cần lưu ý (nếu có).
+* **Skill global tham chiếu**: `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-help`.
+
+---
+
+## 5. Quy tắc Typography Tiếng Việt — Chống rớt 1 chữ/từ (No Orphan Words)
+
+* **Tuyệt đối không** để rớt lại 1 chữ, 1 tiếng hoặc 1 ký tự lẻ loi ở dòng cuối của tiêu đề (`h1`–`h4`), badge, button, hay mô tả ngắn.
+* Luôn gắn `text-balance` (`text-wrap: balance`) cho tiêu đề, `text-pretty` (`text-wrap: pretty`) cho đoạn mô tả ngắn, và `whitespace-nowrap` cho badge / nút CTA ngắn.
+* Với từ ghép tiếng Việt ở cuối câu/tiêu đề, dùng khoảng trắng không ngắt dòng (`\u00A0` / `&nbsp;`, ví dụ: `phong\u00A0thái`, `đường\u00A0khâu`, `quý\u00A0ông`, `thời\u00A0gian`, `cao\u00A0cấp`) và cân chỉnh `max-w` hợp lý để không tách đôi từ ghép 2 tiếng giữa 2 dòng.
+

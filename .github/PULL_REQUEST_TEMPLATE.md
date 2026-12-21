@@ -18,9 +18,9 @@
 - [ ] **Backend**: `./mvnw test` / `test-compile` chạy pass trên máy hoặc CI (`Backend JUnit 5 Tests`)
 - [ ] **Frontend**: `npm run lint` (`0` errors), `npm test`, `npm run build` đều xanh (`Lint, Test & Build Frontend`)
 - [ ] **Security & Infra**: Không lộ key/secret trong diff (`Gitleaks Secret Scan`), cấu hình Docker/Nginx hợp lệ (`Validate Docker Compose & Nginx Configs`)
-- [ ] **Production Env / DB** *(nếu là PR `main` → `production`)*: Đã đối chiếu biến môi trường trên Koyeb/Render/Cloudflare & Flyway migration
+- [ ] **Production Env / DB** *(nếu là PR `main` → `production`)*: Đã đối chiếu biến môi trường trên Render/Cloudflare & Flyway migration
 
 ---
 
 ## 4. Kế hoạch Rollback (nếu phát sinh lỗi sau khi merge)
-- Cách hoàn tác nhanh nếu có sự cố (ví dụ: revert merge commit trên GitHub / giữ nguyên bản trước trên Koyeb & Cloudflare):
+- Cách hoàn tác nhanh nếu có sự cố (ví dụ: revert merge commit trên GitHub / giữ nguyên bản trước trên Render & Cloudflare):

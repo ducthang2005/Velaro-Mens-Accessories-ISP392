@@ -27,6 +27,7 @@
 
 ### IV. Quy chuẩn Triển khai & Xác minh (Verification & Quality Gates)
 - **Quy tắc Bounded Change**: Mỗi tính năng mới hoặc chỉnh sửa chỉ được tác động trong phạm vi được định nghĩa tại file Spec và Task.
+- **Nguyên tắc Tối giản (Ponytail / YAGNI)**: Ưu tiên giải pháp ít code mới nhất đáp ứng trọn vẹn Spec và kiến trúc Velaro; tái sử dụng helper/component/service có sẵn trước khi viết mới; không tự thêm abstraction, wrapper hoặc dependency thừa. Tuyệt đối không cắt bỏ validation, error handling chống mất dữ liệu, bảo mật JWT/RBAC hay kiến trúc 3 lớp + DTO. Mọi shortcut có chủ đích phải ghi chú theo chuẩn `shortcut: <giới hạn>, <khi nào cần nâng cấp>`.
 - **Cổng xác minh bắt buộc**:
   - Frontend: Lệnh `npm --prefix velaro-frontend run build` phải kết thúc thành công (exit code 0), không có lỗi bundling hoặc biến undefined.
   - Backend: Lệnh `mvn -f "velaro-backend/velaro-backend/pom.xml" compile` phải đạt `BUILD SUCCESS`.
@@ -41,4 +42,4 @@ Mọi tính năng mới tiếp theo phải tuân thủ quy trình 4 bước củ
 4. **/speckit-implement**: Thực thi code và kiểm tra đối chiếu qua `/speckit-converge`.
 
 ---
-**Version**: 1.0.0 | **Ratified**: 2026-11-05 | **Project**: Velaro Men's Accessories (ISP392)
+**Version**: 1.1.0 | **Ratified**: 2026-11-05 | **Last Amended**: 2026-12-19 | **Project**: Velaro Men's Accessories (ISP392)

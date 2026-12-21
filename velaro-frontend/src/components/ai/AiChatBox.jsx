@@ -338,10 +338,10 @@ export default function AiChatBox() {
                             </div>
                             <div className="min-w-0">
                                 <h3 className="font-luxury text-sm font-semibold tracking-wide text-[#fbf9f5] truncate">
-                                    Velaro Concierge
+                                    Velaro AI
                                 </h3>
-                                <p className="text-[10px] text-[#c9a368] uppercase tracking-[0.14em] truncate">
-                                    Tư vấn phụ kiện quý ông
+                                <p className="text-[10px] text-[#c9a368] uppercase tracking-[0.08em] truncate">
+                                    Tư vấn phụ kiện
                                 </p>
                             </div>
                         </div>
@@ -462,7 +462,7 @@ export default function AiChatBox() {
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             onKeyDown={handleKeyDown}
-                            placeholder="Nhắn cho Velaro Concierge..."
+                            placeholder="Nhắn cho Velaro AI..."
                             className="flex-1 resize-none rounded-xl border border-borderColor bg-secondary/40 px-3.5 py-2.5 text-[13px] text-textPrimary placeholder:text-textMuted focus:border-accentGold focus:bg-primary focus:outline-none transition-colors"
                         />
                         <button

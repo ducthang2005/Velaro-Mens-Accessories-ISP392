@@ -333,15 +333,15 @@ public class OrderServiceImpl implements OrderService {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
-        List<Order> orders = orderRepository.findByAccountAccountIdOrderByCreatedAtDesc(account.getAccountId());
+        List<Order> orders = orderRepository.findByAccountIdWithDetailsOrderByCreatedAtDesc(account.getAccountId());
         if (orders.isEmpty()) return List.of();
 
         List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
 
-        java.util.Map<Integer, List<OrderItem>> itemsMap = orderItemRepository.findByOrderOrderIdIn(orderIds)
+        java.util.Map<Integer, List<OrderItem>> itemsMap = orderItemRepository.findByOrderOrderIdInWithDetails(orderIds)
                 .stream().collect(Collectors.groupingBy(i -> i.getOrder().getOrderId()));
 
-        java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdIn(orderIds)
+        java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdInWithMethod(orderIds)
                 .stream().collect(Collectors.groupingBy(p -> p.getOrder().getOrderId()));
 
         // Pre-fetch combos and product images in batch to eliminate N+1 queries
@@ -361,15 +361,15 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrders() {
-        List<Order> orders = orderRepository.findAllByOrderByCreatedAtDesc();
+        List<Order> orders = orderRepository.findAllWithDetailsOrderByCreatedAtDesc();
         if (orders.isEmpty()) return List.of();
 
         List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
 
-        java.util.Map<Integer, List<OrderItem>> itemsMap = orderItemRepository.findByOrderOrderIdIn(orderIds)
+        java.util.Map<Integer, List<OrderItem>> itemsMap = orderItemRepository.findByOrderOrderIdInWithDetails(orderIds)
                 .stream().collect(Collectors.groupingBy(i -> i.getOrder().getOrderId()));
 
-        java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdIn(orderIds)
+        java.util.Map<Integer, List<Payment>> paymentsMap = paymentRepository.findByOrderOrderIdInWithMethod(orderIds)
                 .stream().collect(Collectors.groupingBy(p -> p.getOrder().getOrderId()));
 
         // Pre-fetch combos and product images in batch to eliminate N+1 queries

@@ -28,9 +28,11 @@ export const ROUTES = {
 
     // Admin
     ADMIN: "/admin/*",
-    ADMIN_DASHBOARD: "/admin/accounts",
+    ADMIN_DASHBOARD: "/admin/dashboard",
     ADMIN_ACCOUNTS: "/admin/accounts",
     ADMIN_SECURITY_LOGS: "/admin/security-logs",
+    ADMIN_SYSTEM_JOBS: "/admin/system-jobs",
+    ADMIN_SETTINGS: "/admin/settings",
 
     // Manager
     MANAGER_DASHBOARD: "/manager/dashboard",

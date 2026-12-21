@@ -1,5 +1,6 @@
 package com.velaro.velaro_backend.controller;
 
+import com.velaro.velaro_backend.dto.request.ExtendVoucherRequest;
 import com.velaro.velaro_backend.dto.request.VoucherRequest;
 import com.velaro.velaro_backend.dto.response.VoucherResponse;
 import com.velaro.velaro_backend.service.VoucherService;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/vouchers")
@@ -26,9 +28,25 @@ public class VoucherController {
     }
 
     @PutMapping("/{id:\\d+}")
-    @PreAuthorize("hasRole('MANAGER')")
+    @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
     public ResponseEntity<VoucherResponse> updateVoucher(@PathVariable int id, @RequestBody VoucherRequest request) {
         return ResponseEntity.ok(voucherService.updateVoucher(id, request));
+    }
+
+    @PutMapping("/{id:\\d+}/extend")
+    @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
+    public ResponseEntity<VoucherResponse> extendVoucher(
+            @PathVariable int id,
+            @RequestBody(required = false) ExtendVoucherRequest request) {
+        return ResponseEntity.ok(voucherService.extendVoucher(id, request));
+    }
+
+    @PutMapping("/extend-expired")
+    @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
+    public ResponseEntity<Map<String, Integer>> extendAllExpiredVouchers(
+            @RequestBody(required = false) ExtendVoucherRequest request) {
+        int extendedCount = voucherService.extendAllExpiredVouchers(request);
+        return ResponseEntity.ok(Map.of("extendedCount", extendedCount));
     }
 
     @DeleteMapping("/{id:\\d+}")

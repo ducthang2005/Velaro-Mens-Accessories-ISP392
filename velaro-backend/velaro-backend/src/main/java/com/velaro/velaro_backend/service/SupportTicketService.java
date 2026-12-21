@@ -151,7 +151,8 @@ public class SupportTicketService {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
         List<SupportTicket> tickets = supportTicketRepository
-                .findByAccountAccountIdOrderByLastMessageAtDescCreatedAtDesc(account.getAccountId());
+                .findByAccountAccountIdAndCustomerDeletedAtIsNullOrderByLastMessageAtDescCreatedAtDesc(
+                        account.getAccountId());
         return tickets.stream().map(t -> toResponse(t, false)).collect(Collectors.toList());
     }
 
@@ -160,12 +161,16 @@ public class SupportTicketService {
         Account account = accountRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
         SupportTicket ticket = supportTicketRepository.findById(ticketId)
-                .orElseThrow(() -> new RuntimeException("Ticket not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu hỗ trợ"));
 
+        boolean staffOrManager = isStaffOrManager(account);
         boolean isOwner = ticket.getAccount() != null
                 && ticket.getAccount().getAccountId().equals(account.getAccountId());
-        if (!isOwner && !isStaffOrManager(account)) {
-            throw new RuntimeException("No permission to view this ticket");
+        if (!isOwner && !staffOrManager) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xem yêu cầu này");
+        }
+        if (!staffOrManager && ticket.getCustomerDeletedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu hỗ trợ");
         }
 
         return toResponse(ticket, true);
@@ -192,6 +197,51 @@ public class SupportTicketService {
 
         ticket.setStatus("CLOSED");
         supportTicketRepository.save(ticket);
+    }
+
+    /**
+     * Soft-delete a support conversation from the customer's view while keeping
+     * staff audit records and the 48h anti-spam creation counter intact.
+     */
+    @Transactional
+    public void deleteTicketByCustomer(String email, int ticketId) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        SupportTicket ticket = supportTicketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu hỗ trợ"));
+
+        if (ticket.getAccount() == null || !ticket.getAccount().getAccountId().equals(account.getAccountId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xóa yêu cầu này");
+        }
+        if (ticket.getCustomerDeletedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cuộc trò chuyện này đã được xóa");
+        }
+
+        if (!"CLOSED".equalsIgnoreCase(ticket.getStatus())) {
+            ticket.setStatus("CLOSED");
+        }
+        ticket.setCustomerDeletedAt(LocalDateTime.now());
+        supportTicketRepository.save(ticket);
+    }
+
+    /**
+     * Soft-delete all CLOSED conversations owned by the authenticated customer.
+     */
+    @Transactional
+    public int deleteClosedTicketsByCustomer(String email) {
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        List<SupportTicket> closedTickets = supportTicketRepository
+                .findByAccountAccountIdAndStatusAndCustomerDeletedAtIsNull(account.getAccountId(), "CLOSED");
+        if (closedTickets.isEmpty()) {
+            return 0;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (SupportTicket ticket : closedTickets) {
+            ticket.setCustomerDeletedAt(now);
+        }
+        supportTicketRepository.saveAll(closedTickets);
+        return closedTickets.size();
     }
 
     // Staff reply — thêm message vào thread, đẩy lastMessageAt lên đầu, gửi email cho khách vãng lai hoặc form Liên hệ

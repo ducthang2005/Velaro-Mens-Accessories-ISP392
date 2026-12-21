@@ -27,12 +27,12 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional
     public List<InventoryResponse> getAllInventories() {
-        List<ProductVariant> variants = productVariantRepository.findAll();
+        List<ProductVariant> variants = productVariantRepository.findAllWithProductDetails();
         if (variants.isEmpty()) {
             return List.of();
         }
 
-        Map<Integer, Inventory> byVariantId = inventoryRepository.findAll().stream()
+        Map<Integer, Inventory> byVariantId = inventoryRepository.findAllWithVariantDetails().stream()
                 .filter(inv -> inv.getVariant() != null)
                 .collect(Collectors.toMap(
                         inv -> inv.getVariant().getVariantId(),

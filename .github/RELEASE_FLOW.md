@@ -10,7 +10,7 @@ Tài liệu hướng dẫn cấu hình **GitHub Rulesets** và vận hành luồ
 |---|---|---|---|
 | `dev` → `main` | ✅ Có | `Enforce Branch Promotion Flow` + Full CI | Cập nhật `main` (staging chuẩn) |
 | `hotfix/*` → `main` | ✅ Có | `Enforce Branch Promotion Flow` + Full CI | Đưa bản vá lên `main` trước khi release |
-| `main` → `production` | ✅ Có | `Enforce Branch Promotion Flow` + Full CI | Tự động chạy deploy Docker/Koyeb (BE) & Cloudflare Workers (FE) |
+| `main` → `production` | ✅ Có | `Enforce Branch Promotion Flow` + Full CI | Tự động chạy deploy Docker/Render (BE) & Cloudflare Workers (FE) |
 | `dev` → `production` | ❌ **Chặn** | Fail ngay ở job `Enforce Branch Promotion Flow` | Bắt buộc phải qua `main` trước |
 
 ---

@@ -16,4 +16,6 @@ public class ProductPreviewDTO {
     private String productName;
     private BigDecimal minPrice;
     private String thumbnailUrl;
+    private String categoryName;
+    private String brandName;
 }

@@ -10,11 +10,14 @@ import com.velaro.velaro_backend.service.CustomerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -26,8 +29,27 @@ public class CustomerServiceImpl implements CustomerService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
+    @Transactional(readOnly = true)
     public List<CustomerDTO> getAllCustomers() {
         List<Account> customers = accountRepository.findByRoleIn(Collections.singletonList("customer"));
+        if (customers.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Integer, Long> orderCountMap = new HashMap<>();
+        for (Object[] row : orderRepository.countOrdersGroupedByAccount()) {
+            if (row[0] != null && row[1] != null) {
+                orderCountMap.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
+            }
+        }
+
+        Map<Integer, BigDecimal> totalSpentMap = new HashMap<>();
+        for (Object[] row : paymentRepository.sumCompletedAmountGroupedByAccount()) {
+            if (row[0] != null && row[1] != null) {
+                totalSpentMap.put(((Number) row[0]).intValue(), (BigDecimal) row[1]);
+            }
+        }
+
         List<CustomerDTO> dtos = new ArrayList<>();
 
         for (Account acc : customers) {
@@ -47,11 +69,8 @@ public class CustomerServiceImpl implements CustomerService {
             dto.setAddress(acc.getAddress());
             dto.setRole(acc.getRole());
 
-            long totalOrders = orderRepository.countByAccountAccountId(acc.getAccountId());
-            BigDecimal totalSpent = paymentRepository.sumAmountByAccount(acc.getAccountId());
-            if (totalSpent == null) {
-                totalSpent = BigDecimal.ZERO;
-            }
+            long totalOrders = orderCountMap.getOrDefault(acc.getAccountId(), 0L);
+            BigDecimal totalSpent = totalSpentMap.getOrDefault(acc.getAccountId(), BigDecimal.ZERO);
 
             dto.setTotalOrders(totalOrders);
             dto.setTotalSpent(totalSpent);

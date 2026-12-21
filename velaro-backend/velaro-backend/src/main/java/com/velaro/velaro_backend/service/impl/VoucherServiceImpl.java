@@ -1,5 +1,6 @@
 package com.velaro.velaro_backend.service.impl;
 
+import com.velaro.velaro_backend.dto.request.ExtendVoucherRequest;
 import com.velaro.velaro_backend.dto.request.VoucherRequest;
 import com.velaro.velaro_backend.dto.response.VoucherResponse;
 import com.velaro.velaro_backend.entity.Account;
@@ -9,7 +10,10 @@ import com.velaro.velaro_backend.repository.UserVoucherRepository;
 import com.velaro.velaro_backend.repository.VoucherRepository;
 import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -39,6 +43,68 @@ public class VoucherServiceImpl implements VoucherService {
                 .orElseThrow(() -> new RuntimeException("Voucher not found"));
         mapToEntity(request, voucher);
         return mapToResponse(voucherRepository.save(voucher));
+    }
+
+    @Override
+    @Transactional
+    public VoucherResponse extendVoucher(int voucherId, ExtendVoucherRequest request) {
+        Voucher voucher = voucherRepository.findById(voucherId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy voucher"));
+
+        LocalDateTime targetEndDate = resolveTargetEndDate(request);
+        if (voucher.getStartDate() != null && voucher.getStartDate().isAfter(targetEndDate)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Ngày kết thúc mới phải sau ngày bắt đầu của voucher");
+        }
+
+        voucher.setEndDate(targetEndDate);
+        voucher.setStatus("active");
+        return mapToResponse(voucherRepository.save(voucher));
+    }
+
+    @Override
+    @Transactional
+    public int extendAllExpiredVouchers(ExtendVoucherRequest request) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime targetEndDate = resolveTargetEndDate(request);
+
+        List<Voucher> toExtend = voucherRepository.findAll().stream()
+                .filter(v -> !"inactive".equalsIgnoreCase(v.getStatus()))
+                .filter(v -> "expired".equalsIgnoreCase(v.getStatus())
+                        || (v.getEndDate() != null && v.getEndDate().isBefore(now)))
+                .filter(v -> v.getUsageLimit() == null || v.getUsedCount() < v.getUsageLimit())
+                .filter(v -> v.getStartDate() == null || !v.getStartDate().isAfter(targetEndDate))
+                .peek(v -> {
+                    v.setEndDate(targetEndDate);
+                    v.setStatus("active");
+                })
+                .collect(Collectors.toList());
+
+        if (toExtend.isEmpty()) {
+            return 0;
+        }
+        voucherRepository.saveAll(toExtend);
+        return toExtend.size();
+    }
+
+    private LocalDateTime resolveTargetEndDate(ExtendVoucherRequest request) {
+        LocalDateTime now = LocalDateTime.now();
+        if (request != null && request.getNewEndDate() != null) {
+            if (!request.getNewEndDate().isAfter(now)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Ngày kết thúc mới phải ở trong tương lai");
+            }
+            return request.getNewEndDate();
+        }
+        int days = (request != null && request.getExtendDays() != null) ? request.getExtendDays() : 90;
+        if (days < 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Số ngày gia hạn phải từ 1 ngày trở lên");
+        }
+        return now.plusDays(days).withHour(23).withMinute(59).withSecond(59).withNano(0);
     }
 
     @Override

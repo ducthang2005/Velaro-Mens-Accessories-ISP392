@@ -6,19 +6,22 @@ import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
 import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.ProductService;
+import com.velaro.velaro_backend.util.VietnameseSearchUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,9 +41,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Cacheable(value = "products", unless = "#result == null || #result.isEmpty()")
     public List<ProductResponse> getAllProducts() {
-        List<Product> products = productRepository.findAll().stream()
-                .filter(p -> !"inactive".equals(p.getStatus()))
-                .collect(Collectors.toList());
+        List<Product> products = productRepository.findAllActiveWithCategoryAndBrand();
         if (products.isEmpty())
             return new ArrayList<>();
 
@@ -223,21 +224,21 @@ public class ProductServiceImpl implements ProductService {
         variantRepository.save(variant);
     }
 
+    private static final int RELATED_SAME_CATEGORY_SCORE = 50;
+    private static final int RELATED_SAME_BRAND_SCORE = 25;
+    private static final int RELATED_TOKEN_SCORE = 5;
+    private static final int RELATED_TOKEN_MAX_SCORE = 20;
+    private static final int MAX_RECOMMENDATION_LIMIT = 12;
+
     @Override
     public AutocompleteResponse autocomplete(String keyword, int productLimit) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return new AutocompleteResponse(List.of(), List.of());
+        if (VietnameseSearchUtil.normalize(keyword).isEmpty()) {
+            return new AutocompleteResponse(List.of(), List.of(), List.of());
         }
 
-        String searchKey = keyword.trim();
-        int maxProducts = productLimit > 0 ? productLimit : 4;
-
-        List<Product> matched = productRepository.searchByNameAndStatus(
-                searchKey, "active", PageRequest.of(0, 10));
-
-        if (matched.isEmpty()) {
-            return new AutocompleteResponse(List.of(), List.of());
-        }
+        int maxProducts = productLimit > 0 ? Math.min(productLimit, MAX_RECOMMENDATION_LIMIT) : 4;
+        List<Product> activeProducts = getStrictActiveProducts();
+        List<Product> matched = rankMatchingProducts(activeProducts, keyword);
 
         List<String> suggestions = matched.stream()
                 .map(Product::getProductName)
@@ -250,48 +251,261 @@ public class ProductServiceImpl implements ProductService {
                 .limit(maxProducts)
                 .collect(Collectors.toList());
 
-        List<Integer> previewIds = previewProducts.stream()
+        Set<Integer> excludedIds = previewProducts.stream()
                 .map(Product::getProductId)
-                .collect(Collectors.toList());
+                .collect(Collectors.toCollection(HashSet::new));
+
+        List<Product> anchors = matched.stream().limit(3).toList();
+        List<Product> relatedProducts = selectRelatedProducts(activeProducts, anchors, excludedIds, 4);
+
+        List<Integer> allIds = new ArrayList<>(previewProducts.size() + relatedProducts.size());
+        previewProducts.forEach(p -> allIds.add(p.getProductId()));
+        relatedProducts.forEach(p -> allIds.add(p.getProductId()));
+
+        if (allIds.isEmpty()) {
+            return new AutocompleteResponse(suggestions, List.of(), List.of());
+        }
 
         Map<Integer, List<ProductImage>> imagesMap = productImageRepository
-                .findByProductProductIdIn(previewIds)
+                .findByProductProductIdIn(allIds)
                 .stream()
                 .collect(Collectors.groupingBy(img -> img.getProduct().getProductId()));
 
         Map<Integer, List<ProductVariant>> variantsMap = variantRepository
-                .findByProductProductIdIn(previewIds)
+                .findByProductProductIdIn(allIds)
                 .stream()
                 .collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
 
-        List<ProductPreviewDTO> previewDtos = previewProducts.stream().map(p -> {
-            int pid = p.getProductId();
-            List<ProductImage> imgs = imagesMap.getOrDefault(pid, List.of());
-            String thumb = imgs.stream()
-                    .filter(ProductImage::isThumbnail)
-                    .map(ProductImage::getImageUrl)
-                    .findFirst()
-                    .orElse(imgs.isEmpty() ? null : imgs.get(0).getImageUrl());
+        List<ProductPreviewDTO> previewDtos = previewProducts.stream()
+                .map(p -> toPreviewDto(p, imagesMap, variantsMap))
+                .collect(Collectors.toList());
 
-            List<ProductVariant> vars = variantsMap.getOrDefault(pid, List.of());
-            BigDecimal minPrice = vars.stream()
-                    .filter(v -> !"deleted".equals(v.getStatus()))
-                    .map(ProductVariant::getPrice)
-                    .filter(Objects::nonNull)
-                    .min(BigDecimal::compareTo)
-                    .orElse(BigDecimal.ZERO);
-
-            return ProductPreviewDTO.builder()
-                    .id(pid)
-                    .productName(p.getProductName())
-                    .minPrice(minPrice)
-                    .thumbnailUrl(thumb)
-                    .build();
-        }).collect(Collectors.toList());
+        List<ProductPreviewDTO> relatedDtos = relatedProducts.stream()
+                .map(p -> toPreviewDto(p, imagesMap, variantsMap))
+                .collect(Collectors.toList());
 
         return AutocompleteResponse.builder()
                 .suggestions(suggestions)
                 .products(previewDtos)
+                .relatedProducts(relatedDtos)
+                .build();
+    }
+
+    @Override
+    public List<ProductResponse> getRecommendations(Integer productId, String keyword, List<Integer> excludeIds,
+            int limit) {
+        int maxItems = limit > 0 ? Math.min(limit, MAX_RECOMMENDATION_LIMIT) : 4;
+        Set<Integer> excludedSet = new HashSet<>();
+        if (excludeIds != null) {
+            excludeIds.stream().filter(Objects::nonNull).forEach(excludedSet::add);
+        }
+        if (productId != null) {
+            excludedSet.add(productId);
+        }
+
+        List<Product> activeProducts = getStrictActiveProducts();
+        if (activeProducts.isEmpty()) {
+            return List.of();
+        }
+
+        List<Product> anchors = new ArrayList<>();
+        if (productId != null) {
+            Product anchor = activeProducts.stream()
+                    .filter(p -> p.getProductId() == productId)
+                    .findFirst()
+                    .orElseGet(() -> productRepository.findById(productId).orElse(null));
+            if (anchor != null) {
+                anchors.add(anchor);
+            }
+        } else if (!VietnameseSearchUtil.normalize(keyword).isEmpty()) {
+            anchors.addAll(rankMatchingProducts(activeProducts, keyword).stream().limit(3).toList());
+        }
+
+        List<Product> selected = selectRelatedProducts(activeProducts, anchors, excludedSet, maxItems);
+        if (selected.isEmpty()) {
+            return List.of();
+        }
+
+        List<Integer> selectedIds = selected.stream().map(Product::getProductId).toList();
+        Map<Integer, List<ProductImage>> imagesMap = productImageRepository
+                .findByProductProductIdIn(selectedIds)
+                .stream()
+                .collect(Collectors.groupingBy(img -> img.getProduct().getProductId()));
+
+        List<ProductVariant> variants = variantRepository.findByProductProductIdIn(selectedIds);
+        Map<Integer, List<ProductVariant>> variantsMap = variants.stream()
+                .filter(v -> !"deleted".equals(v.getStatus()))
+                .collect(Collectors.groupingBy(v -> v.getProduct().getProductId()));
+
+        Map<Integer, Integer> stockMap = fetchStockMap(
+                variants.stream()
+                        .filter(v -> !"deleted".equals(v.getStatus()))
+                        .map(ProductVariant::getVariantId)
+                        .toList());
+
+        Map<Integer, Object[]> reviewsMap = reviewRepository.getReviewStatsByProductIds(selectedIds)
+                .stream().collect(Collectors.toMap(
+                        row -> (Integer) row[0],
+                        row -> row,
+                        (a, b) -> a));
+
+        return selected.stream().map(p -> {
+            int pid = p.getProductId();
+            Object[] stats = reviewsMap.get(pid);
+            Double avgRating = stats != null && stats[1] != null ? ((Number) stats[1]).doubleValue() : 0.0;
+            Long reviewCount = stats != null && stats[2] != null ? ((Number) stats[2]).longValue() : 0L;
+            return buildProductResponse(
+                    p,
+                    imagesMap.getOrDefault(pid, List.of()),
+                    variantsMap.getOrDefault(pid, List.of()),
+                    avgRating,
+                    reviewCount,
+                    stockMap);
+        }).collect(Collectors.toList());
+    }
+
+    // shortcut: in-memory filtering over active products works for <5k catalog items, move to Postgres unaccent+pg_trgm or Meilisearch when catalog exceeds 5k products.
+    private List<Product> getStrictActiveProducts() {
+        return productRepository.findAllActiveWithCategoryAndBrand().stream()
+                .filter(p -> "active".equalsIgnoreCase(p.getStatus()))
+                .toList();
+    }
+
+    private List<Product> rankMatchingProducts(List<Product> activeProducts, String keyword) {
+        record ScoredProduct(Product product, int score) {}
+        return activeProducts.stream()
+                .map(p -> new ScoredProduct(
+                        p,
+                        VietnameseSearchUtil.scoreProduct(
+                                keyword,
+                                p.getProductName(),
+                                p.getBrand() != null ? p.getBrand().getBrandName() : null,
+                                p.getCategory() != null ? p.getCategory().getCategoryName() : null,
+                                p.getDescription())))
+                .filter(sp -> sp.score() > 0)
+                .sorted(Comparator.comparingInt(ScoredProduct::score).reversed()
+                        .thenComparing(Comparator.comparingInt((ScoredProduct sp) -> sp.product().getProductId()).reversed()))
+                .map(ScoredProduct::product)
+                .toList();
+    }
+
+    private List<Product> selectRelatedProducts(List<Product> activeProducts, List<Product> anchors,
+            Set<Integer> excludedIds, int limit) {
+        if (limit <= 0 || activeProducts.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Integer> anchorCategoryIds = new HashSet<>();
+        Set<Integer> anchorBrandIds = new HashSet<>();
+        Set<String> anchorTokens = new HashSet<>();
+
+        for (Product anchor : anchors) {
+            if (anchor.getCategory() != null) {
+                anchorCategoryIds.add(anchor.getCategory().getCategoryId());
+            }
+            if (anchor.getBrand() != null) {
+                anchorBrandIds.add(anchor.getBrand().getBrandId());
+            }
+            String normName = VietnameseSearchUtil.normalize(anchor.getProductName());
+            for (String token : VietnameseSearchUtil.tokenize(normName)) {
+                if (token.length() >= 2) {
+                    anchorTokens.add(token);
+                }
+            }
+        }
+
+        List<Product> result = new ArrayList<>(limit);
+        Set<Integer> pickedIds = new HashSet<>();
+
+        if (!anchors.isEmpty()) {
+            record RelatedCandidate(Product product, int score) {}
+            List<RelatedCandidate> scored = new ArrayList<>();
+
+            for (Product candidate : activeProducts) {
+                if (excludedIds.contains(candidate.getProductId())) {
+                    continue;
+                }
+                int score = 0;
+                if (candidate.getCategory() != null
+                        && anchorCategoryIds.contains(candidate.getCategory().getCategoryId())) {
+                    score += RELATED_SAME_CATEGORY_SCORE;
+                }
+                if (candidate.getBrand() != null
+                        && anchorBrandIds.contains(candidate.getBrand().getBrandId())) {
+                    score += RELATED_SAME_BRAND_SCORE;
+                }
+                if (!anchorTokens.isEmpty()) {
+                    String candNormName = VietnameseSearchUtil.normalize(candidate.getProductName());
+                    int tokenHits = 0;
+                    for (String token : anchorTokens) {
+                        if (candNormName.contains(token)) {
+                            tokenHits += RELATED_TOKEN_SCORE;
+                            if (tokenHits >= RELATED_TOKEN_MAX_SCORE) {
+                                tokenHits = RELATED_TOKEN_MAX_SCORE;
+                                break;
+                            }
+                        }
+                    }
+                    score += tokenHits;
+                }
+                if (score > 0) {
+                    scored.add(new RelatedCandidate(candidate, score));
+                }
+            }
+
+            scored.sort(Comparator.comparingInt(RelatedCandidate::score).reversed()
+                    .thenComparing(Comparator.comparingInt((RelatedCandidate c) -> c.product().getProductId()).reversed()));
+
+            for (RelatedCandidate rc : scored) {
+                if (result.size() >= limit) {
+                    break;
+                }
+                result.add(rc.product());
+                pickedIds.add(rc.product().getProductId());
+            }
+        }
+
+        if (result.size() < limit) {
+            List<Product> fallback = activeProducts.stream()
+                    .filter(p -> !excludedIds.contains(p.getProductId()) && !pickedIds.contains(p.getProductId()))
+                    .sorted(Comparator.comparingInt(Product::getProductId).reversed())
+                    .toList();
+            for (Product p : fallback) {
+                if (result.size() >= limit) {
+                    break;
+                }
+                result.add(p);
+            }
+        }
+
+        return result;
+    }
+
+    private ProductPreviewDTO toPreviewDto(Product p, Map<Integer, List<ProductImage>> imagesMap,
+            Map<Integer, List<ProductVariant>> variantsMap) {
+        int pid = p.getProductId();
+        List<ProductImage> imgs = imagesMap.getOrDefault(pid, List.of());
+        String thumb = imgs.stream()
+                .filter(ProductImage::isThumbnail)
+                .map(ProductImage::getImageUrl)
+                .findFirst()
+                .orElse(imgs.isEmpty() ? null : imgs.get(0).getImageUrl());
+
+        List<ProductVariant> vars = variantsMap.getOrDefault(pid, List.of());
+        BigDecimal minPrice = vars.stream()
+                .filter(v -> !"deleted".equals(v.getStatus()))
+                .map(ProductVariant::getPrice)
+                .filter(Objects::nonNull)
+                .min(BigDecimal::compareTo)
+                .orElse(BigDecimal.ZERO);
+
+        return ProductPreviewDTO.builder()
+                .id(pid)
+                .productName(p.getProductName())
+                .minPrice(minPrice)
+                .thumbnailUrl(thumb)
+                .categoryName(p.getCategory() != null ? p.getCategory().getCategoryName() : null)
+                .brandName(p.getBrand() != null ? p.getBrand().getBrandName() : null)
                 .build();
     }
 

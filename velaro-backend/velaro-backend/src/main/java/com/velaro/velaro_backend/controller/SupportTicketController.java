@@ -75,6 +75,22 @@ public class SupportTicketController {
         return ResponseEntity.ok().build();
     }
 
+    // Customer xóa mềm một đoạn chat ticket không còn cần nữa
+    @DeleteMapping("/tickets/{id:\\d+}")
+    public ResponseEntity<Map<String, String>> deleteMyTicket(
+            Authentication authentication,
+            @PathVariable int id) {
+        supportTicketService.deleteTicketByCustomer(authentication.getName(), id);
+        return ResponseEntity.ok(Map.of("message", "Đã xóa cuộc trò chuyện hỗ trợ"));
+    }
+
+    // Customer xóa mềm toàn bộ đoạn chat ticket đã đóng
+    @DeleteMapping("/tickets/my/closed")
+    public ResponseEntity<Map<String, Integer>> deleteMyClosedTickets(Authentication authentication) {
+        int deletedCount = supportTicketService.deleteClosedTicketsByCustomer(authentication.getName());
+        return ResponseEntity.ok(Map.of("deletedCount", deletedCount));
+    }
+
     @PostMapping("/upload")
     public ResponseEntity<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
         try {

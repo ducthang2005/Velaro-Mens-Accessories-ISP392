@@ -56,13 +56,13 @@ export default function MyVouchersPage() {
                 let list = [];
                 try {
                     list = await voucherService.getAvailableVouchers();
-                } catch (e) {
+                } catch {
                     // Nếu lỗi hoặc token chưa gắn, lấy tất cả voucher công khai
-                    list = await voucherService.getAll();
+                    list = await voucherService.getAllVouchers();
                 }
 
                 if (!Array.isArray(list) || list.length === 0) {
-                    list = await voucherService.getAll();
+                    list = await voucherService.getAllVouchers();
                 }
 
                 // Lọc voucher đang hoạt động
@@ -198,11 +198,13 @@ export default function MyVouchersPage() {
                             const discountText = isDiscountPercent
                                 ? `Giảm ${v.discountValue}%`
                                 : `Giảm ${formatVND(v.discountValue)}`;
-                            const maxDiscountText = v.maxDiscountAmount
-                                ? `tối đa ${formatVND(v.maxDiscountAmount)}`
+                            const maxDiscountVal = v.maxDiscount ?? v.maxDiscountAmount;
+                            const minOrderVal = v.minOrderValue ?? v.minOrderAmount;
+                            const maxDiscountText = maxDiscountVal
+                                ? `tối đa ${formatVND(maxDiscountVal)}`
                                 : "";
-                            const minOrderText = v.minOrderAmount
-                                ? `Đơn tối thiểu ${formatVND(v.minOrderAmount)}`
+                            const minOrderText = minOrderVal && Number(minOrderVal) > 0
+                                ? `Đơn tối thiểu ${formatVND(minOrderVal)}`
                                 : "Mọi giá trị đơn hàng";
 
                             const isClaimed = claimedCodes.includes(v.voucherCode);

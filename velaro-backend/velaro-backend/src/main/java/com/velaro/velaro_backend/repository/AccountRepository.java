@@ -21,6 +21,12 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
 
     List<Account> findByRoleIn(List<String> roles);
 
+    List<Account> findByRoleIgnoreCaseOrderByCreatedAtDesc(String role);
+
+    long countByRoleIgnoreCase(String role);
+
+    long countByStatusIgnoreCase(String status);
+
     @Query("""
             SELECT a FROM Account a
             WHERE LOWER(COALESCE(a.status, 'active')) = 'active'

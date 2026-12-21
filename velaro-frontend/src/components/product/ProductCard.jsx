@@ -1,12 +1,21 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { PATHS } from "../../constants/paths";
+import { getStockStatusMeta } from "../../utils/stockDisplay";
 
 export default function ProductCard({ product, onAddToCart }) {
     const [isWishlist, setIsWishlist] = useState(false);
 
     const avgRating = product?.averageRating || 0;
     const reviewCount = product?.reviewCount || 0;
+    const isActiveProduct = product?.status === "active";
+    const stockMeta = getStockStatusMeta(product?.totalStock);
+    const statusDotClass = !isActiveProduct || stockMeta.state === "out"
+        ? "bg-red-500"
+        : stockMeta.state === "low"
+        ? "bg-amber-500"
+        : "bg-accentGold";
+    const statusLabel = isActiveProduct ? stockMeta.shortBadgeText : "Ngừng bán";
 
     const handleAddToCart = (e) => {
         e.preventDefault();
@@ -39,10 +48,10 @@ export default function ProductCard({ product, onAddToCart }) {
                     />
 
                     {/* Left Status Badge */}
-                    <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 flex items-center gap-1 sm:gap-1.5 drop-shadow-md">
-                        <span className={`h-1.5 w-1.5 rounded-full ${product.status === "active" && product.totalStock > 0 ? "bg-accentGold" : "bg-red-500"}`}></span>
-                        <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest text-textPrimary opacity-80">
-                            {product.status === "active" ? (product.totalStock > 0 || product.totalStock === undefined ? "Còn hàng" : "Hết hàng") : "Ngừng bán"}
+                    <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 flex items-center gap-1 sm:gap-1.5 rounded-full bg-primary/80 px-2 py-0.5 backdrop-blur-sm shadow-sm">
+                        <span className={`h-1.5 w-1.5 rounded-full ${statusDotClass}`}></span>
+                        <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest text-textPrimary">
+                            {statusLabel}
                         </span>
                     </div>
 

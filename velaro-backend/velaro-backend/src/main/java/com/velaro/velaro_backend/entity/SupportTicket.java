@@ -54,4 +54,7 @@ public class SupportTicket {
 
     @Column(name = "repliedAt")
     private LocalDateTime repliedAt;
+
+    @Column(name = "customerDeletedAt")
+    private LocalDateTime customerDeletedAt;
 }

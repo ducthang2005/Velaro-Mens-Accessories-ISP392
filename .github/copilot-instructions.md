@@ -22,3 +22,19 @@ When the user asks to implement, build, enhance, or fix any feature in natural l
    - Run verification builds: `mvn compile` and `npm run build`.
    - Update `tasks.md` with `[x]` upon completion.
 
+## Minimalist Coding Discipline (Ponytail Mode)
+
+- **Precedence**: `.specify/memory/constitution.md` and the scope of `spec.md`/`tasks.md` always take top priority. Apply Ponytail (`full` mode by default; switch via `lite`/`full`/`ultra`/`off` when asked) during **Plan**, **Tasks**, **Implement**, and **Review**.
+- **Core Rules**:
+  - Reuse existing Velaro helpers, components, services, and patterns before writing new code; do not add unrequested features, abstractions, wrappers, options, configs, or dependencies.
+  - Favor the shortest complete diff covering all affected callers, tests, and edge cases; for bug fixes, grep every caller and fix the root cause once.
+  - **Never cut**: Validation at trust boundaries, error handling that prevents data loss, JWT/RBAC security, accessibility, or Velaro's 3-layer + DTO architecture (`Controller` -> `Service` -> `Repository`).
+  - Include a small test or self-check for new non-trivial logic alongside the build gates (`mvn compile`, `npm run build`), and mark deliberate shortcuts with `shortcut: <limit>, <when to upgrade>`.
+  - End implementation/review replies with 1–2 lines noting what was skipped or not checked and any risk the user should know.
+
+## Vietnamese Typography & No Orphan Words
+
+- Never leave a single orphan word, syllable, or character on the last line of headings (`h1`–`h4`), badges, buttons, or short subtitles.
+- Always apply `text-balance` (`text-wrap: balance`) to headings, `text-pretty` (`text-wrap: pretty`) to short body paragraphs, and `whitespace-nowrap` to short badges/CTA buttons.
+- Bind trailing Vietnamese compound words with non-breaking spaces (`\u00A0` / `&nbsp;`, e.g., `phong\u00A0thái`, `đường\u00A0khâu`, `quý\u00A0ông`, `thời\u00A0gian`, `cao\u00A0cấp`) and size `max-w` appropriately so 2-syllable Vietnamese words never split awkwardly across lines.
+

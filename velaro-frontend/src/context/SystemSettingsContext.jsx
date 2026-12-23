@@ -21,26 +21,35 @@ export function SystemSettingsProvider({ children }) {
     const [settings, setSettings] = useState(DEFAULT_PUBLIC_SETTINGS);
     const [loaded, setLoaded] = useState(false);
     const lastFetchedAtRef = useRef(0);
+    const inFlightPromiseRef = useRef(null);
 
     const refreshPublicSettings = useCallback(async ({ force = false } = {}) => {
+        if (inFlightPromiseRef.current) {
+            return inFlightPromiseRef.current;
+        }
         const now = Date.now();
         if (!force && now - lastFetchedAtRef.current < 3000) {
             return;
         }
-        lastFetchedAtRef.current = now;
-        try {
-            const data = await adminService.getPublicSettings();
-            if (data && typeof data === "object") {
-                setSettings({
-                    ...DEFAULT_PUBLIC_SETTINGS,
-                    ...data,
-                });
+        const requestPromise = (async () => {
+            try {
+                const data = await adminService.getPublicSettings();
+                if (data && typeof data === "object") {
+                    setSettings({
+                        ...DEFAULT_PUBLIC_SETTINGS,
+                        ...data,
+                    });
+                }
+            } catch {
+                // Fail-open: keep safe defaults if public settings endpoint is unreachable
+            } finally {
+                lastFetchedAtRef.current = Date.now();
+                inFlightPromiseRef.current = null;
+                setLoaded(true);
             }
-        } catch {
-            // Fail-open: keep safe defaults if public settings endpoint is unreachable
-        } finally {
-            setLoaded(true);
-        }
+        })();
+        inFlightPromiseRef.current = requestPromise;
+        return requestPromise;
     }, []);
 
     useEffect(() => {

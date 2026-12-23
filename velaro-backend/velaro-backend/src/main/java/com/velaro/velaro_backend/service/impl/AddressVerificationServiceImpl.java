@@ -6,7 +6,6 @@ import com.velaro.velaro_backend.dto.request.AddressVerifyRequest;
 import com.velaro.velaro_backend.dto.response.AddressSuggestionResponse;
 import com.velaro.velaro_backend.dto.response.AddressVerifyResponse;
 import com.velaro.velaro_backend.service.AddressVerificationService;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
@@ -60,7 +59,9 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     private final RestTemplate verifyRestTemplate;
     private final RestTemplate suggestRestTemplate;
 
-    // Index hành chính 2 cấp mới
+    // Index hành chính 2 cấp mới (lazy-loaded thread-safe khi cần tra cứu lần đầu)
+    private final Object datasetLock = new Object();
+    private volatile boolean datasetLoaded = false;
     private final Map<String, ProvinceEntry> provincesById = new LinkedHashMap<>();
     private final List<ProvinceEntry> allProvinces = new ArrayList<>();
     private final Map<String, WardEntry> wardsByCode = new LinkedHashMap<>();
@@ -86,71 +87,89 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
         return new RestTemplate(factory);
     }
 
-    @PostConstruct
-    public void init() {
-        loadAdminDataset();
+    boolean isDatasetLoaded() {
+        return datasetLoaded;
     }
 
     public void loadAdminDataset() {
-        if (!allProvinces.isEmpty()) return;
-        try {
-            ClassPathResource resource = new ClassPathResource("data/vn-admin-2025.json");
-            try (InputStream is = resource.getInputStream()) {
-                JsonNode root = objectMapper.readTree(is);
-                if (root != null && root.isArray()) {
-                    for (JsonNode pNode : root) {
-                        String id = pNode.path("id").asText("");
-                        String name = pNode.path("name").asText("");
-                        String shortName = pNode.path("shortName").asText("");
-                        List<String> oldProvs = new ArrayList<>();
-                        for (JsonNode op : pNode.path("oldProvinces")) {
-                            oldProvs.add(op.asText(""));
-                        }
+        if (datasetLoaded) return;
+        synchronized (datasetLock) {
+            if (datasetLoaded) return;
+            try {
+                Map<String, ProvinceEntry> tempProvincesById = new LinkedHashMap<>();
+                List<ProvinceEntry> tempAllProvinces = new ArrayList<>();
+                Map<String, WardEntry> tempWardsByCode = new LinkedHashMap<>();
+                Map<String, List<WardEntry>> tempWardsByProvinceId = new HashMap<>();
 
-                        ProvinceEntry pEntry = new ProvinceEntry(
-                                id,
-                                name,
-                                shortName,
-                                normalizeVN(name),
-                                normalizeVN(shortName),
-                                oldProvs.stream().map(AddressVerificationServiceImpl::normalizeVN).filter(s -> !s.isEmpty()).toList()
-                        );
-                        provincesById.put(id, pEntry);
-                        allProvinces.add(pEntry);
-
-                        List<WardEntry> provWards = new ArrayList<>();
-                        for (JsonNode wNode : pNode.path("wards")) {
-                            String wCode = wNode.path("code").asText("");
-                            String wName = wNode.path("name").asText("");
-                            String dName = wNode.path("DistrictName").asText("");
-                            String oldPName = wNode.path("ProvinceName").asText("");
-                            List<String> oldUnits = new ArrayList<>();
-                            for (JsonNode ou : wNode.path("oldUnits")) {
-                                oldUnits.add(ou.asText(""));
+                ClassPathResource resource = new ClassPathResource("data/vn-admin-2025.json");
+                try (InputStream is = resource.getInputStream()) {
+                    JsonNode root = objectMapper.readTree(is);
+                    if (root != null && root.isArray()) {
+                        for (JsonNode pNode : root) {
+                            String id = pNode.path("id").asText("");
+                            String name = pNode.path("name").asText("");
+                            String shortName = pNode.path("shortName").asText("");
+                            List<String> oldProvs = new ArrayList<>();
+                            for (JsonNode op : pNode.path("oldProvinces")) {
+                                oldProvs.add(op.asText(""));
                             }
 
-                            WardEntry wEntry = new WardEntry(
-                                    wCode,
-                                    wName,
-                                    normalizeVN(wName),
-                                    stripWardPrefix(normalizeVN(wName)),
-                                    oldUnits.stream().map(AddressVerificationServiceImpl::normalizeVN).filter(s -> !s.isEmpty()).toList(),
-                                    dName,
-                                    oldPName,
+                            ProvinceEntry pEntry = new ProvinceEntry(
                                     id,
-                                    name
+                                    name,
+                                    shortName,
+                                    normalizeVN(name),
+                                    normalizeVN(shortName),
+                                    oldProvs.stream().map(AddressVerificationServiceImpl::normalizeVN).filter(s -> !s.isEmpty()).toList()
                             );
-                            wardsByCode.put(wCode, wEntry);
-                            provWards.add(wEntry);
+                            tempProvincesById.put(id, pEntry);
+                            tempAllProvinces.add(pEntry);
+
+                            List<WardEntry> provWards = new ArrayList<>();
+                            for (JsonNode wNode : pNode.path("wards")) {
+                                String wCode = wNode.path("code").asText("");
+                                String wName = wNode.path("name").asText("");
+                                String dName = wNode.path("DistrictName").asText("");
+                                String oldPName = wNode.path("ProvinceName").asText("");
+                                List<String> oldUnits = new ArrayList<>();
+                                for (JsonNode ou : wNode.path("oldUnits")) {
+                                    oldUnits.add(ou.asText(""));
+                                }
+
+                                WardEntry wEntry = new WardEntry(
+                                        wCode,
+                                        wName,
+                                        normalizeVN(wName),
+                                        stripWardPrefix(normalizeVN(wName)),
+                                        oldUnits.stream().map(AddressVerificationServiceImpl::normalizeVN).filter(s -> !s.isEmpty()).toList(),
+                                        dName,
+                                        oldPName,
+                                        id,
+                                        name
+                                );
+                                tempWardsByCode.put(wCode, wEntry);
+                                provWards.add(wEntry);
+                            }
+                            tempWardsByProvinceId.put(id, provWards);
                         }
-                        wardsByProvinceId.put(id, provWards);
                     }
                 }
+
+                provincesById.clear();
+                provincesById.putAll(tempProvincesById);
+                allProvinces.clear();
+                allProvinces.addAll(tempAllProvinces);
+                wardsByCode.clear();
+                wardsByCode.putAll(tempWardsByCode);
+                wardsByProvinceId.clear();
+                wardsByProvinceId.putAll(tempWardsByProvinceId);
+                datasetLoaded = true;
+
+                log.info("[AddressVerify] Loaded {} provinces and {} wards from vn-admin-2025.json",
+                        allProvinces.size(), wardsByCode.size());
+            } catch (Exception e) {
+                log.error("[AddressVerify] Failed to load data/vn-admin-2025.json: {}", e.getMessage());
             }
-            log.info("[AddressVerify] Loaded {} provinces and {} wards from vn-admin-2025.json",
-                    allProvinces.size(), wardsByCode.size());
-        } catch (Exception e) {
-            log.error("[AddressVerify] Failed to load data/vn-admin-2025.json: {}", e.getMessage());
         }
     }
 
@@ -1010,6 +1029,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     // 4. ADMINISTRATIVE LOOKUP HELPERS (vn-admin-2025.json)
     // =========================================================================
     ProvinceEntry resolveProvince(String provinceId, String provinceName) {
+        loadAdminDataset();
         if (provinceId != null && provincesById.containsKey(provinceId.trim())) {
             return provincesById.get(provinceId.trim());
         }
@@ -1017,6 +1037,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     }
 
     WardEntry resolveWard(ProvinceEntry prov, String wardCode, String wardName) {
+        loadAdminDataset();
         if (wardCode != null && wardsByCode.containsKey(wardCode.trim())) {
             return wardsByCode.get(wardCode.trim());
         }
@@ -1024,6 +1045,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     }
 
     ProvinceEntry matchProvinceFromText(String raw) {
+        loadAdminDataset();
         String norm = normalizeVN(raw);
         if (norm.isBlank()) return null;
         String stripped = stripProvincePrefix(norm);
@@ -1052,6 +1074,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     }
 
     WardEntry matchWardInProvince(ProvinceEntry prov, String raw) {
+        loadAdminDataset();
         if (prov == null || raw == null || raw.isBlank()) return null;
         String norm = normalizeVN(raw);
         String stripped = stripWardPrefix(norm);
@@ -1075,6 +1098,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     }
 
     private WardEntry matchUniqueWardGlobally(String raw) {
+        loadAdminDataset();
         String norm = normalizeVN(raw);
         String stripped = stripWardPrefix(norm);
         if (stripped.length() < 4 || stripped.matches("^\\d+$")) return null;

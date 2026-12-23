@@ -6,7 +6,13 @@ import com.velaro.velaro_backend.dto.response.AddressVerifyResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -116,5 +122,44 @@ class AddressVerificationServiceImplTest {
         assertEquals("258 Đường Nguyễn Văn Quá", outArea.getDetailAddress());
         assertFalse(outArea.isInSelectedArea());
         assertEquals("Phường Đông Hưng Thuận", outArea.getDetectedWard());
+    }
+
+    @Test
+    void lazyLoad_shouldDeferDatasetUntilFirstLookup() {
+        AddressVerificationServiceImpl freshService = new AddressVerificationServiceImpl();
+        assertFalse(freshService.isDatasetLoaded(), "Dataset must not be eagerly loaded on construction");
+
+        var prov = freshService.resolveProvince("79", "Thành phố Hồ Chí Minh");
+        assertTrue(freshService.isDatasetLoaded(), "Dataset must load on first lookup");
+        assertNotNull(prov);
+        assertEquals("79", prov.id());
+    }
+
+    @Test
+    void lazyLoad_shouldBeThreadSafeUnderConcurrentCalls() throws Exception {
+        AddressVerificationServiceImpl freshService = new AddressVerificationServiceImpl();
+        int threadCount = 8;
+        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+        CountDownLatch startGate = new CountDownLatch(1);
+        List<Future<AddressVerificationServiceImpl.ProvinceEntry>> futures = new ArrayList<>();
+
+        try {
+            for (int i = 0; i < threadCount; i++) {
+                futures.add(executor.submit(() -> {
+                    startGate.await();
+                    return freshService.resolveProvince("79", "Thành phố Hồ Chí Minh");
+                }));
+            }
+            startGate.countDown();
+
+            for (Future<AddressVerificationServiceImpl.ProvinceEntry> f : futures) {
+                var prov = f.get(10, TimeUnit.SECONDS);
+                assertNotNull(prov);
+                assertEquals("79", prov.id());
+            }
+            assertTrue(freshService.isDatasetLoaded());
+        } finally {
+            executor.shutdownNow();
+        }
     }
 }

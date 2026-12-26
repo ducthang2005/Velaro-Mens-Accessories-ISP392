@@ -49,8 +49,8 @@ public class EmailDeliveryBatchService {
     }
 
     @Transactional
-    public void markFailedOrDead(Long deliveryId, String errorMessage, boolean retryable) {
-        deliveryRepository.findById(deliveryId).ifPresent(delivery -> {
+    public boolean markFailedOrDead(Long deliveryId, String errorMessage, boolean retryable) {
+        return deliveryRepository.findById(deliveryId).map(delivery -> {
             LocalDateTime now = LocalDateTime.now();
             int nextRetryCount = (delivery.getRetryCount() != null ? delivery.getRetryCount() : 0) + 1;
             int maxRetries = delivery.getMaxRetries() != null ? delivery.getMaxRetries() : 4;
@@ -60,7 +60,8 @@ public class EmailDeliveryBatchService {
             delivery.setLastError(truncate(errorMessage, 2000));
             delivery.setUpdatedAt(now);
 
-            if (!retryable || nextRetryCount > maxRetries) {
+            boolean becameDead = !retryable || nextRetryCount > maxRetries;
+            if (becameDead) {
                 delivery.setStatus("DEAD");
                 delivery.setIsRetryable(false);
             } else {
@@ -70,7 +71,8 @@ public class EmailDeliveryBatchService {
                 delivery.setNextRetryAt(now.plusSeconds(delaySec));
             }
             deliveryRepository.save(delivery);
-        });
+            return becameDead;
+        }).orElse(false);
     }
 
     @Transactional

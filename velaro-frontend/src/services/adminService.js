@@ -42,8 +42,9 @@ const adminService = {
         return Array.isArray(data) ? data : [];
     },
 
-    getSystemOverview: async () => {
-        const { data } = await api.get(API_ENDPOINTS.ADMIN_SYSTEM_OVERVIEW);
+    getSystemOverview: async ({ probe = false } = {}) => {
+        const params = probe ? { probe: true } : undefined;
+        const { data } = await api.get(API_ENDPOINTS.ADMIN_SYSTEM_OVERVIEW, { params });
         return data;
     },
 

@@ -1,7 +1,10 @@
 package com.velaro.velaro_backend.exception;
 
+import com.velaro.velaro_backend.service.SystemErrorMetricsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,8 +19,12 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @Autowired(required = false)
+    private SystemErrorMetricsService systemErrorMetricsService;
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> handleResponseStatusException(ResponseStatusException ex) {
@@ -81,6 +88,11 @@ public class GlobalExceptionHandler {
         if ((contentType != null && contentType.contains(MediaType.TEXT_EVENT_STREAM_VALUE))
                 || uri.contains("/api/notifications/stream")) {
             return null;
+        }
+        String method = request != null ? request.getMethod() : "?";
+        log.error("Unhandled 500 error on {} {}: {}", method, uri, ex.getMessage(), ex);
+        if (systemErrorMetricsService != null) {
+            systemErrorMetricsService.recordError();
         }
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),

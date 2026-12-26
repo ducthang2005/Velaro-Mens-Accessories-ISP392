@@ -10,10 +10,21 @@ export const ACCOUNT_CHANGE_ACTIONS = [
     "RESET_PASSWORD_SUCCESS",
 ];
 
+export const OPERATION_ACTIONS = [
+    "ORDER_STATUS_UPDATE",
+    "ORDER_CANCEL",
+    "PRODUCT_UPDATE_PRICE",
+    "PRODUCT_DELETE",
+    "VOUCHER_CREATE",
+    "VOUCHER_UPDATE",
+    "VOUCHER_DELETE",
+];
+
 export const SECURITY_LOG_ACTION_OPTIONS = [
     { key: "ALL", label: "Tất cả hành động" },
     { key: "LOGIN_SUCCESS", label: "Đăng nhập thành công" },
     { key: "LOGIN_FAILED", label: "Đăng nhập thất bại" },
+    { key: "LOGIN_BLOCKED", label: "Khóa tạm đăng nhập" },
     { key: "GOOGLE_LOGIN_SUCCESS", label: "Đăng nhập Google" },
     { key: "CREATE_ACCOUNT", label: "Tạo tài khoản nội bộ" },
     { key: "UPDATE_ACCOUNT", label: "Cập nhật tài khoản" },
@@ -24,6 +35,14 @@ export const SECURITY_LOG_ACTION_OPTIONS = [
     { key: "RETRY_EMAIL_DELIVERY", label: "Gửi lại Email" },
     { key: "REGISTER_SUCCESS", label: "Đăng ký khách hàng" },
     { key: "ACCOUNT_CHANGES", label: "Nhóm thay đổi tài khoản" },
+    { key: "OPERATIONS", label: "Thao tác vận hành" },
+    { key: "ORDER_STATUS_UPDATE", label: "Cập nhật đơn hàng" },
+    { key: "ORDER_CANCEL", label: "Hủy đơn hàng" },
+    { key: "PRODUCT_UPDATE_PRICE", label: "Đổi giá sản phẩm" },
+    { key: "PRODUCT_DELETE", label: "Xóa / ẩn sản phẩm" },
+    { key: "VOUCHER_CREATE", label: "Tạo voucher" },
+    { key: "VOUCHER_UPDATE", label: "Cập nhật voucher" },
+    { key: "VOUCHER_DELETE", label: "Xóa voucher" },
 ];
 
 export function getInitials(name = "", fallback = "AD") {
@@ -71,6 +90,54 @@ export function getSecurityActionMeta(action) {
         case "LOGIN_FAILED":
             return {
                 label: "Đăng nhập lỗi",
+                badgeClass:
+                    "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300",
+            };
+        case "LOGIN_BLOCKED":
+            return {
+                label: "Bị khóa tạm",
+                badgeClass:
+                    "border-rose-400 bg-rose-100 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/20 dark:text-rose-200",
+            };
+        case "ORDER_STATUS_UPDATE":
+            return {
+                label: "Cập nhật đơn",
+                badgeClass:
+                    "border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/12 dark:text-sky-300",
+            };
+        case "ORDER_CANCEL":
+            return {
+                label: "Hủy đơn hàng",
+                badgeClass:
+                    "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300",
+            };
+        case "PRODUCT_UPDATE_PRICE":
+            return {
+                label: "Đổi giá SP",
+                badgeClass:
+                    "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/12 dark:text-amber-300",
+            };
+        case "PRODUCT_DELETE":
+            return {
+                label: "Xóa/Ẩn SP",
+                badgeClass:
+                    "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300",
+            };
+        case "VOUCHER_CREATE":
+            return {
+                label: "Tạo voucher",
+                badgeClass:
+                    "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-300",
+            };
+        case "VOUCHER_UPDATE":
+            return {
+                label: "Sửa voucher",
+                badgeClass:
+                    "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/12 dark:text-indigo-300",
+            };
+        case "VOUCHER_DELETE":
+            return {
+                label: "Xóa voucher",
                 badgeClass:
                     "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300",
             };
@@ -214,7 +281,9 @@ export function computeSecurityLogMetrics(logs = []) {
     const loginSuccess = list.filter((l) =>
         ["LOGIN_SUCCESS", "GOOGLE_LOGIN_SUCCESS"].includes(l?.action)
     ).length;
-    const loginFailed = list.filter((l) => l?.action === "LOGIN_FAILED").length;
+    const loginFailed = list.filter((l) =>
+        ["LOGIN_FAILED", "LOGIN_BLOCKED"].includes(l?.action)
+    ).length;
     const accountChanges = list.filter((l) => ACCOUNT_CHANGE_ACTIONS.includes(l?.action)).length;
 
     return {
@@ -244,6 +313,8 @@ export function filterSecurityLogs(
 
         if (selectedAction === "ACCOUNT_CHANGES") {
             if (!ACCOUNT_CHANGE_ACTIONS.includes(log?.action)) return false;
+        } else if (selectedAction === "OPERATIONS") {
+            if (!OPERATION_ACTIONS.includes(log?.action)) return false;
         } else if (selectedAction !== "ALL" && log?.action !== selectedAction) {
             return false;
         }
@@ -338,6 +409,8 @@ export function getFriendlyServiceName(svc) {
     switch (svc?.key) {
         case "database":
             return "Cơ sở dữ liệu";
+        case "redis":
+            return "Bộ nhớ đệm Redis";
         case "brevo":
             return "Hệ thống gửi Email";
         case "r2":

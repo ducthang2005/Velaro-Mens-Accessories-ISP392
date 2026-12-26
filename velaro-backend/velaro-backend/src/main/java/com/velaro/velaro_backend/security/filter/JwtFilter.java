@@ -31,7 +31,6 @@ public class JwtFilter extends OncePerRequestFilter {
             "/api/ai/chat",
             "/api/ai/request-support",
             "/api/public/contact",
-            "/api/payments/momo/ipn",
             "/api/payments/sepay/webhook"
     );
 

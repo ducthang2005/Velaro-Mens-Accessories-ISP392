@@ -17,6 +17,8 @@ public class AdminSystemOverviewResponse {
     private SecuritySummary security;
     private EmailQueueSummary emailQueue;
     private List<SecurityLogResponse> recentLogs;
+    private long runtimeErrors24h;
+    private List<SystemAlertItem> alerts;
 
     @Data
     @NoArgsConstructor
@@ -58,7 +60,18 @@ public class AdminSystemOverviewResponse {
     public static class SecuritySummary {
         private long failedLoginsLast24h;
         private long successLoginsLast24h;
+        private long blockedLoginsLast24h;
         private List<SuspiciousIpItem> topFailedIps;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SystemAlertItem {
+        private String level; // "CRITICAL" | "WARNING"
+        private String code;
+        private String title;
+        private String message;
     }
 
     @Data

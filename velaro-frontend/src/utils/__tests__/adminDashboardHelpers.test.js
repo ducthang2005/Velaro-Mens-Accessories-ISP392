@@ -8,7 +8,9 @@ import {
     filterInternalAccounts,
     filterSecurityLogs,
     formatUptime,
+    getFriendlyServiceName,
     getInitials,
+    getSecurityActionMeta,
 } from "../adminDashboardHelpers";
 
 describe("adminDashboardHelpers", () => {
@@ -96,5 +98,21 @@ describe("adminDashboardHelpers", () => {
         expect(
             filterEmailDeliveries(sampleDeliveries, { searchTerm: "AUTH_OTP" }).map((d) => d.deliveryId)
         ).toEqual([2]);
+    });
+
+    it("supports LOGIN_BLOCKED, OPERATIONS filter, and redis service label", () => {
+        const extendedLogs = [
+            { logId: 20, action: "LOGIN_BLOCKED", email: "bad@test.com", ipAddress: "1.2.3.4", details: "Locked", timestamp: "2026-12-26T10:00:00" },
+            { logId: 21, action: "ORDER_STATUS_UPDATE", email: "staff@velaro.vn", ipAddress: "127.0.0.1", details: "pending -> confirmed", timestamp: "2026-12-26T11:00:00" },
+            { logId: 22, action: "PRODUCT_UPDATE_PRICE", email: "manager@velaro.vn", ipAddress: "127.0.0.1", details: "Price change", timestamp: "2026-12-26T12:00:00" },
+            { logId: 23, action: "VOUCHER_CREATE", email: "manager@velaro.vn", ipAddress: "127.0.0.1", details: "Create VIP", timestamp: "2026-12-26T13:00:00" },
+        ];
+
+        expect(computeSecurityLogMetrics(extendedLogs).loginFailed).toBe(1);
+        expect(getSecurityActionMeta("LOGIN_BLOCKED").label).toBe("Bị khóa tạm");
+        expect(
+            filterSecurityLogs(extendedLogs, { selectedAction: "OPERATIONS" }).map((l) => l.logId)
+        ).toEqual([21, 22, 23]);
+        expect(getFriendlyServiceName({ key: "redis" })).toBe("Bộ nhớ đệm Redis");
     });
 });

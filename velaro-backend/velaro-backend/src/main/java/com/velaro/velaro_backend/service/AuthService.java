@@ -10,8 +10,11 @@ import com.velaro.velaro_backend.entity.Account;
 import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,27 +30,64 @@ public class AuthService {
     private final OtpService otpService;
     private final EmailService emailService;
     private final org.springframework.web.client.RestTemplate restTemplate;
+    private final LoginAttemptService loginAttemptService;
+    private final ObjectProvider<SystemAlertService> systemAlertServiceProvider;
 
     // Luu tam thong tin dang ky trong memory, chi tao Account trong DB sau khi verify OTP thanh cong
     private final Map<String, RegisterRequest> pendingRegistrations = new ConcurrentHashMap<>();
 
     public LoginResponse login(LoginRequest request) {
-        Account account = accountRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Email không tồn tại"));
+        String email = request.getEmail();
+        String clientIp = securityLogService.extractClientIp(null);
+
+        long lockSec = loginAttemptService.getRemainingLockSeconds(email, clientIp);
+        if (lockSec > 0) {
+            securityLogService.logAction(
+                    email,
+                    "LOGIN_BLOCKED",
+                    "Tạm khóa đăng nhập do thử sai quá nhiều lần (còn " + lockSec + " giây)",
+                    clientIp);
+            long remainingMinutes = Math.max(1L, (lockSec + 59L) / 60L);
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau " + remainingMinutes + " phút.");
+        }
+
+        Account account = accountRepository.findByEmail(email).orElse(null);
+        if (account == null) {
+            boolean lockedNow = loginAttemptService.recordFailure(email, clientIp);
+            securityLogService.logAction(email, "LOGIN_FAILED", "Email không tồn tại", clientIp);
+            if (lockedNow) {
+                notifyLoginBlocked(email, clientIp);
+            }
+            throw new RuntimeException("Email không tồn tại");
+        }
 
         if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
-            securityLogService.logAction(request.getEmail(), "LOGIN_FAILED", "Sai mật khẩu");
+            boolean lockedNow = loginAttemptService.recordFailure(email, clientIp);
+            securityLogService.logAction(email, "LOGIN_FAILED", "Sai mật khẩu", clientIp);
+            if (lockedNow) {
+                notifyLoginBlocked(email, clientIp);
+            }
             throw new RuntimeException("Sai mật khẩu");
         }
 
         if (!"active".equals(account.getStatus())) {
-            securityLogService.logAction(request.getEmail(), "LOGIN_FAILED", "Tài khoản bị khóa");
+            securityLogService.logAction(email, "LOGIN_FAILED", "Tài khoản bị khóa", clientIp);
             throw new RuntimeException("Tài khoản đã bị khóa");
         }
 
-        securityLogService.logAction(request.getEmail(), "LOGIN_SUCCESS", "Đăng nhập thành công");
+        loginAttemptService.recordSuccess(email);
+        securityLogService.logAction(email, "LOGIN_SUCCESS", "Đăng nhập thành công", clientIp);
         String token = jwtUtil.generateToken(account.getEmail(), account.getRole());
         return new LoginResponse(token, account.getEmail(), account.getRole(), account.getAvatarUrl(), account.getFullName());
+    }
+
+    private void notifyLoginBlocked(String email, String clientIp) {
+        SystemAlertService alertService = systemAlertServiceProvider.getIfAvailable();
+        if (alertService != null) {
+            alertService.alertLoginBlocked(email, clientIp);
+        }
     }
 
     public void register(RegisterRequest request) {

@@ -2,6 +2,7 @@ package com.velaro.velaro_backend.util;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -9,17 +10,26 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+@Slf4j
 @Component
 public class JwtUtil {
 
+    private static final String DEFAULT_PLACEHOLDER_SECRET =
+            "velaro-dev-placeholder-secret-please-set-jwt-secret-env-var";
+
     private final SecretKey key;
     private final long expiration;
+    private final boolean usingDefaultSecret;
 
     public JwtUtil(
             @Value("${jwt.secret:}") String secret,
             @Value("${jwt.expiration-ms:86400000}") long expiration) {
         if (secret == null || secret.trim().isEmpty()) {
-            secret = "velaro-dev-placeholder-secret-please-set-jwt-secret-env-var";
+            this.usingDefaultSecret = true;
+            secret = DEFAULT_PLACEHOLDER_SECRET;
+            log.warn("JWT_SECRET is not configured — using insecure dev placeholder secret. Set JWT_SECRET in production!");
+        } else {
+            this.usingDefaultSecret = false;
         }
         byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < 32) {
@@ -28,6 +38,10 @@ public class JwtUtil {
         }
         this.key = Keys.hmacShaKeyFor(secretBytes);
         this.expiration = expiration;
+    }
+
+    public boolean isUsingDefaultSecret() {
+        return usingDefaultSecret;
     }
 
     public String generateToken(String email, String role) {

@@ -21,8 +21,9 @@ public class AdminSystemController {
     private final AdminSystemService adminSystemService;
 
     @GetMapping("/overview")
-    public ResponseEntity<AdminSystemOverviewResponse> getSystemOverview() {
-        return ResponseEntity.ok(adminSystemService.getSystemOverview());
+    public ResponseEntity<AdminSystemOverviewResponse> getSystemOverview(
+            @RequestParam(defaultValue = "false") boolean probe) {
+        return ResponseEntity.ok(adminSystemService.getSystemOverview(probe));
     }
 
     @GetMapping("/email-deliveries")

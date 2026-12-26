@@ -50,3 +50,33 @@ jobs:
             --add-host frontend:127.0.0.1 \
             -v "${{ github.workspace }}/docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" \
             nginx:1.27-alpine nginx -t
+
+  dependency-security:
+    name: Dependency Vulnerability Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: velaro-frontend/package-lock.json
+
+      - name: Audit Frontend Production Dependencies
+        continue-on-error: true
+        run: npm --prefix velaro-frontend audit --omit=dev --audit-level=high
+
+      - name: Run Trivy Vulnerability Scan (pom.xml & package-lock.json)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "0"
+          format: "table"

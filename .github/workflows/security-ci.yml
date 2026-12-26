@@ -71,7 +71,7 @@ jobs:
         run: npm --prefix velaro-frontend audit --omit=dev --audit-level=high
 
       - name: Run Trivy Vulnerability Scan (pom.xml & package-lock.json)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."

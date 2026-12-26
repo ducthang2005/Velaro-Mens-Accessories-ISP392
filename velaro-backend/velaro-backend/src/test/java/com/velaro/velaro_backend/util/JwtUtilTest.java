@@ -47,4 +47,13 @@ class JwtUtilTest {
         assertTrue(remaining > 0 && remaining <= 60_000L);
         assertEquals(0L, jwtUtil.getRemainingExpirationMs("invalid-token"));
     }
+
+    @Test
+    void detectsDefaultPlaceholderSecret() {
+        JwtUtil defaultJwtUtil = new JwtUtil("", 60_000L);
+        assertTrue(defaultJwtUtil.isUsingDefaultSecret());
+
+        JwtUtil explicitJwtUtil = new JwtUtil(TEST_SECRET, 60_000L);
+        assertFalse(explicitJwtUtil.isUsingDefaultSecret());
+    }
 }

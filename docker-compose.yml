@@ -77,6 +77,10 @@ services:
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
       GHN_TOKEN: ${GHN_TOKEN:-}
       GHN_SHOP_ID: ${GHN_SHOP_ID:-200840}
+      PROMETHEUS_PUBLIC: ${PROMETHEUS_PUBLIC:-true}
+      PROMETHEUS_SCRAPE_TOKEN: ${PROMETHEUS_SCRAPE_TOKEN:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,https://velaro-mens-accessories.vercel.app,http://localhost:3000,http://localhost:5173}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
     expose:
       - "8080"
     depends_on:
@@ -140,6 +144,7 @@ services:
       - "${PROMETHEUS_PORT:-9090}:9090"
     volumes:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
     depends_on:
       backend:
         condition: service_healthy

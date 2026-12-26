@@ -1,0 +1,44 @@
+groups:
+  - name: velaro-backend-alerts
+    rules:
+      - alert: VelaroBackendDown
+        expr: up{job="velaro-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Velaro Backend is down"
+          description: "Prometheus cannot scrape velaro-backend (/actuator/prometheus) for more than 1 minute."
+
+      - alert: VelaroHighHttp5xxRate
+        expr: >
+          sum(rate(http_server_requests_seconds_count{application="velaro-backend",status=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_server_requests_seconds_count{application="velaro-backend"}[5m])), 1)
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx error rate (>5%)"
+          description: "Velaro Backend 5xx error ratio exceeded 5% for 5 consecutive minutes."
+
+      - alert: VelaroHighJvmHeapUsage
+        expr: >
+          sum(jvm_memory_used_bytes{application="velaro-backend",area="heap"})
+          / clamp_min(sum(jvm_memory_max_bytes{application="velaro-backend",area="heap"}), 1)
+          > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High JVM heap memory usage (>85%)"
+          description: "Velaro Backend JVM heap usage stayed above 85% for 5 minutes."
+
+      - alert: VelaroHikariPoolExhausted
+        expr: hikaricp_connections_pending{application="velaro-backend"} > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HikariCP connection pool has pending threads"
+          description: "Database connection requests are waiting for a free HikariCP connection for over 2 minutes."

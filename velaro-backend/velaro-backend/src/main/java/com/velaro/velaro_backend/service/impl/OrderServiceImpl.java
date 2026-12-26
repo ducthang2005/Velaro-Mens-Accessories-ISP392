@@ -13,6 +13,7 @@ import com.velaro.velaro_backend.service.EmailService;
 import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.OrderService;
 import com.velaro.velaro_backend.service.OrderStatusHistoryService;
+import com.velaro.velaro_backend.service.SecurityLogService;
 import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,6 +52,7 @@ public class OrderServiceImpl implements OrderService {
     private final InventoryService inventoryService;
     private final ComboRepository comboRepository;
     private final ProductImageRepository productImageRepository;
+    private final SecurityLogService securityLogService;
 
     @Override
     @Transactional
@@ -658,6 +660,11 @@ public class OrderServiceImpl implements OrderService {
         order.setOrderStatus(status);
         orderRepository.save(order);
         orderStatusHistoryService.record(order, previousStatus, status, "STAFF", describeStaffStatusNote(status));
+        securityLogService.logCurrentActorAction(
+                "cancelled".equalsIgnoreCase(status) ? "ORDER_CANCEL" : "ORDER_STATUS_UPDATE",
+                "Đơn hàng #" + order.getOrderCode() + ": " + previousStatus + " -> " + status,
+                null
+        );
 
         if ("delivered".equals(status)) {
             Shipment shipment = shipmentRepository.findByOrderOrderId(orderId).orElse(new Shipment());

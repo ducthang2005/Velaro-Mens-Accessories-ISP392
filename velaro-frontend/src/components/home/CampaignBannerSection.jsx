@@ -118,12 +118,12 @@ export default function CampaignBannerSection({
                   {/* Lớp phủ gradient tối bên trái đảm bảo tương phản WCAG */}
                   <div className="absolute inset-0 bg-gradient-to-r from-[#121110]/92 via-[#121110]/65 to-[#121110]/15" />
 
-                  <div className="relative flex h-full flex-col justify-center px-12 py-6 sm:px-14 lg:max-w-[74%] lg:px-16">
+                  <div className="relative flex h-full flex-col justify-center px-12 py-6 sm:px-14 lg:max-w-[78%] lg:px-16">
                     <span className="mb-2.5 inline-flex w-fit items-center whitespace-nowrap rounded-full border border-[#cca43b]/45 bg-[#121110]/55 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5c570] backdrop-blur-sm">
                       {banner.badge}
                     </span>
 
-                    <h2 className="font-luxury text-balance text-xl font-medium leading-tight text-[#fbf9f5] sm:text-3xl lg:text-[2.15rem]">
+                    <h2 className="font-luxury whitespace-pre-line text-balance text-xl font-medium leading-tight text-[#fbf9f5] sm:text-3xl lg:text-[2.15rem]">
                       {banner.title}
                     </h2>
 
@@ -223,7 +223,7 @@ export default function CampaignBannerSection({
                   <span className="mb-1.5 w-fit whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5c570]">
                     {banner.badge}
                   </span>
-                  <h3 className="max-w-[260px] font-luxury text-balance text-lg font-medium leading-snug text-[#fbf9f5] sm:text-xl">
+                  <h3 className="max-w-[270px] font-luxury whitespace-pre-line text-balance text-lg font-medium leading-snug text-[#fbf9f5] sm:text-xl">
                     {banner.title}
                   </h3>
                   <p className="mt-1.5 max-w-[260px] text-pretty text-xs text-[#d6cfc3]">

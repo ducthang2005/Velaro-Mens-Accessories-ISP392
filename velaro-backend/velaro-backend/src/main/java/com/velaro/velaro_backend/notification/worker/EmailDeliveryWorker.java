@@ -5,8 +5,10 @@ import com.velaro.velaro_backend.notification.service.BrevoDeliveryException;
 import com.velaro.velaro_backend.notification.service.BrevoEmailClient;
 import com.velaro.velaro_backend.notification.service.BrevoSendResult;
 import com.velaro.velaro_backend.notification.template.NotificationEmailTemplateRenderer;
-import lombok.RequiredArgsConstructor;
+import com.velaro.velaro_backend.service.SystemAlertService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,13 +18,40 @@ import java.util.List;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.notification.email-worker.enabled", havingValue = "true", matchIfMissing = true)
 public class EmailDeliveryWorker {
 
     private final EmailDeliveryBatchService batchService;
     private final BrevoEmailClient brevoEmailClient;
     private final NotificationEmailTemplateRenderer templateRenderer;
+    private final SystemAlertService systemAlertService;
+
+    public EmailDeliveryWorker(
+            EmailDeliveryBatchService batchService,
+            BrevoEmailClient brevoEmailClient,
+            NotificationEmailTemplateRenderer templateRenderer) {
+        this(batchService, brevoEmailClient, templateRenderer, (SystemAlertService) null);
+    }
+
+    @Autowired
+    public EmailDeliveryWorker(
+            EmailDeliveryBatchService batchService,
+            BrevoEmailClient brevoEmailClient,
+            NotificationEmailTemplateRenderer templateRenderer,
+            ObjectProvider<SystemAlertService> systemAlertServiceProvider) {
+        this(batchService, brevoEmailClient, templateRenderer, systemAlertServiceProvider.getIfAvailable());
+    }
+
+    public EmailDeliveryWorker(
+            EmailDeliveryBatchService batchService,
+            BrevoEmailClient brevoEmailClient,
+            NotificationEmailTemplateRenderer templateRenderer,
+            SystemAlertService systemAlertService) {
+        this.batchService = batchService;
+        this.brevoEmailClient = brevoEmailClient;
+        this.templateRenderer = templateRenderer;
+        this.systemAlertService = systemAlertService;
+    }
 
     @Value("${app.notification.email-worker.batch-size:8}")
     private int batchSize;
@@ -55,10 +84,26 @@ public class EmailDeliveryWorker {
             } catch (BrevoDeliveryException ex) {
                 log.warn("Email delivery failed id={} retryable={}: {}",
                         delivery.getDeliveryId(), ex.isRetryable(), ex.getMessage());
-                batchService.markFailedOrDead(delivery.getDeliveryId(), ex.getMessage(), ex.isRetryable());
+                boolean becameDead = batchService.markFailedOrDead(
+                        delivery.getDeliveryId(), ex.getMessage(), ex.isRetryable());
+                if (becameDead && systemAlertService != null) {
+                    systemAlertService.alertEmailDead(
+                            delivery.getDeliveryId(),
+                            delivery.getRecipientEmail(),
+                            delivery.getSubject(),
+                            ex.getMessage());
+                }
             } catch (Exception ex) {
                 log.error("Unexpected email delivery failure id={}: {}", delivery.getDeliveryId(), ex.getMessage());
-                batchService.markFailedOrDead(delivery.getDeliveryId(), ex.getMessage(), true);
+                boolean becameDead = batchService.markFailedOrDead(
+                        delivery.getDeliveryId(), ex.getMessage(), true);
+                if (becameDead && systemAlertService != null) {
+                    systemAlertService.alertEmailDead(
+                            delivery.getDeliveryId(),
+                            delivery.getRecipientEmail(),
+                            delivery.getSubject(),
+                            ex.getMessage());
+                }
             }
         }
     }

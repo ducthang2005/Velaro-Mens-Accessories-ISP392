@@ -6,6 +6,7 @@ import com.velaro.velaro_backend.entity.*;
 import com.velaro.velaro_backend.repository.*;
 import com.velaro.velaro_backend.service.InventoryService;
 import com.velaro.velaro_backend.service.ProductService;
+import com.velaro.velaro_backend.service.SecurityLogService;
 import com.velaro.velaro_backend.util.VietnameseSearchUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -36,6 +37,7 @@ public class ProductServiceImpl implements ProductService {
     private final ReviewRepository reviewRepository;
     private final InventoryService inventoryService;
     private final InventoryRepository inventoryRepository;
+    private final SecurityLogService securityLogService;
     // ===== PRODUCT =====
 
     @Override
@@ -139,6 +141,13 @@ public class ProductServiceImpl implements ProductService {
         product.setStatus("inactive");
         product.setUpdatedAt(LocalDateTime.now());
         productRepository.save(product);
+        if (securityLogService != null) {
+            securityLogService.logCurrentActorAction(
+                    "PRODUCT_DELETE",
+                    "Ẩn/xóa sản phẩm #" + id + " (" + product.getProductName() + ")",
+                    null
+            );
+        }
     }
 
     // ===== VARIANT =====
@@ -198,6 +207,7 @@ public class ProductServiceImpl implements ProductService {
                 && variantRepository.existsBySku(request.getSku())) {
             throw new RuntimeException("SKU already exists: " + request.getSku());
         }
+        BigDecimal oldPrice = variant.getPrice();
         variant.setSku(request.getSku());
         variant.setSize(request.getSize());
         variant.setColor(request.getColor());
@@ -206,7 +216,18 @@ public class ProductServiceImpl implements ProductService {
         if (request.getStatus() != null)
             variant.setStatus(request.getStatus());
 
-        return toVariantResponse(variantRepository.save(variant));
+        ProductVariant saved = variantRepository.save(variant);
+        if (securityLogService != null
+                && oldPrice != null
+                && request.getPrice() != null
+                && oldPrice.compareTo(request.getPrice()) != 0) {
+            securityLogService.logCurrentActorAction(
+                    "PRODUCT_UPDATE_PRICE",
+                    "Biến thể #" + variantId + " (" + saved.getSku() + "): đổi giá từ " + oldPrice + " thành " + request.getPrice(),
+                    null
+            );
+        }
+        return toVariantResponse(saved);
     }
 
     @Override
@@ -214,14 +235,22 @@ public class ProductServiceImpl implements ProductService {
     public void deleteVariant(int variantId) {
         ProductVariant variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new RuntimeException("Variant not found: " + variantId));
+        String oldSku = variant.getSku();
         variant.setStatus("deleted");
-        if (variant.getSku() != null) {
-            String newSku = variant.getSku() + "_del_" + System.currentTimeMillis();
+        if (oldSku != null) {
+            String newSku = oldSku + "_del_" + System.currentTimeMillis();
             if (newSku.length() > 100)
                 newSku = newSku.substring(0, 100);
             variant.setSku(newSku);
         }
         variantRepository.save(variant);
+        if (securityLogService != null) {
+            securityLogService.logCurrentActorAction(
+                    "PRODUCT_DELETE",
+                    "Xóa biến thể #" + variantId + " (SKU: " + oldSku + ")",
+                    null
+            );
+        }
     }
 
     private static final int RELATED_SAME_CATEGORY_SCORE = 50;

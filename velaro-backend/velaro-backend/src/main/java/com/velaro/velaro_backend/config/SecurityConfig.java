@@ -1,10 +1,13 @@
 package com.velaro.velaro_backend.config;
 
 import com.velaro.velaro_backend.security.filter.JwtFilter;
+import com.velaro.velaro_backend.security.filter.PrometheusTokenFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -14,10 +17,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.http.HttpMethod;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Configuration
 @EnableWebSecurity
@@ -26,12 +33,29 @@ import org.springframework.http.HttpMethod;
 public class SecurityConfig {
 
         private final JwtFilter jwtFilter;
+        private final PrometheusTokenFilter prometheusTokenFilter;
+
+        @Value("${app.monitoring.prometheus-public:false}")
+        private boolean prometheusPublic;
+
+        @Value("${app.security.swagger-public:true}")
+        private boolean swaggerPublic;
+
+        @Value("${app.cors.allowed-origins:https://velaro-mens-accessories.vercel.app,http://localhost:3000,http://localhost:5173}")
+        private String allowedOriginsCsv;
 
         @Bean
         public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
                 http
                                 .csrf(csrf -> csrf.disable())
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                                .headers(headers -> headers
+                                                .contentTypeOptions(Customizer.withDefaults())
+                                                .frameOptions(frame -> frame.deny())
+                                                .referrerPolicy(ref -> ref.policy(
+                                                                ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                                                .permissionsPolicy(p -> p.policy(
+                                                                "camera=(), microphone=(), geolocation=()")))
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .exceptionHandling(exc -> exc
@@ -47,19 +71,32 @@ public class SecurityConfig {
                                                         response.setContentType("application/json");
                                                         response.getWriter().write("{\"error\":\"Forbidden\"}");
                                                 }))
-                                .authorizeHttpRequests(auth -> auth
-
-                                                // Public
-                                                .requestMatchers(
+                                .authorizeHttpRequests(auth -> {
+                                                // Public health & storefront config
+                                                auth.requestMatchers(
                                                                 "/actuator/health",
-                                                                "/actuator/prometheus",
-                                                                "/swagger-ui/**",
-                                                                "/v3/api-docs/**",
                                                                 "/api/public/contact",
                                                                 "/api/public/settings")
-                                                .permitAll()
+                                                                .permitAll();
 
-                                                .requestMatchers("/api/auth/**").permitAll()
+                                                // Prometheus metrics endpoint
+                                                if (prometheusPublic) {
+                                                        auth.requestMatchers("/actuator/prometheus").permitAll();
+                                                } else {
+                                                        auth.requestMatchers("/actuator/prometheus")
+                                                                        .hasAnyRole("ADMIN", "METRICS");
+                                                }
+
+                                                // Swagger / OpenAPI docs
+                                                if (swaggerPublic) {
+                                                        auth.requestMatchers("/swagger-ui/**", "/v3/api-docs/**")
+                                                                        .permitAll();
+                                                } else {
+                                                        auth.requestMatchers("/swagger-ui/**", "/v3/api-docs/**")
+                                                                        .hasRole("ADMIN");
+                                                }
+
+                                                auth.requestMatchers("/api/auth/**").permitAll()
 
                                                 .requestMatchers(
                                                                 "/api/payments/vnpay/verify",
@@ -168,8 +205,10 @@ public class SecurityConfig {
                                                                 "/api/vouchers/**")
                                                 .authenticated()
 
-                                                .anyRequest().authenticated())
-                                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                                                .anyRequest().authenticated();
+                                })
+                                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                                .addFilterBefore(prometheusTokenFilter, JwtFilter.class);
 
                 return http.build();
         }
@@ -177,16 +216,29 @@ public class SecurityConfig {
         @Bean
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
+                Set<String> origins = new LinkedHashSet<>();
 
-                // Add specific allowed origins, you can add FRONTEND_URL in Render's Environment Variables
-                String frontendUrl = System.getenv("FRONTEND_URL");
-                if (frontendUrl != null && !frontendUrl.isEmpty()) {
-                        configuration.addAllowedOrigin(frontendUrl);
+                if (allowedOriginsCsv != null && !allowedOriginsCsv.isBlank()) {
+                        for (String raw : allowedOriginsCsv.split(",")) {
+                                String trimmed = raw.trim();
+                                if (!trimmed.isEmpty()) {
+                                        origins.add(trimmed);
+                                }
+                        }
                 }
-                configuration.addAllowedOrigin("https://velaro-mens-accessories.vercel.app");
-                configuration.addAllowedOrigin("http://localhost:3000");
-                configuration.addAllowedOrigin("http://localhost:5173"); // Vite default
-                configuration.addAllowedOriginPattern("*"); // Hoặc dùng pattern cho phép tất cả nhưng vẫn có credential
+
+                // Add FRONTEND_URL from Render/Cloud environment variables if present
+                String frontendUrl = System.getenv("FRONTEND_URL");
+                if (frontendUrl != null && !frontendUrl.isBlank()) {
+                        origins.add(frontendUrl.trim());
+                }
+
+                // Always keep known frontend & local dev origins explicitly listed
+                origins.add("https://velaro-mens-accessories.vercel.app");
+                origins.add("http://localhost:3000");
+                origins.add("http://localhost:5173");
+
+                origins.forEach(configuration::addAllowedOrigin);
                 configuration.addAllowedHeader("*");
                 configuration.addAllowedMethod("*");
                 configuration.setAllowCredentials(true);

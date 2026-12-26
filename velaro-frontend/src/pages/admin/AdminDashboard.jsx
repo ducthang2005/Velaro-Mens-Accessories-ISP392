@@ -51,19 +51,29 @@ export default function AdminDashboard() {
     const [overview, setOverview] = useState(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [probing, setProbing] = useState(false);
 
-    const loadOverview = useCallback(async ({ silent = false } = {}) => {
-        if (silent) setRefreshing(true);
+    const loadOverview = useCallback(async ({ silent = false, probe = false } = {}) => {
+        if (probe) setProbing(true);
+        else if (silent) setRefreshing(true);
         else setLoading(true);
         try {
-            const data = await adminService.getSystemOverview();
+            const data = await adminService.getSystemOverview({ probe });
             setOverview(data);
+            if (probe) {
+                toast.success("Đã hoàn tất kiểm tra kết nối thực tới các dịch vụ");
+            }
         } catch (error) {
             console.error(error);
-            toast.error("Không tải được dữ liệu tổng quan hệ thống");
+            toast.error(
+                probe
+                    ? "Kiểm tra kết nối thực thất bại"
+                    : "Không tải được dữ liệu tổng quan hệ thống"
+            );
         } finally {
             setLoading(false);
             setRefreshing(false);
+            setProbing(false);
         }
     }, []);
 
@@ -82,6 +92,9 @@ export default function AdminDashboard() {
     const jvm = overview?.jvm || {};
     const recentLogs = overview?.recentLogs || [];
     const topFailedIps = security?.topFailedIps || [];
+    const alerts = overview?.alerts || [];
+    const runtimeErrors24h = Number(overview?.runtimeErrors24h || 0);
+    const blockedLogins24h = Number(security?.blockedLoginsLast24h || 0);
 
     const emailIssues = Number(emailQueue.failed || 0) + Number(emailQueue.dead || 0);
 
@@ -90,27 +103,82 @@ export default function AdminDashboard() {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-xl font-bold tracking-tight text-textPrimary sm:text-2xl lg:text-[28px]">
-                        Tổng quan hệ thống
+                    <h1 className="text-balance text-xl font-bold tracking-tight text-textPrimary sm:text-2xl lg:text-[28px]">
+                        Tổng quan hệ&nbsp;thống
                     </h1>
-                    <p className="mt-0.5 text-xs text-textMuted sm:text-sm">
-                        Giám sát hạ tầng kết nối, tài khoản toàn sàn, an ninh đăng nhập và hàng đợi Email
+                    <p className="text-pretty mt-0.5 text-xs text-textMuted sm:text-sm">
+                        Giám sát hạ tầng kết nối, tài khoản toàn sàn, an ninh đăng nhập và hàng đợi&nbsp;Email
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => void loadOverview({ silent: !!overview })}
-                    disabled={loading || refreshing}
-                    className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl border border-borderColor bg-white px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-xs transition-colors hover:border-accentGold hover:text-accentGold disabled:opacity-60 cursor-pointer dark:bg-[#1a1a1a]"
-                >
-                    <RefreshCw
-                        size={14}
-                        className={loading || refreshing ? "animate-spin text-accentGold" : ""}
-                    />
-                    <span>Làm mới</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => void loadOverview({ probe: true })}
+                        disabled={loading || refreshing || probing}
+                        className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-accentGold/40 bg-accentGold/10 px-3.5 py-2 text-xs font-semibold text-accentGold shadow-xs transition-colors hover:bg-accentGold hover:text-black disabled:opacity-60 cursor-pointer"
+                    >
+                        <Activity
+                            size={14}
+                            className={probing ? "animate-pulse" : ""}
+                        />
+                        <span>{probing ? "Đang kiểm tra..." : "Kiểm tra kết nối thực"}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => void loadOverview({ silent: !!overview })}
+                        disabled={loading || refreshing || probing}
+                        className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-borderColor bg-white px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-xs transition-colors hover:border-accentGold hover:text-accentGold disabled:opacity-60 cursor-pointer dark:bg-[#1a1a1a]"
+                    >
+                        <RefreshCw
+                            size={14}
+                            className={loading || refreshing ? "animate-spin text-accentGold" : ""}
+                        />
+                        <span>Làm mới</span>
+                    </button>
+                </div>
             </div>
+
+            {/* Active Security & Operations Alerts */}
+            {!loading && alerts.length > 0 && (
+                <section className="space-y-2.5">
+                    {alerts.map((alert) => {
+                        const isCritical = alert.level === "CRITICAL";
+                        return (
+                            <div
+                                key={alert.code}
+                                className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-xs shadow-xs ${
+                                    isCritical
+                                        ? "border-rose-300 bg-rose-50/90 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-200"
+                                        : "border-amber-300 bg-amber-50/90 text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/12 dark:text-amber-200"
+                                }`}
+                            >
+                                {isCritical ? (
+                                    <ShieldAlert size={16} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
+                                ) : (
+                                    <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-bold text-balance">{alert.title}</span>
+                                        <span
+                                            className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                                isCritical
+                                                    ? "border-rose-400/50 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                                    : "border-amber-400/50 bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                            }`}
+                                        >
+                                            {isCritical ? "Nghiêm trọng" : "Cảnh báo"}
+                                        </span>
+                                    </div>
+                                    <p className="text-pretty mt-0.5 opacity-90">{alert.message}</p>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </section>
+            )}
 
             {/* System Health Summary Strip */}
             {!loading && overview && (
@@ -201,7 +269,8 @@ export default function AdminDashboard() {
                                 {security.failedLoginsLast24h ?? 0}
                             </p>
                             <p className="mt-1.5 text-[11px] text-textMuted truncate">
-                                {security.successLoginsLast24h ?? 0} lượt thành công trong 24h
+                                {security.successLoginsLast24h ?? 0} thành công
+                                {blockedLogins24h > 0 ? ` · ${blockedLogins24h} bị khóa` : " trong 24h"}
                             </p>
                         </>
                     )}
@@ -254,7 +323,10 @@ export default function AdminDashboard() {
                                 {formatUptime(jvm.uptimeSeconds)}
                             </p>
                             <p className="mt-1.5 text-[11px] text-textMuted tabular-nums truncate">
-                                Bộ nhớ: {jvm.usedMemoryMb ?? 0} / {jvm.maxMemoryMb ?? 0} MB ({jvm.availableProcessors ?? 0} CPU)
+                                RAM: {jvm.usedMemoryMb ?? 0}/{jvm.maxMemoryMb ?? 0} MB ·{" "}
+                                <span className={runtimeErrors24h > 0 ? "text-rose-500 font-semibold" : ""}>
+                                    {runtimeErrors24h} lỗi 5xx
+                                </span>
                             </p>
                         </>
                     )}

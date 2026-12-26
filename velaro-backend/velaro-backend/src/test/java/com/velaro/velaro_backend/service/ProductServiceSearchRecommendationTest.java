@@ -51,6 +51,8 @@ class ProductServiceSearchRecommendationTest {
     private InventoryService inventoryService;
     @Mock
     private InventoryRepository inventoryRepository;
+    @Mock
+    private SecurityLogService securityLogService;
 
     @InjectMocks
     private ProductServiceImpl productService;

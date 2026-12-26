@@ -127,11 +127,11 @@ export default function SecurityLogs() {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-xl font-bold tracking-tight text-textPrimary sm:text-2xl lg:text-[28px]">
-                        Nhật ký Bảo mật
+                    <h1 className="text-balance text-xl font-bold tracking-tight text-textPrimary sm:text-2xl lg:text-[28px]">
+                        Nhật ký Bảo&nbsp;mật
                     </h1>
-                    <p className="mt-0.5 text-xs text-textMuted sm:text-sm">
-                        Theo dõi truy vết người thực hiện, IP thực và xuất báo cáo kiểm toán
+                    <p className="text-pretty mt-0.5 text-xs text-textMuted sm:text-sm">
+                        Theo dõi truy vết người thực hiện, IP thực và xuất báo cáo kiểm&nbsp;toán
                     </p>
                 </div>
 
@@ -140,7 +140,7 @@ export default function SecurityLogs() {
                         type="button"
                         onClick={handleExportCsv}
                         disabled={filteredLogs.length === 0}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-borderColor bg-white px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-xs transition-colors hover:border-accentGold hover:text-accentGold disabled:opacity-50 cursor-pointer dark:bg-[#1a1a1a]"
+                        className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-borderColor bg-white px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-xs transition-colors hover:border-accentGold hover:text-accentGold disabled:opacity-50 cursor-pointer dark:bg-[#1a1a1a]"
                     >
                         <Download size={14} />
                         <span>Xuất CSV ({filteredLogs.length})</span>
@@ -150,7 +150,7 @@ export default function SecurityLogs() {
                         type="button"
                         onClick={() => void fetchLogs()}
                         disabled={isLoading}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-borderColor bg-white px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-xs transition-colors hover:border-accentGold hover:text-accentGold disabled:opacity-60 cursor-pointer dark:bg-[#1a1a1a]"
+                        className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border border-borderColor bg-white px-3.5 py-2 text-xs font-semibold text-textPrimary shadow-xs transition-colors hover:border-accentGold hover:text-accentGold disabled:opacity-60 cursor-pointer dark:bg-[#1a1a1a]"
                     >
                         <RefreshCw
                             size={14}

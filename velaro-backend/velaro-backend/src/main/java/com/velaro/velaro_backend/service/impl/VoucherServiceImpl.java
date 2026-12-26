@@ -8,6 +8,7 @@ import com.velaro.velaro_backend.entity.Voucher;
 import com.velaro.velaro_backend.repository.AccountRepository;
 import com.velaro.velaro_backend.repository.UserVoucherRepository;
 import com.velaro.velaro_backend.repository.VoucherRepository;
+import com.velaro.velaro_backend.service.SecurityLogService;
 import com.velaro.velaro_backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -29,12 +30,19 @@ public class VoucherServiceImpl implements VoucherService {
     private final VoucherRepository voucherRepository;
     private final UserVoucherRepository userVoucherRepository;
     private final AccountRepository accountRepository;
+    private final SecurityLogService securityLogService;
 
     @Override
     public VoucherResponse createVoucher(VoucherRequest request) {
         Voucher voucher = new Voucher();
         mapToEntity(request, voucher);
-        return mapToResponse(voucherRepository.save(voucher));
+        Voucher saved = voucherRepository.save(voucher);
+        securityLogService.logCurrentActorAction(
+                "VOUCHER_CREATE",
+                "Tạo voucher " + saved.getVoucherCode(),
+                null
+        );
+        return mapToResponse(saved);
     }
 
     @Override
@@ -42,7 +50,13 @@ public class VoucherServiceImpl implements VoucherService {
         Voucher voucher = voucherRepository.findById(voucherId)
                 .orElseThrow(() -> new RuntimeException("Voucher not found"));
         mapToEntity(request, voucher);
-        return mapToResponse(voucherRepository.save(voucher));
+        Voucher saved = voucherRepository.save(voucher);
+        securityLogService.logCurrentActorAction(
+                "VOUCHER_UPDATE",
+                "Cập nhật voucher #" + voucherId + " (" + saved.getVoucherCode() + ")",
+                null
+        );
+        return mapToResponse(saved);
     }
 
     @Override
@@ -60,7 +74,13 @@ public class VoucherServiceImpl implements VoucherService {
 
         voucher.setEndDate(targetEndDate);
         voucher.setStatus("active");
-        return mapToResponse(voucherRepository.save(voucher));
+        Voucher saved = voucherRepository.save(voucher);
+        securityLogService.logCurrentActorAction(
+                "VOUCHER_UPDATE",
+                "Gia hạn voucher #" + voucherId + " (" + saved.getVoucherCode() + ") đến " + targetEndDate,
+                null
+        );
+        return mapToResponse(saved);
     }
 
     @Override
@@ -110,12 +130,17 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @org.springframework.transaction.annotation.Transactional
     public void deleteVoucher(int voucherId) {
-        if (!voucherRepository.existsById(voucherId)) {
-            throw new RuntimeException("Voucher not found");
-        }
+        Voucher existing = voucherRepository.findById(voucherId)
+                .orElseThrow(() -> new RuntimeException("Voucher not found"));
+        String code = existing.getVoucherCode();
         try {
             userVoucherRepository.deleteByVoucherVoucherId(voucherId);
             voucherRepository.deleteById(voucherId);
+            securityLogService.logCurrentActorAction(
+                    "VOUCHER_DELETE",
+                    "Xóa voucher #" + voucherId + " (" + code + ")",
+                    null
+            );
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw new RuntimeException(
                     "Voucher đã được áp dụng trong đơn hàng, không thể xoá. Vui lòng chuyển trạng thái sang Ngưng dùng.");

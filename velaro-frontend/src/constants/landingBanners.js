@@ -13,9 +13,9 @@ export const MAIN_CAMPAIGN_BANNERS = [
   {
     id: "holiday-event",
     badge: "Sự kiện cuối năm · Velaro",
-    title: "Đặc quyền mùa lễ hội dành cho quý\u00A0ông",
+    title: "Đặc\u00A0quyền mùa lễ\u00A0hội\ndành cho quý\u00A0ông",
     subtitle:
-      "Tuyển tập đồng hồ, ví da và khuy măng sét sang trọng — sẵn sàng làm quà tặng đẳng\u00A0cấp.",
+      "Tuyển\u00A0tập đồng\u00A0hồ, ví\u00A0da và khuy măng\u00A0sét sang\u00A0trọng — sẵn\u00A0sàng làm quà\u00A0tặng đẳng\u00A0cấp.",
     meta: "Giao toàn quốc · Đổi trả 7 ngày",
     ctaLabel: "Khám phá ưu đãi",
     to: PATHS.PRODUCTS,
@@ -26,9 +26,9 @@ export const MAIN_CAMPAIGN_BANNERS = [
   {
     id: "combo-gift",
     badge: "Combo quà tặng độc quyền",
-    title: "Trọn bộ lịch lãm — Tiết kiệm hơn khi mua\u00A0Combo",
+    title: "Trọn bộ lịch\u00A0lãm\nTiết\u00A0kiệm hơn khi mua\u00A0Combo",
     subtitle:
-      "Hộp quà phối sẵn đồng hồ, thắt lưng và ví da cao cấp, đồng điệu từ chất liệu đến sắc\u00A0độ.",
+      "Hộp\u00A0quà phối\u00A0sẵn đồng\u00A0hồ, thắt\u00A0lưng và ví\u00A0da cao\u00A0cấp, đồng\u00A0điệu từ chất\u00A0liệu đến sắc\u00A0độ.",
     meta: "Hộp quà cao cấp đi kèm",
     ctaLabel: "Xem các combo",
     to: ROUTES.COMBOS,
@@ -39,9 +39,9 @@ export const MAIN_CAMPAIGN_BANNERS = [
   {
     id: "leather-craft",
     badge: "Chế tác da thật Ý",
-    title: "Thắt lưng thủ công chuẩn phong\u00A0thái",
+    title: "Thắt\u00A0lưng thủ\u00A0công\nchuẩn phong\u00A0thái quý\u00A0ông",
     subtitle:
-      "Da nguyên tấm mềm mại kết hợp mặt khóa hoàn thiện sắc nét, bền bỉ theo năm\u00A0tháng.",
+      "Da nguyên\u00A0tấm mềm\u00A0mại kết\u00A0hợp mặt\u00A0khóa hoàn\u00A0thiện sắc\u00A0nét, bền\u00A0bỉ theo năm\u00A0tháng.",
     meta: "100% Chính hãng tuyển chọn",
     ctaLabel: "Xem thắt lưng",
     to: PATHS.CATEGORY("Thắt lưng"),
@@ -52,9 +52,9 @@ export const MAIN_CAMPAIGN_BANNERS = [
   {
     id: "watch-collection",
     badge: "Bộ sưu tập đồng hồ",
-    title: "Cơ khí tinh xảo — Bản lĩnh vượt thời\u00A0gian",
+    title: "Cơ\u00A0khí tinh\u00A0xảo\nBản\u00A0lĩnh vượt thời\u00A0gian",
     subtitle:
-      "Tuyển chọn đồng hồ nam mặt số tối giản cùng dây da cao cấp, hoàn thiện vẻ lịch lãm mỗi\u00A0ngày.",
+      "Tuyển\u00A0chọn đồng\u00A0hồ nam mặt\u00A0số tối\u00A0giản cùng dây\u00A0da cao\u00A0cấp, hoàn\u00A0thiện vẻ lịch\u00A0lãm mỗi\u00A0ngày.",
     meta: "Bảo hành chính hãng",
     ctaLabel: "Xem đồng hồ",
     to: PATHS.CATEGORY("Đồng hồ"),
@@ -68,8 +68,8 @@ export const SIDE_PROMO_BANNERS = [
   {
     id: "side-wallet",
     badge: "Ví da tối giản",
-    title: "Tinh tế trong từng đường\u00A0khâu",
-    subtitle: "Da bò nguyên tấm mềm mịn, bền\u00A0đẹp",
+    title: "Tinh\u00A0tế trong\ntừng đường\u00A0khâu",
+    subtitle: "Da\u00A0bò nguyên\u00A0tấm mềm\u00A0mịn, bền\u00A0đẹp",
     to: PATHS.CATEGORY("Ví da"),
     image: bannerSideWallet,
     imageAlt: "Ví da nam thủ công Velaro",
@@ -78,8 +78,8 @@ export const SIDE_PROMO_BANNERS = [
   {
     id: "side-ring",
     badge: "Nhẫn & trang sức",
-    title: "Điểm nhấn bản lĩnh quý\u00A0ông",
-    subtitle: "Đá đen & kim loại chải xước sang\u00A0trọng",
+    title: "Điểm\u00A0nhấn bản\u00A0lĩnh\nquý\u00A0ông",
+    subtitle: "Đá\u00A0đen & kim\u00A0loại chải\u00A0xước sang\u00A0trọng",
     to: PATHS.CATEGORY("Nhẫn"),
     image: bannerSideRing,
     imageAlt: "Nhẫn nam đá đen và khuy măng sét vàng Velaro",

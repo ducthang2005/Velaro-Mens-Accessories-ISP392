@@ -8,6 +8,7 @@ import com.velaro.velaro_backend.dto.response.AddressVerifyResponse;
 import com.velaro.velaro_backend.service.AddressVerificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.*;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.InputStream;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
@@ -35,15 +37,28 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     private static final String ARCGIS_SUGGEST_URL = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest";
     private static final String ARCGIS_CANDIDATES_URL = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates";
     private static final String USER_AGENT = "VelaroEcommerceApp/1.0 (+https://velaro-mens-accessories.vercel.app)";
+    private static final String GOONG_DEFAULT_BASE_URL = "https://rsapi.goong.io";
+    private static final String GOONG_MAGIC_PREFIX = "goong:";
+    private static final int GOONG_AUTOCOMPLETE_RADIUS_KM = 50;
+    private static final Pattern API_KEY_PARAM_PATTERN = Pattern.compile("(?i)(api_key=)[^&\\s\"']+");
 
     private static final long VERIFY_CACHE_TTL_MS = 24L * 60 * 60 * 1000; // 24h
     private static final long SUGGEST_CACHE_TTL_MS = 15L * 60 * 1000; // 15m
     private static final long NOMINATIM_MIN_INTERVAL_MS = 1050L;
+    private static final double[] NO_CENTROID = new double[0];
+    private static final double ARCGIS_EXTENT_DELTA_DEG = 0.6;
 
     private static final Pattern DATE_SLASH_PATTERN = Pattern.compile("(?<!\\d)(\\d{1,2})\\s*/\\s*(1[0-2]|[1-9])(?![/\\d])");
     private static final Pattern LEADING_HOUSE_PATTERN = Pattern.compile(
             "^\\s*(?:(?:so\\s*nha|so|lo|hem|ngo|ngach|kiot|gian)\\s+[^,;\\s]+\\s*,?\\s*|\\d+[a-z]?(/\\d+[a-z]?)*(?:\\s*[-–]\\s*\\d+[a-z]?)?\\s*,?\\s*)+",
             Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern MICRO_RESIDENTIAL_PREFIX_PATTERN = Pattern.compile(
+            "^\\s*(?:(?:t[ổo]\\s*(?:d[âa]n\\s*ph[ốo]\\s*)?|khu\\s*ph[ốo]\\s*|khu\\s*d[âa]n\\s*c[ưư]\\s*|kdc\\s*|[ấa]p\\s*|th[ôo]n\\s*|x[óo]m\\s*|kh[óo]m\\s*)\\d+[a-z]?\\s*,?\\s*)+",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern MICRO_RESIDENTIAL_ADDRESS_PATTERN = Pattern.compile(
+            "\\b(?:to\\s+dan\\s+pho\\s+\\S+|to\\s+\\d+[a-z]?|khu\\s+pho\\s+\\S+|khu\\s+dan\\s+cu\\s+\\S+|kdc\\s+\\S+|ap\\s+\\S+|thon\\s+\\S+|xom\\s+\\S+|khom\\s+\\S+|buon\\s+\\S+|ban\\s+\\S+|hem\\s+\\d+\\S*|ngo\\s+\\d+\\S*|ngach\\s+\\d+\\S*)\\b"
     );
     private static final Pattern ADMIN_PREFIX_PATTERN = Pattern.compile(
             "(?:^|,\\s*)(?:phuong|xa|thi tran|dac khu|quan|huyen|thi xa|thanh pho|tp\\.?|tinh)\\s+([^,;]+)",
@@ -58,6 +73,12 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestTemplate verifyRestTemplate;
     private final RestTemplate suggestRestTemplate;
+
+    @Value("${goong.api.key:}")
+    private String goongApiKey = "";
+
+    @Value("${goong.base-url:" + GOONG_DEFAULT_BASE_URL + "}")
+    private String goongBaseUrl = GOONG_DEFAULT_BASE_URL;
 
     // Index hành chính 2 cấp mới (lazy-loaded thread-safe khi cần tra cứu lần đầu)
     private final Object datasetLock = new Object();
@@ -89,6 +110,36 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
 
     boolean isDatasetLoaded() {
         return datasetLoaded;
+    }
+
+    void configureGoong(String apiKey, String baseUrl) {
+        this.goongApiKey = apiKey == null ? "" : apiKey.trim();
+        this.goongBaseUrl = (baseUrl == null || baseUrl.isBlank()) ? GOONG_DEFAULT_BASE_URL : baseUrl.trim();
+    }
+
+    boolean isGoongEnabled() {
+        return goongApiKey != null && !goongApiKey.isBlank();
+    }
+
+    private String normalizedGoongBaseUrl() {
+        String base = (goongBaseUrl == null || goongBaseUrl.isBlank()) ? GOONG_DEFAULT_BASE_URL : goongBaseUrl.trim();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base;
+    }
+
+    static String sanitizeLogError(Exception e, String secret) {
+        if (e == null) return "unknown error";
+        String msg = e.getMessage();
+        if (msg == null || msg.isBlank()) {
+            return e.getClass().getSimpleName();
+        }
+        String sanitized = API_KEY_PARAM_PATTERN.matcher(msg).replaceAll("$1***");
+        if (secret != null && !secret.isBlank()) {
+            sanitized = sanitized.replace(secret, "***").replace(encode(secret), "***");
+        }
+        return sanitized;
     }
 
     public void loadAdminDataset() {
@@ -202,13 +253,28 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
         }
 
         double[] centroid = resolveWardCentroid(selectedWard, selectedProv, wardName, provinceName);
-        List<AddressSuggestionResponse> suggestions = fetchArcGisSuggestions(
-                trimmedQuery, centroid, selectedProv, selectedWard, provinceName, wardName
-        );
+        List<AddressSuggestionResponse> suggestions = Collections.emptyList();
+        if (isGoongEnabled()) {
+            suggestions = filterSuggestionsByProvince(
+                    fetchGoongSuggestions(trimmedQuery, centroid, selectedProv, selectedWard, provinceName, wardName),
+                    selectedProv,
+                    provinceName
+            );
+        }
 
         if (suggestions.isEmpty()) {
-            suggestions = fetchPhotonSuggestions(
-                    trimmedQuery, centroid, selectedProv, selectedWard, provinceName, wardName
+            suggestions = filterSuggestionsByProvince(
+                    fetchArcGisSuggestions(trimmedQuery, centroid, selectedProv, selectedWard, provinceName, wardName),
+                    selectedProv,
+                    provinceName
+            );
+        }
+
+        if (suggestions.isEmpty()) {
+            suggestions = filterSuggestionsByProvince(
+                    fetchPhotonSuggestions(trimmedQuery, centroid, selectedProv, selectedWard, provinceName, wardName),
+                    selectedProv,
+                    provinceName
             );
         }
 
@@ -226,15 +292,26 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
 
     private double[] resolveWardCentroid(WardEntry ward, ProvinceEntry prov, String wardName, String provinceName) {
         String key = ward != null ? ward.code : (normalizeVN(provinceName) + "|" + normalizeVN(wardName));
-        if (wardCentroidCache.containsKey(key)) {
-            return wardCentroidCache.get(key);
+        double[] cached = wardCentroidCache.get(key);
+        if (cached != null) {
+            return cached.length == 2 ? cached : null;
         }
 
         String wName = ward != null ? ward.name : safe(wardName);
         String pName = prov != null ? prov.name : safe(provinceName);
 
-        // Thử Nominatim trước vì độ chính xác hành chính Việt Nam 2025 rất cao
-        double[] coords = queryNominatimCentroid(wName + ", " + pName + ", Việt Nam", prov);
+        double[] coords = null;
+        if (isGoongEnabled()) {
+            coords = queryGoongCentroid(wName + ", " + pName, prov);
+            if (coords == null && ward != null && !ward.districtName.isBlank()) {
+                coords = queryGoongCentroid(ward.districtName + ", " + ward.oldProvinceName, prov);
+            }
+        }
+
+        // Thử Nominatim khi chưa bật Goong hoặc Goong chưa có tọa độ tâm
+        if (coords == null) {
+            coords = queryNominatimCentroid(wName + ", " + pName + ", Việt Nam", prov);
+        }
         if (coords == null && ward != null && !ward.districtName.isBlank()) {
             coords = queryNominatimCentroid(ward.districtName + ", " + ward.oldProvinceName + ", Việt Nam", prov);
         }
@@ -242,11 +319,268 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
             coords = queryNominatimCentroid(pName + ", Việt Nam", prov);
         }
         if (coords == null) {
-            coords = new double[]{10.7769, 106.7009}; // Fallback mặc định HCM
+            wardCentroidCache.put(key, NO_CENTROID);
+            return null;
         }
 
         wardCentroidCache.put(key, coords);
         return coords;
+    }
+
+    private double[] queryGoongCentroid(String addressQuery, ProvinceEntry expectedProv) {
+        JsonNode results = searchGoongGeocode(addressQuery, suggestRestTemplate);
+        if (results == null || !results.isArray()) {
+            return null;
+        }
+        for (JsonNode item : results) {
+            if (expectedProv != null) {
+                ProvinceEntry mappedProv = resolveGoongProvince(item);
+                if (mappedProv != null && !mappedProv.id.equals(expectedProv.id)) {
+                    continue;
+                }
+            }
+            JsonNode loc = item.path("geometry").path("location");
+            double lat = loc.path("lat").asDouble(0);
+            double lng = loc.path("lng").asDouble(0);
+            if (lat != 0 && lng != 0) {
+                return new double[]{lat, lng};
+            }
+        }
+        return null;
+    }
+
+    JsonNode searchGoongGeocode(String address, RestTemplate rt) {
+        if (!isGoongEnabled() || address == null || address.isBlank()) {
+            return null;
+        }
+        try {
+            String url = normalizedGoongBaseUrl()
+                    + "/v2/geocode?address=" + encode(address)
+                    + "&has_deprecated_administrative_unit=true"
+                    + "&api_key=" + encode(goongApiKey);
+            JsonNode root = rt.getForObject(URI.create(url), JsonNode.class);
+            JsonNode results = root != null ? root.path("results") : null;
+            return (results != null && results.isArray()) ? results : null;
+        } catch (Exception e) {
+            log.warn("[AddressGoong] Geocode error: {}", sanitizeLogError(e, goongApiKey));
+            return null;
+        }
+    }
+
+    JsonNode fetchGoongPlaceDetail(String placeId) {
+        if (!isGoongEnabled() || placeId == null || placeId.isBlank()) {
+            return null;
+        }
+        try {
+            String url = normalizedGoongBaseUrl()
+                    + "/v2/place/detail?place_id=" + encode(placeId)
+                    + "&has_deprecated_administrative_unit=true"
+                    + "&api_key=" + encode(goongApiKey);
+            JsonNode root = verifyRestTemplate.getForObject(URI.create(url), JsonNode.class);
+            JsonNode result = root != null ? root.path("result") : null;
+            return (result != null && !result.isMissingNode() && !result.isNull()) ? result : null;
+        } catch (Exception e) {
+            log.warn("[AddressVerify] Goong place detail error: {}", sanitizeLogError(e, goongApiKey));
+            return null;
+        }
+    }
+
+    private List<AddressSuggestionResponse> fetchGoongSuggestions(
+            String query,
+            double[] centroid,
+            ProvinceEntry selectedProv,
+            WardEntry selectedWard,
+            String fallbackProvName,
+            String fallbackWardName
+    ) {
+        List<AddressSuggestionResponse> results = new ArrayList<>();
+        try {
+            StringBuilder urlBuilder = new StringBuilder(normalizedGoongBaseUrl())
+                    .append("/v2/place/autocomplete?input=").append(encode(query))
+                    .append("&more_compound=true")
+                    .append("&has_deprecated_administrative_unit=true")
+                    .append("&limit=8");
+            if (centroid != null && centroid.length == 2) {
+                urlBuilder.append("&location=")
+                        .append(String.format(Locale.ROOT, "%.5f,%.5f", centroid[0], centroid[1]))
+                        .append("&radius=").append(GOONG_AUTOCOMPLETE_RADIUS_KM);
+            }
+            urlBuilder.append("&api_key=").append(encode(goongApiKey));
+
+            JsonNode root = suggestRestTemplate.getForObject(URI.create(urlBuilder.toString()), JsonNode.class);
+            JsonNode predictions = root != null ? root.path("predictions") : null;
+            if (predictions != null && predictions.isArray()) {
+                Set<String> seen = new HashSet<>();
+                for (JsonNode item : predictions) {
+                    AddressSuggestionResponse parsed = parseGoongPrediction(
+                            item, selectedProv, selectedWard, fallbackProvName, fallbackWardName
+                    );
+                    if (parsed != null && seen.add(normalizeVN(parsed.getDetailAddress() + "|" + parsed.getDetectedWard()))) {
+                        results.add(parsed);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[AddressSuggest] Goong autocomplete error: {}", sanitizeLogError(e, goongApiKey));
+        }
+        return results;
+    }
+
+    AddressSuggestionResponse parseGoongPrediction(
+            JsonNode prediction,
+            ProvinceEntry selectedProv,
+            WardEntry selectedWard,
+            String fallbackProvName,
+            String fallbackWardName
+    ) {
+        if (prediction == null || prediction.isMissingNode() || prediction.isNull()) {
+            return null;
+        }
+        String description = prediction.path("description").asText("").trim();
+        String placeId = prediction.path("place_id").asText("").trim();
+        JsonNode sf = prediction.path("structured_formatting");
+        String mainText = sf.path("main_text").asText("").trim();
+        String secondaryRaw = sf.path("secondary_text").asText("").trim();
+
+        if (mainText.isBlank() && !description.isBlank()) {
+            int commaIdx = description.indexOf(',');
+            mainText = (commaIdx >= 0 ? description.substring(0, commaIdx) : description).trim();
+            if (secondaryRaw.isBlank() && commaIdx >= 0) {
+                secondaryRaw = description.substring(commaIdx + 1).trim();
+            }
+        }
+        if (mainText.isBlank()) {
+            return null;
+        }
+
+        ProvinceEntry detectedProv = resolveGoongProvince(prediction);
+        ProvinceEntry scopeProv = detectedProv != null ? detectedProv : selectedProv;
+        WardEntry detectedWard = resolveGoongWard(scopeProv, prediction);
+
+        Set<String> adminTokensToStrip = new HashSet<>();
+        addNormAdminToken(adminTokensToStrip, rawGoongProvince(prediction), true);
+        addNormAdminToken(adminTokensToStrip, rawGoongWard(prediction), false);
+        addNormAdminToken(adminTokensToStrip, prediction.path("compound").path("district").asText(""), false);
+        addNormAdminToken(adminTokensToStrip, prediction.path("deprecated_compound").path("province").asText(""), true);
+        addNormAdminToken(adminTokensToStrip, prediction.path("deprecated_compound").path("commune").asText(""), false);
+        addNormAdminToken(adminTokensToStrip, prediction.path("deprecated_compound").path("district").asText(""), false);
+        if (detectedProv != null) {
+            addNormAdminToken(adminTokensToStrip, detectedProv.name, true);
+            addNormAdminToken(adminTokensToStrip, detectedProv.shortName, true);
+        }
+        if (detectedWard != null) {
+            addNormAdminToken(adminTokensToStrip, detectedWard.name, false);
+        }
+
+        List<String> secParts = Arrays.stream(secondaryRaw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+        while (!secParts.isEmpty()) {
+            String last = secParts.get(secParts.size() - 1);
+            String normLast = normalizeVN(last);
+            String strippedProv = stripProvincePrefix(normLast);
+            String strippedWard = stripWardPrefix(normLast);
+            boolean isCountryOrZip = normLast.equals("vnm") || normLast.equals("viet nam") || last.matches("^\\d{4,6}$");
+            boolean isAdmin = adminTokensToStrip.contains(normLast)
+                    || adminTokensToStrip.contains(strippedProv)
+                    || adminTokensToStrip.contains(strippedWard);
+            if (isCountryOrZip || isAdmin) {
+                secParts.remove(secParts.size() - 1);
+            } else {
+                break;
+            }
+        }
+
+        String cleanSecondary = String.join(", ", secParts);
+        String detailAddress = cleanSecondary.isBlank() ? mainText : mainText + ", " + cleanSecondary;
+
+        boolean provMatches = detectedProv == null
+                || (selectedProv != null && detectedProv.id.equals(selectedProv.id))
+                || normalizeVN(detectedProv.name).equals(normalizeVN(fallbackProvName));
+
+        boolean wardMatches = detectedWard == null
+                || isSameWard(detectedWard, selectedWard, fallbackWardName);
+
+        String fallbackRawProv = rawGoongProvince(prediction);
+        String fallbackRawWard = rawGoongWard(prediction);
+
+        return AddressSuggestionResponse.builder()
+                .primaryText(mainText)
+                .secondaryText(cleanSecondary)
+                .detailAddress(detailAddress)
+                .fullText(description.isBlank() ? detailAddress : description)
+                .magicKey(placeId.isBlank() ? "" : GOONG_MAGIC_PREFIX + placeId)
+                .inSelectedArea(provMatches && wardMatches)
+                .detectedProvince(detectedProv != null ? detectedProv.name : (fallbackRawProv.isBlank() ? null : fallbackRawProv))
+                .detectedProvinceId(detectedProv != null ? detectedProv.id : null)
+                .detectedWard(detectedWard != null ? detectedWard.name : (fallbackRawWard.isBlank() ? null : fallbackRawWard))
+                .detectedWardCode(detectedWard != null ? detectedWard.code : null)
+                .build();
+    }
+
+    private void addNormAdminToken(Set<String> target, String raw, boolean province) {
+        String norm = normalizeVN(raw);
+        if (norm.isBlank()) return;
+        target.add(norm);
+        target.add(province ? stripProvincePrefix(norm) : stripWardPrefix(norm));
+    }
+
+    private ProvinceEntry resolveGoongProvince(JsonNode node) {
+        if (node == null) return null;
+        JsonNode comp = node.path("compound");
+        JsonNode dep = node.path("deprecated_compound");
+        ProvinceEntry p = matchProvinceFromText(comp.path("province").asText(""));
+        if (p != null) return p;
+        p = matchProvinceFromText(dep.path("province").asText(""));
+        if (p != null) return p;
+
+        String text = firstNonBlank(node.path("description").asText(""), node.path("formatted_address").asText(""));
+        if (!text.isBlank()) {
+            String[] parts = text.split(",");
+            for (int i = parts.length - 1; i >= 1; i--) {
+                String seg = parts[i].trim();
+                String normSeg = normalizeVN(seg);
+                if (normSeg.equals("vnm") || normSeg.equals("viet nam") || seg.matches("^\\d{4,6}$")) {
+                    continue;
+                }
+                ProvinceEntry fromText = matchProvinceFromText(seg);
+                if (fromText != null) return fromText;
+                break;
+            }
+        }
+        return null;
+    }
+
+    private WardEntry resolveGoongWard(ProvinceEntry scopeProv, JsonNode node) {
+        if (scopeProv == null || node == null) return null;
+        JsonNode comp = node.path("compound");
+        JsonNode dep = node.path("deprecated_compound");
+        return firstMatchedWard(
+                scopeProv,
+                comp.path("commune").asText(""),
+                dep.path("commune").asText(""),
+                comp.path("district").asText(""),
+                dep.path("district").asText("")
+        );
+    }
+
+    private String rawGoongProvince(JsonNode node) {
+        if (node == null) return "";
+        return firstNonBlank(
+                node.path("compound").path("province").asText(""),
+                node.path("deprecated_compound").path("province").asText("")
+        );
+    }
+
+    private String rawGoongWard(JsonNode node) {
+        if (node == null) return "";
+        return firstNonBlank(
+                node.path("compound").path("commune").asText(""),
+                node.path("deprecated_compound").path("commune").asText(""),
+                node.path("compound").path("district").asText(""),
+                node.path("deprecated_compound").path("district").asText("")
+        );
     }
 
     private double[] queryNominatimCentroid(String q, ProvinceEntry expectedProv) {
@@ -287,12 +621,25 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     ) {
         List<AddressSuggestionResponse> results = new ArrayList<>();
         try {
-            String url = ARCGIS_SUGGEST_URL
-                    + "?text=" + encode(query)
-                    + "&countryCode=VNM"
-                    + "&location=" + centroid[1] + "," + centroid[0]
-                    + "&maxSuggestions=8&f=json";
-            JsonNode root = suggestRestTemplate.getForObject(url, JsonNode.class);
+            StringBuilder urlBuilder = new StringBuilder(ARCGIS_SUGGEST_URL)
+                    .append("?text=").append(encode(query))
+                    .append("&countryCode=VNM");
+            if (centroid != null && centroid.length == 2) {
+                String location = String.format(Locale.ROOT, "%.5f,%.5f", centroid[1], centroid[0]);
+                String searchExtent = String.format(
+                        Locale.ROOT,
+                        "%.5f,%.5f,%.5f,%.5f",
+                        centroid[1] - ARCGIS_EXTENT_DELTA_DEG,
+                        centroid[0] - ARCGIS_EXTENT_DELTA_DEG,
+                        centroid[1] + ARCGIS_EXTENT_DELTA_DEG,
+                        centroid[0] + ARCGIS_EXTENT_DELTA_DEG
+                );
+                urlBuilder.append("&location=").append(location)
+                        .append("&searchExtent=").append(searchExtent);
+            }
+            urlBuilder.append("&maxSuggestions=8&f=json");
+            String url = urlBuilder.toString();
+            JsonNode root = suggestRestTemplate.getForObject(URI.create(url), JsonNode.class);
             JsonNode suggestions = root != null ? root.path("suggestions") : null;
             if (suggestions != null && suggestions.isArray()) {
                 Set<String> seen = new HashSet<>();
@@ -405,8 +752,15 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     ) {
         List<AddressSuggestionResponse> results = new ArrayList<>();
         try {
-            String url = PHOTON_SEARCH_URL + "?q=" + encode(query) + "&lat=" + centroid[0] + "&lon=" + centroid[1] + "&limit=8";
-            JsonNode root = suggestRestTemplate.getForObject(url, JsonNode.class);
+            StringBuilder urlBuilder = new StringBuilder(PHOTON_SEARCH_URL)
+                    .append("?q=").append(encode(query));
+            if (centroid != null && centroid.length == 2) {
+                urlBuilder.append("&lat=").append(String.format(Locale.ROOT, "%.5f", centroid[0]))
+                        .append("&lon=").append(String.format(Locale.ROOT, "%.5f", centroid[1]));
+            }
+            urlBuilder.append("&limit=8");
+            String url = urlBuilder.toString();
+            JsonNode root = suggestRestTemplate.getForObject(URI.create(url), JsonNode.class);
             JsonNode features = root != null ? root.path("features") : null;
             if (features != null && features.isArray()) {
                 for (JsonNode f : features) {
@@ -451,6 +805,78 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
         return results;
     }
 
+    List<AddressSuggestionResponse> filterSuggestionsByProvince(
+            List<AddressSuggestionResponse> suggestions,
+            ProvinceEntry selectedProv,
+            String fallbackProvName
+    ) {
+        if (suggestions == null || suggestions.isEmpty()) {
+            return Collections.emptyList();
+        }
+        String normFallbackProv = stripProvincePrefix(normalizeVN(fallbackProvName));
+        if (selectedProv == null && normFallbackProv.isBlank()) {
+            return suggestions;
+        }
+
+        List<AddressSuggestionResponse> filtered = new ArrayList<>();
+        for (AddressSuggestionResponse item : suggestions) {
+            if (item == null) continue;
+
+            String detProvId = safe(item.getDetectedProvinceId());
+            if (!detProvId.isBlank() && selectedProv != null) {
+                if (detProvId.equals(selectedProv.id)) {
+                    filtered.add(item);
+                }
+                continue;
+            }
+
+            String detProv = safe(item.getDetectedProvince());
+            if (!detProv.isBlank()) {
+                ProvinceEntry mapped = matchProvinceFromText(detProv);
+                if (mapped != null && selectedProv != null) {
+                    if (mapped.id.equals(selectedProv.id)) {
+                        filtered.add(item);
+                    }
+                    continue;
+                }
+                String normDet = stripProvincePrefix(normalizeVN(detProv));
+                String expectedShort = selectedProv != null
+                        ? stripProvincePrefix(selectedProv.normShortName)
+                        : normFallbackProv;
+                boolean matchesExpected = !expectedShort.isBlank() && normDet.equals(expectedShort);
+                boolean matchesOldProv = selectedProv != null
+                        && selectedProv.normOldProvinces.stream().anyMatch(op -> op.equals(normDet));
+                if (matchesExpected || matchesOldProv) {
+                    filtered.add(item);
+                }
+                continue;
+            }
+
+            // Fallback: nếu thiếu metadata tỉnh, loại bỏ nếu phần cuối fullText nhắc rõ một tỉnh khác
+            String fullText = safe(item.getFullText());
+            boolean mentionsOtherProvince = false;
+            if (!fullText.isBlank()) {
+                String[] parts = fullText.split(",");
+                for (int i = 1; i < parts.length; i++) {
+                    ProvinceEntry other = matchProvinceFromText(parts[i].trim());
+                    if (other != null) {
+                        boolean same = selectedProv != null
+                                ? other.id.equals(selectedProv.id)
+                                : stripProvincePrefix(other.normShortName).equals(normFallbackProv);
+                        if (!same) {
+                            mentionsOtherProvince = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!mentionsOtherProvince) {
+                filtered.add(item);
+            }
+        }
+        return filtered;
+    }
+
     // =========================================================================
     // 2. ADDRESS VERIFICATION (POST /api/shipment/verify-address)
     // =========================================================================
@@ -472,13 +898,24 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
         String selectedProvName = selectedProv != null ? selectedProv.name : safe(request.getProvinceName());
         String selectedWardName = selectedWard != null ? selectedWard.name : safe(request.getWardName());
 
-        // Fast path: nếu user vừa chọn từ gợi ý có magicKey
+        // Fast path: nếu user vừa chọn từ gợi ý có magicKey (Goong place_id hoặc ArcGIS magicKey)
         if (request.getMagicKey() != null && !request.getMagicKey().isBlank()) {
-            AddressVerifyResponse magicRes = verifyWithArcGisMagicKey(
-                    request, selectedProv, selectedWard, selectedProvName, selectedWardName
-            );
-            if (magicRes != null) {
-                return magicRes;
+            if (request.getMagicKey().startsWith(GOONG_MAGIC_PREFIX)) {
+                if (isGoongEnabled()) {
+                    AddressVerifyResponse goongRes = verifyWithGoongPlaceDetail(
+                            request, selectedProv, selectedWard, selectedProvName, selectedWardName
+                    );
+                    if (goongRes != null) {
+                        return goongRes;
+                    }
+                }
+            } else {
+                AddressVerifyResponse magicRes = verifyWithArcGisMagicKey(
+                        request, selectedProv, selectedWard, selectedProvName, selectedWardName
+                );
+                if (magicRes != null) {
+                    return magicRes;
+                }
             }
         }
 
@@ -505,6 +942,13 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
         // Layer 2: Kiểm tra bản đồ (Nominatim + Photon fallback) với Strict Token Relevance Filter
         List<String> coreTokens = extractCoreTokens(detail);
         if (coreTokens.isEmpty()) {
+            if (isMicroResidentialAddress(detail)) {
+                AddressVerifyResponse microRes = buildMicroAddressMatchResponse(
+                        selectedProv, selectedWard, selectedProvName, selectedWardName
+                );
+                verifyCache.put(cacheKey, new CacheEntry<>(microRes, Instant.now().toEpochMilli() + VERIFY_CACHE_TTL_MS));
+                return microRes;
+            }
             // Chỉ nhập số nhà, không có tên đường/địa danh -> không đủ dữ liệu đối chiếu bản đồ
             return AddressVerifyResponse.builder()
                     .status("NOT_FOUND")
@@ -521,10 +965,79 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
                 coreQuery, coreTokens, selectedProv, selectedWard, selectedProvName, selectedWardName
         );
 
+        if ("NOT_FOUND".equals(geoResult.getStatus()) && isMicroResidentialAddress(detail)) {
+            geoResult = buildMicroAddressMatchResponse(
+                    selectedProv, selectedWard, selectedProvName, selectedWardName
+            );
+        }
+
         if (!"SERVICE_UNAVAILABLE".equals(geoResult.getStatus())) {
             verifyCache.put(cacheKey, new CacheEntry<>(geoResult, Instant.now().toEpochMilli() + VERIFY_CACHE_TTL_MS));
         }
         return geoResult;
+    }
+
+    private AddressVerifyResponse verifyWithGoongPlaceDetail(
+            AddressVerifyRequest request,
+            ProvinceEntry selectedProv,
+            WardEntry selectedWard,
+            String selectedProvName,
+            String selectedWardName
+    ) {
+        String placeId = request.getMagicKey().substring(GOONG_MAGIC_PREFIX.length()).trim();
+        JsonNode result = fetchGoongPlaceDetail(placeId);
+        if (result == null || result.isMissingNode() || result.isNull()) {
+            return null;
+        }
+
+        String formattedAddr = firstNonBlank(
+                result.path("formatted_address").asText(""),
+                request.getSuggestedFullText(),
+                request.getDetailAddress()
+        );
+        JsonNode loc = result.path("geometry").path("location");
+        String lat = loc.path("lat").asText("");
+        String lon = loc.path("lng").asText("");
+
+        ProvinceEntry detectedProv = resolveGoongProvince(result);
+        ProvinceEntry scopeProv = detectedProv != null ? detectedProv : selectedProv;
+        WardEntry detectedWard = resolveGoongWard(scopeProv, result);
+
+        boolean provOk = detectedProv == null || selectedProv == null || detectedProv.id.equals(selectedProv.id);
+        boolean wardOk = detectedWard == null || isSameWard(detectedWard, selectedWard, selectedWardName);
+
+        if (provOk && wardOk) {
+            return AddressVerifyResponse.builder()
+                    .status("MATCH")
+                    .valid(true)
+                    .source("GOONG_PLACE_DETAIL")
+                    .selectedProvince(selectedProvName)
+                    .selectedWard(selectedWardName)
+                    .detectedProvince(detectedProv != null ? detectedProv.name : selectedProvName)
+                    .detectedProvinceId(detectedProv != null ? detectedProv.id : (selectedProv != null ? selectedProv.id : null))
+                    .detectedWard(detectedWard != null ? detectedWard.name : selectedWardName)
+                    .detectedWardCode(detectedWard != null ? detectedWard.code : (selectedWard != null ? selectedWard.code : null))
+                    .matchedDisplayName(formattedAddr)
+                    .lat(lat)
+                    .lon(lon)
+                    .build();
+        }
+
+        return AddressVerifyResponse.builder()
+                .status("MISMATCH")
+                .valid(false)
+                .source("GOONG_PLACE_DETAIL")
+                .selectedProvince(selectedProvName)
+                .selectedWard(selectedWardName)
+                .detectedProvince(detectedProv != null ? detectedProv.name : rawGoongProvince(result))
+                .detectedProvinceId(detectedProv != null ? detectedProv.id : null)
+                .detectedWard(detectedWard != null ? detectedWard.name : rawGoongWard(result))
+                .detectedWardCode(detectedWard != null ? detectedWard.code : null)
+                .matchedDisplayName(formattedAddr)
+                .lat(lat)
+                .lon(lon)
+                .message("Địa điểm gợi ý không nằm trong khu vực đã chọn.")
+                .build();
     }
 
     private AddressVerifyResponse verifyWithArcGisMagicKey(
@@ -544,7 +1057,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
                     + "&outFields=PlaceName,StAddr,Nbrhd,District,City,Subregion,Region,Match_addr"
                     + "&f=json";
 
-            JsonNode root = verifyRestTemplate.getForObject(url, JsonNode.class);
+            JsonNode root = verifyRestTemplate.getForObject(URI.create(url), JsonNode.class);
             JsonNode candidates = root != null ? root.path("candidates") : null;
             if (candidates != null && candidates.isArray() && !candidates.isEmpty()) {
                 JsonNode c = candidates.get(0);
@@ -698,6 +1211,48 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     ) {
         boolean anyProviderResponded = false;
 
+        // Ưu tiên Goong Geocode V2 khi có GOONG_API_KEY
+        if (isGoongEnabled()) {
+            JsonNode goongHitsA = searchGoongGeocode(
+                    coreQuery + ", " + selectedWardName + ", " + selectedProvName, verifyRestTemplate
+            );
+            if (goongHitsA != null) {
+                anyProviderResponded = true;
+                GeoCandidate matchInArea = findRelevantGoongInArea(goongHitsA, coreTokens, selectedProv, selectedWard, selectedWardName);
+                if (matchInArea != null) {
+                    return buildMatchResponse("GOONG", matchInArea, selectedProvName, selectedWardName);
+                }
+            }
+
+            JsonNode goongHitsB = searchGoongGeocode(coreQuery + ", " + selectedProvName, verifyRestTemplate);
+            if (goongHitsB != null) {
+                anyProviderResponded = true;
+                GeoCandidate matchInArea = findRelevantGoongInArea(goongHitsB, coreTokens, selectedProv, selectedWard, selectedWardName);
+                if (matchInArea != null) {
+                    return buildMatchResponse("GOONG", matchInArea, selectedProvName, selectedWardName);
+                }
+                GeoCandidate mismatchCandidate = findFirstRelevantGoongMismatch(goongHitsB, coreTokens, selectedProv);
+                if (mismatchCandidate != null) {
+                    return buildMismatchResponse("GOONG", mismatchCandidate, selectedProvName, selectedWardName);
+                }
+            }
+
+            if (coreTokens.size() >= 2) {
+                JsonNode goongHitsC = searchGoongGeocode(coreQuery, verifyRestTemplate);
+                if (goongHitsC != null) {
+                    anyProviderResponded = true;
+                    GeoCandidate matchInArea = findRelevantGoongInArea(goongHitsC, coreTokens, selectedProv, selectedWard, selectedWardName);
+                    if (matchInArea != null) {
+                        return buildMatchResponse("GOONG", matchInArea, selectedProvName, selectedWardName);
+                    }
+                    GeoCandidate mismatchCandidate = findFirstRelevantGoongMismatch(goongHitsC, coreTokens, selectedProv);
+                    if (mismatchCandidate != null) {
+                        return buildMismatchResponse("GOONG", mismatchCandidate, selectedProvName, selectedWardName);
+                    }
+                }
+            }
+        }
+
         try {
             // Query A: Kiểm tra trong Phường/Xã + Tỉnh/TP đã chọn
             String queryA = coreQuery + ", " + selectedWardName + ", " + selectedProvName + ", Việt Nam";
@@ -707,6 +1262,20 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
                 GeoCandidate matchInArea = findRelevantCandidateInArea(hitsA, coreTokens, selectedProv, selectedWard, selectedWardName);
                 if (matchInArea != null) {
                     return buildMatchResponse("NOMINATIM", matchInArea, selectedProvName, selectedWardName);
+                }
+            }
+
+            // Query A-Legacy: Thử thêm tên hành chính cũ trước sáp nhập 2025 nếu khác tên mới
+            // shortcut: giới hạn tối đa 1 truy vấn hành chính cũ bổ sung do Nominatim rate-limit 1 req/s, nâng cấp khi dùng dịch vụ geocoder riêng
+            String legacyQuery = buildLegacyAdminQuery(coreQuery, selectedWard, selectedProvName);
+            if (legacyQuery != null) {
+                JsonNode hitsLegacy = searchNominatim(legacyQuery);
+                if (hitsLegacy != null) {
+                    anyProviderResponded = true;
+                    GeoCandidate matchInArea = findRelevantCandidateInArea(hitsLegacy, coreTokens, selectedProv, selectedWard, selectedWardName);
+                    if (matchInArea != null) {
+                        return buildMatchResponse("NOMINATIM", matchInArea, selectedProvName, selectedWardName);
+                    }
                 }
             }
 
@@ -749,7 +1318,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
         if (!anyProviderResponded) {
             try {
                 String url = PHOTON_SEARCH_URL + "?q=" + encode(coreQuery + ", " + selectedProvName) + "&limit=5";
-                JsonNode root = verifyRestTemplate.getForObject(url, JsonNode.class);
+                JsonNode root = verifyRestTemplate.getForObject(URI.create(url), JsonNode.class);
                 JsonNode features = root != null ? root.path("features") : null;
                 if (features != null && features.isArray()) {
                     anyProviderResponded = true;
@@ -813,7 +1382,28 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
                 .build();
     }
 
-    private JsonNode searchNominatim(String q) {
+    String buildLegacyAdminQuery(String coreQuery, WardEntry selectedWard, String selectedProvName) {
+        if (selectedWard == null) {
+            return null;
+        }
+        String oldProv = safe(selectedWard.oldProvinceName);
+        String dist = safe(selectedWard.districtName);
+        boolean diffOldProv = !oldProv.isBlank()
+                && !stripProvincePrefix(normalizeVN(oldProv)).equals(stripProvincePrefix(normalizeVN(selectedProvName)));
+        boolean diffDist = !dist.isBlank()
+                && !stripWardPrefix(normalizeVN(dist)).equals(selectedWard.normShortName);
+        if (!diffOldProv && !diffDist) {
+            return null;
+        }
+        List<String> parts = new ArrayList<>();
+        if (!safe(coreQuery).isBlank()) parts.add(safe(coreQuery));
+        if (!dist.isBlank()) parts.add(dist);
+        if (!oldProv.isBlank()) parts.add(oldProv);
+        parts.add("Việt Nam");
+        return String.join(", ", parts);
+    }
+
+    JsonNode searchNominatim(String q) {
         String url = NOMINATIM_SEARCH_URL + "?format=json&addressdetails=1&countrycodes=vn&limit=5&accept-language=vi&q=" + encode(q);
         return callNominatim(url, verifyRestTemplate);
     }
@@ -833,8 +1423,71 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
         }
         HttpHeaders headers = new HttpHeaders();
         headers.set("User-Agent", USER_AGENT);
-        ResponseEntity<JsonNode> resp = rt.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class);
+        ResponseEntity<JsonNode> resp = rt.exchange(URI.create(url), HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class);
         return resp.getBody();
+    }
+
+    private GeoCandidate findRelevantGoongInArea(
+            JsonNode results,
+            List<String> coreTokens,
+            ProvinceEntry selectedProv,
+            WardEntry selectedWard,
+            String selectedWardName
+    ) {
+        for (JsonNode item : results) {
+            if (!isGoongCandidateRelevant(coreTokens, item)) continue;
+            GeoCandidate gc = mapGoongCandidate(item, selectedProv);
+            boolean provOk = gc.province == null || selectedProv == null || gc.province.id.equals(selectedProv.id);
+            boolean wardOk = gc.ward == null || isSameWard(gc.ward, selectedWard, selectedWardName);
+            if (provOk && wardOk) {
+                return gc;
+            }
+        }
+        return null;
+    }
+
+    private GeoCandidate findFirstRelevantGoongMismatch(
+            JsonNode results,
+            List<String> coreTokens,
+            ProvinceEntry selectedProv
+    ) {
+        for (JsonNode item : results) {
+            if (!isGoongCandidateRelevant(coreTokens, item)) continue;
+            GeoCandidate gc = mapGoongCandidate(item, selectedProv);
+            if (gc.ward != null || !gc.rawWard.isBlank() || gc.province != null) {
+                return gc;
+            }
+        }
+        return null;
+    }
+
+    private boolean isGoongCandidateRelevant(List<String> coreTokens, JsonNode item) {
+        String formatted = firstNonBlank(item.path("formatted_address").asText(""), item.path("address").asText(""));
+        String[] parts = formatted.split(",");
+        String head = parts.length >= 2 ? parts[0] + " " + parts[1] : formatted;
+        String candidateText = String.join(" ",
+                item.path("name").asText(""),
+                item.path("address").asText(""),
+                head
+        );
+        return isRelevantMatch(coreTokens, candidateText);
+    }
+
+    private GeoCandidate mapGoongCandidate(JsonNode item, ProvinceEntry fallbackProv) {
+        ProvinceEntry detProv = resolveGoongProvince(item);
+        ProvinceEntry scopeProv = detProv != null ? detProv : fallbackProv;
+        WardEntry detWard = resolveGoongWard(scopeProv, item);
+        JsonNode loc = item.path("geometry").path("location");
+        String display = firstNonBlank(item.path("formatted_address").asText(""), item.path("address").asText(""));
+        return new GeoCandidate(
+                display,
+                detProv,
+                detWard,
+                rawGoongProvince(item),
+                rawGoongWard(item),
+                loc.path("lat").asText(""),
+                loc.path("lng").asText("")
+        );
     }
 
     private GeoCandidate findRelevantCandidateInArea(
@@ -985,9 +1638,49 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
                 .collect(Collectors.toList());
     }
 
+    private AddressVerifyResponse buildMicroAddressMatchResponse(
+            ProvinceEntry selectedProv,
+            WardEntry selectedWard,
+            String selectedProvName,
+            String selectedWardName
+    ) {
+        return AddressVerifyResponse.builder()
+                .status("MATCH")
+                .valid(true)
+                .source("MICRO_ADDRESS_LOCAL")
+                .selectedProvince(selectedProvName)
+                .selectedWard(selectedWardName)
+                .detectedProvince(selectedProvName)
+                .detectedProvinceId(selectedProv != null ? selectedProv.id : null)
+                .detectedWard(selectedWardName)
+                .detectedWardCode(selectedWard != null ? selectedWard.code : null)
+                .message("Địa chỉ khu dân cư hợp lệ với khu vực đã chọn.")
+                .build();
+    }
+
+    static boolean isMicroResidentialAddress(String detailAddress) {
+        if (detailAddress == null || detailAddress.isBlank()) {
+            return false;
+        }
+        String norm = normalizeVN(detailAddress);
+        if (norm.isBlank()) {
+            return false;
+        }
+        String[] tokens = norm.split("\\s+");
+        return tokens.length >= 2 && MICRO_RESIDENTIAL_ADDRESS_PATTERN.matcher(norm).find();
+    }
+
     static String stripLeadingHouseNumber(String raw) {
         if (raw == null) return "";
-        String cleaned = LEADING_HOUSE_PATTERN.matcher(raw).replaceFirst("").trim();
+        String cleaned = raw.trim();
+        for (int i = 0; i < 4; i++) {
+            String next = LEADING_HOUSE_PATTERN.matcher(cleaned).replaceFirst("").trim();
+            next = MICRO_RESIDENTIAL_PREFIX_PATTERN.matcher(next).replaceFirst("").trim();
+            if (next.equals(cleaned)) {
+                break;
+            }
+            cleaned = next;
+        }
         return cleaned.isBlank() ? raw.trim() : cleaned;
     }
 
@@ -1124,7 +1817,7 @@ public class AddressVerificationServiceImpl implements AddressVerificationServic
     }
 
     private static String encode(String v) {
-        return URLEncoder.encode(v == null ? "" : v, StandardCharsets.UTF_8);
+        return URLEncoder.encode(v == null ? "" : v, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     private static String safe(String s) {

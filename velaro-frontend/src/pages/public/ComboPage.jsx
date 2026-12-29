@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Sparkles, Layers, ArrowRight, ShieldCheck, Gift, Truck } from "lucide-react";
 import comboService from "../../services/comboService";
 import AiChatBox from "../../components/ai/AiChatBox";
+import ComboCollageImage from "../../components/common/ComboCollageImage";
 import { PATHS } from "../../constants/paths";
 
 const FALLBACK_IMAGES = [
@@ -82,29 +83,28 @@ export default function ComboPage() {
                                 >
                                     {/* Ảnh đại diện combo tỉ lệ vừa vặn */}
                                     <div className="relative h-[190px] sm:h-[200px] w-full overflow-hidden bg-tertiary">
-                                        <img
-                                            src={comboImage}
+                                        <ComboCollageImage
+                                            images={combo.itemImages}
+                                            fallbackImage={comboImage}
                                             alt={combo.comboName}
-                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                            loading="lazy"
                                         />
                                         
                                         {/* Huy hiệu ưu đãi */}
-                                        <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                                        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
                                             {discountPercent > 0 ? (
-                                                <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider">
+                                                <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider whitespace-nowrap">
                                                     Tiết kiệm {discountPercent}%
                                                 </span>
                                             ) : (
-                                                <span className="bg-accentGold text-black text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider">
+                                                <span className="bg-accentGold text-black text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider whitespace-nowrap">
                                                     Ưu đãi
                                                 </span>
                                             )}
                                         </div>
 
                                         {/* Tag bộ sưu tập */}
-                                        <div className="absolute top-3 right-3">
-                                            <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1 border border-white/10 shadow">
+                                        <div className="absolute top-3 right-3 z-10">
+                                            <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1 border border-white/10 shadow whitespace-nowrap">
                                                 <Layers className="w-3 h-3 text-accentGold" />
                                                 <span>Set phối sẵn</span>
                                             </span>

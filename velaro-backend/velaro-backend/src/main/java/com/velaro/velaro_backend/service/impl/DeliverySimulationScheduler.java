@@ -81,7 +81,7 @@ public class DeliverySimulationScheduler {
                             .referenceType("ORDER")
                             .referenceId(order.getOrderCode())
                             .dedupKey("SIM_DELIVER_FAIL:" + order.getOrderCode())
-                            .mandatory(true)
+                            .mandatory(false)
                             .sendInApp(true)
                             .sendEmail(false)
                             .build());
@@ -104,7 +104,7 @@ public class DeliverySimulationScheduler {
                             .referenceType("ORDER")
                             .referenceId(order.getOrderCode())
                             .dedupKey("SIM_DELIVER_OK:" + order.getOrderCode())
-                            .mandatory(true)
+                            .mandatory(false)
                             .sendInApp(true)
                             .sendEmail(false)
                             .build());

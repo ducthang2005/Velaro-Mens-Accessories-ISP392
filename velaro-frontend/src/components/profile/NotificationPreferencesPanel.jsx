@@ -63,9 +63,11 @@ export default function NotificationPreferencesPanel() {
             <div className="flex items-start gap-3 rounded-xl border border-accentGold/30 bg-accentGold/5 p-4 text-xs text-textSecondary">
                 <ShieldCheck className="w-5 h-5 text-accentGold shrink-0 mt-0.5" />
                 <div>
-                    <p className="font-semibold text-textPrimary mb-1">Thông báo giao dịch thiết yếu luôn được bật</p>
-                    <p>
-                        Các thông báo về mã OTP, xác nhận đơn hàng, thanh toán, vận chuyển, hoàn tiền và hỗ trợ sẽ luôn được gửi để đảm bảo quyền lợi của bạn.
+                    <p className="font-semibold text-textPrimary mb-1 text-balance">
+                        Tùy chỉnh thông báo theo nhu cầu của&nbsp;bạn
+                    </p>
+                    <p className="text-pretty">
+                        Bạn có thể bật hoặc tắt thông báo In-App và Email cho từng nhóm bên&nbsp;dưới. Riêng mã OTP bảo mật vẫn luôn được gửi qua email để đảm bảo an toàn tài&nbsp;khoản.
                     </p>
                 </div>
             </div>
@@ -75,22 +77,22 @@ export default function NotificationPreferencesPanel() {
                     <div key={pref.category} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
                         <div>
                             <div className="flex items-center gap-2">
-                                <span className="text-sm font-semibold text-textPrimary">{pref.displayName}</span>
+                                <span className="text-sm font-semibold text-textPrimary text-balance">{pref.displayName}</span>
                                 {!pref.optOutEligible && (
-                                    <span className="rounded-full bg-accentGold/15 px-2 py-0.5 text-[10px] font-semibold text-accentGold">
+                                    <span className="rounded-full bg-accentGold/15 px-2 py-0.5 text-[10px] font-semibold text-accentGold whitespace-nowrap">
                                         Bắt buộc
                                     </span>
                                 )}
                             </div>
-                            <p className="text-xs text-textSecondary mt-0.5">
+                            <p className="text-xs text-textSecondary mt-0.5 text-pretty">
                                 {pref.optOutEligible
-                                    ? "Bạn có thể bật hoặc tắt nhận thông báo cho nhóm này."
-                                    : "Luôn gửi qua chuông thông báo và email khi có cập nhật quan trọng."}
+                                    ? "Bạn có thể bật hoặc tắt nhận thông báo cho nhóm\u00A0này."
+                                    : "Luôn gửi qua chuông thông báo và email khi có cập nhật quan\u00A0trọng."}
                             </p>
                         </div>
 
                         <div className="flex items-center gap-5 shrink-0">
-                            <label className={`flex items-center gap-2 text-xs ${pref.optOutEligible ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}>
+                            <label className={`flex items-center gap-2 text-xs whitespace-nowrap ${pref.optOutEligible ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}>
                                 <input
                                     type="checkbox"
                                     checked={pref.inAppEnabled}
@@ -102,7 +104,7 @@ export default function NotificationPreferencesPanel() {
                                 <span>In-App</span>
                             </label>
 
-                            <label className={`flex items-center gap-2 text-xs ${pref.optOutEligible ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}>
+                            <label className={`flex items-center gap-2 text-xs whitespace-nowrap ${pref.optOutEligible ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}>
                                 <input
                                     type="checkbox"
                                     checked={pref.emailEnabled}
@@ -123,7 +125,7 @@ export default function NotificationPreferencesPanel() {
                     type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="inline-flex items-center gap-2 rounded-xl bg-accentGold px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:opacity-90 disabled:opacity-60 transition cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-accentGold px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:opacity-90 disabled:opacity-60 transition cursor-pointer whitespace-nowrap"
                 >
                     <Save className="w-4 h-4" />
                     <span>{saving ? "Đang lưu..." : "Lưu cài đặt"}</span>

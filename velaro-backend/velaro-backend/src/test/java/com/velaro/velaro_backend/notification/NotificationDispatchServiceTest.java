@@ -136,4 +136,40 @@ class NotificationDispatchServiceTest {
 
         assertTrue(notificationRepository.findByDedupKey(mandatoryDedup).isPresent());
     }
+
+    @Test
+    void allCategoriesAreOptOutEligibleAndOrderRespectsPerChannelPreferences() {
+        Account account = createTestAccount();
+
+        List<NotificationPreferenceDto> defaults = preferenceService.getPreferences(account.getAccountId());
+        assertEquals(NotificationCategory.values().length, defaults.size());
+        assertTrue(defaults.stream().allMatch(NotificationPreferenceDto::isOptOutEligible));
+
+        preferenceService.updatePreferences(account.getAccountId(), List.of(
+                NotificationPreferenceDto.builder()
+                        .category(NotificationCategory.ORDER.name())
+                        .inAppEnabled(true)
+                        .emailEnabled(false)
+                        .build()
+        ));
+
+        String orderDedup = "ORDER-PREF-" + UUID.randomUUID();
+        dispatchService.enqueue(NotificationRequestedEvent.builder()
+                .accountId(account.getAccountId())
+                .recipientEmail(account.getEmail())
+                .title("Đặt hàng thành công")
+                .message("Đơn hàng đã được tạo")
+                .type(NotificationType.ORDER_SUCCESS)
+                .category(NotificationCategory.ORDER.name())
+                .dedupKey(orderDedup)
+                .mandatory(false)
+                .sendInApp(true)
+                .sendEmail(true)
+                .emailTemplateCode("ORDER_CONFIRMATION")
+                .emailTemplateParams(Map.of("orderCode", "VLR-PREF-001"))
+                .build());
+
+        assertTrue(notificationRepository.findByDedupKey(orderDedup).isPresent());
+        assertTrue(deliveryRepository.findByDedupKey(orderDedup + ":EMAIL").isEmpty());
+    }
 }

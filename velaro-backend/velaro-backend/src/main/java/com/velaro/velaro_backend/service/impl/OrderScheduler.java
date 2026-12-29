@@ -110,7 +110,7 @@ public class OrderScheduler {
                     .referenceType("ORDER")
                     .referenceId(order.getOrderCode())
                     .dedupKey("ORDER_AUTO_CANCEL:" + order.getOrderCode())
-                    .mandatory(true)
+                    .mandatory(false)
                     .sendInApp(true)
                     .sendEmail(false)
                     .build());

@@ -34,7 +34,7 @@ public class NotificationServiceImpl implements NotificationService {
                 .message(message)
                 .type(type)
                 .category(inferCategoryFromType(type))
-                .mandatory(true)
+                .mandatory(false)
                 .sendInApp(true)
                 .sendEmail(false)
                 .build());

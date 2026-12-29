@@ -3,6 +3,7 @@ package com.velaro.velaro_backend.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Entity
@@ -36,4 +37,7 @@ public class Combo {
 
     @Column(name = "updatedAt")
     private LocalDateTime updatedAt;
+
+    @Transient
+    private List<String> itemImages;
 }

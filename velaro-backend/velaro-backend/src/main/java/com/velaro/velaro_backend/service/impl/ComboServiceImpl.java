@@ -18,17 +18,22 @@ public class ComboServiceImpl implements ComboService {
 
     @Override
     public List<Combo> getAllCombos() {
-        return comboRepository.findAll();
+        List<Combo> combos = comboRepository.findAll();
+        populateItemImages(combos);
+        return combos;
     }
 
     @Override
     public List<Combo> getActiveCombos() {
-        return comboRepository.findByStatus("active");
+        List<Combo> combos = comboRepository.findByStatus("active");
+        populateItemImages(combos);
+        return combos;
     }
 
     @Override
     public Combo getComboById(int id) {
         Optional<Combo> combo = comboRepository.findById(id);
+        combo.ifPresent(c -> populateItemImages(List.of(c)));
         return combo.orElse(null);
     }
 
@@ -127,6 +132,68 @@ public class ComboServiceImpl implements ComboService {
 
     @Autowired
     private com.velaro.velaro_backend.repository.ProductRepository productRepository;
+
+    @Autowired
+    private com.velaro.velaro_backend.repository.ProductImageRepository productImageRepository;
+
+    private void populateItemImages(List<Combo> combos) {
+        if (combos == null || combos.isEmpty()) {
+            return;
+        }
+        List<Integer> comboIds = combos.stream()
+                .map(Combo::getComboId)
+                .toList();
+        List<com.velaro.velaro_backend.entity.ComboItem> allItems =
+                comboItemRepository.findByCombo_ComboIdIn(comboIds);
+        if (allItems.isEmpty()) {
+            combos.forEach(c -> c.setItemImages(List.of()));
+            return;
+        }
+
+        List<Integer> productIds = allItems.stream()
+                .map(ci -> ci.getProduct() != null ? ci.getProduct().getProductId() : null)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+
+        java.util.Map<Integer, String> primaryImageByProductId = new java.util.HashMap<>();
+        if (!productIds.isEmpty()) {
+            List<com.velaro.velaro_backend.entity.ProductImage> allProdImages =
+                    productImageRepository.findByProductProductIdIn(productIds);
+            for (com.velaro.velaro_backend.entity.ProductImage pi : allProdImages) {
+                if (pi.getProduct() == null || pi.getImageUrl() == null || pi.getImageUrl().isBlank()) {
+                    continue;
+                }
+                int pid = pi.getProduct().getProductId();
+                if (pi.isThumbnail()) {
+                    primaryImageByProductId.put(pid, pi.getImageUrl());
+                } else {
+                    primaryImageByProductId.putIfAbsent(pid, pi.getImageUrl());
+                }
+            }
+        }
+
+        java.util.Map<Integer, List<com.velaro.velaro_backend.entity.ComboItem>> itemsByComboId =
+                allItems.stream().collect(java.util.stream.Collectors.groupingBy(
+                        ci -> ci.getCombo().getComboId(),
+                        java.util.LinkedHashMap::new,
+                        java.util.stream.Collectors.toList()));
+
+        for (Combo combo : combos) {
+            List<com.velaro.velaro_backend.entity.ComboItem> items =
+                    itemsByComboId.getOrDefault(combo.getComboId(), List.of());
+            java.util.LinkedHashSet<String> urls = new java.util.LinkedHashSet<>();
+            for (com.velaro.velaro_backend.entity.ComboItem item : items) {
+                com.velaro.velaro_backend.entity.Product p = item.getProduct();
+                if (p == null) continue;
+                String url = primaryImageByProductId.get(p.getProductId());
+                if (url != null && !url.isBlank()) {
+                    urls.add(url);
+                }
+            }
+            combo.setItemImages(new java.util.ArrayList<>(urls));
+        }
+    }
 
     @Override
     public List<com.velaro.velaro_backend.entity.ComboItem> getComboItems(int comboId) {

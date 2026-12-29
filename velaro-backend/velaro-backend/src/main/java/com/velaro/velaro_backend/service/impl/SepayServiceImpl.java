@@ -175,7 +175,7 @@ public class SepayServiceImpl implements SepayService {
                     .referenceType("ORDER")
                     .referenceId(order.getOrderCode())
                     .dedupKey("SEPAY_PAID:" + order.getOrderCode())
-                    .mandatory(true)
+                    .mandatory(false)
                     .sendInApp(true)
                     .sendEmail(emailParams != null)
                     .emailSubject("[Velaro] Đơn hàng của bạn đã được xác nhận - #" + order.getOrderCode())

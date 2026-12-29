@@ -241,7 +241,7 @@ public class ReturnService {
                 .referenceType("RETURN")
                 .referenceId(String.valueOf(rr.getReturnId()))
                 .dedupKey("REFUND_SUCCESS:" + rr.getReturnId())
-                .mandatory(true)
+                .mandatory(false)
                 .sendInApp(true)
                 .sendEmail(true)
                 .emailSubject("[Velaro] Hoàn tiền thành công cho đơn hàng #" + order.getOrderCode())

@@ -294,7 +294,7 @@ public class SupportTicketService {
                 .actionUrl("/customer/support?ticketId=" + ticket.getTicketId())
                 .referenceType("TICKET")
                 .referenceId(String.valueOf(ticket.getTicketId()))
-                .mandatory(true)
+                .mandatory(false)
                 .sendInApp(customerAccount != null)
                 .sendEmail(shouldSendEmail)
                 .emailSubject("[Velaro] Phản hồi yêu cầu hỗ trợ: " + ticket.getTitle())

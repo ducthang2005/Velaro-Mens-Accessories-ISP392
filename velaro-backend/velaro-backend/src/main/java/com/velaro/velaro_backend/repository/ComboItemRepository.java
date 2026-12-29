@@ -9,5 +9,6 @@ import java.util.List;
 @Repository
 public interface ComboItemRepository extends JpaRepository<ComboItem, Integer> {
     List<ComboItem> findByCombo_ComboId(int comboId);
+    List<ComboItem> findByCombo_ComboIdIn(List<Integer> comboIds);
     void deleteByCombo_ComboId(int comboId);
 }

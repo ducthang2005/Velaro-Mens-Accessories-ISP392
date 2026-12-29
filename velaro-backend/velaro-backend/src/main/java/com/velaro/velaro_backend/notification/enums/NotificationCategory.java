@@ -1,13 +1,13 @@
 package com.velaro.velaro_backend.notification.enums;
 
 public enum NotificationCategory {
-    ORDER("Đơn hàng", false),
-    PAYMENT("Thanh toán", false),
-    SHIPPING("Vận chuyển", false),
-    RETURN("Đổi trả & Hoàn tiền", false),
-    SUPPORT("Hỗ trợ", false),
+    ORDER("Đơn hàng", true),
+    PAYMENT("Thanh toán", true),
+    SHIPPING("Vận chuyển", true),
+    RETURN("Đổi trả & Hoàn tiền", true),
+    SUPPORT("Hỗ trợ", true),
     PROMOTION("Khuyến mãi & Voucher", true),
-    SYSTEM("Hệ thống", false);
+    SYSTEM("Hệ thống", true);
 
     private final String displayName;
     private final boolean optOutEligible;

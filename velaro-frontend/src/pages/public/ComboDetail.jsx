@@ -9,9 +9,12 @@ import VelaroLoader from "../../components/common/VelaroLoader";
 import { useAuth } from "../../context/AuthContext";
 import { ROUTES } from "../../constants/routes";
 import ImageZoomModal from "../../components/common/ImageZoomModal";
+import ComboCollageImage from "../../components/common/ComboCollageImage";
 import ProductReviewSection from "../../components/product/ProductReviewSection";
 import { extractIdFromSlug, getComboDetailUrl } from "../../utils/slugify";
 import { getStockStatusMeta } from "../../utils/stockDisplay";
+
+const COLLAGE_KEY = "__COLLAGE__";
 
 const formatVND = (n) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(n);
@@ -60,6 +63,7 @@ export default function ComboDetail() {
 
     const [combo, setCombo] = useState(null);
     const [gallery, setGallery] = useState([]);
+    const [collageImages, setCollageImages] = useState([]);
     const [comboItems, setComboItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -109,10 +113,12 @@ export default function ComboDetail() {
                                 productService.getImages(item.product.productId),
                             ]);
 
-                            // Nếu sản phẩm chưa có ảnh trực tiếp, lấy ảnh từ bảng ProductImage
+                            // Nếu sản phẩm chưa có ảnh trực tiếp, lấy ảnh từ bảng ProductImage (hỗ trợ cả string URL lẫn object)
                             if (!pImage && prodImages && prodImages.length > 0) {
-                                const thumb = prodImages.find((img) => img.isThumbnail) || prodImages[0];
-                                pImage = thumb?.imageUrl;
+                                const firstImg =
+                                    prodImages.find((img) => typeof img === "object" && img?.isThumbnail) ||
+                                    prodImages[0];
+                                pImage = typeof firstImg === "string" ? firstImg : firstImg?.imageUrl;
                             }
 
                             // Tự động kích hoạt biến thể đầu tiên còn hàng
@@ -147,8 +153,18 @@ export default function ComboDetail() {
                     })
                 );
 
-                // 4. Tổng hợp danh sách ảnh cho khung detail bên trái:
-                // Thứ tự: [Ảnh Cover chính] -> [Ảnh chi tiết từng món trong Combo] -> [Ảnh gallery khác]
+                const collageUrls = Array.from(
+                    new Set(
+                        (enrichedItems.map((i) => i.imageUrl).filter(Boolean).length > 0
+                            ? enrichedItems.map((i) => i.imageUrl)
+                            : comboData?.itemImages || []
+                        ).filter(Boolean)
+                    )
+                );
+                setCollageImages(collageUrls);
+
+                // 4. Tổng hợp danh sách URL ảnh thật cho gallery:
+                // Ưu tiên [Ảnh chi tiết từng món trong Combo] -> [Ảnh gallery khác] -> [Ảnh cover nếu không có ảnh món]
                 const combinedImages = [];
                 const seenUrls = new Set();
 
@@ -159,12 +175,18 @@ export default function ComboDetail() {
                     }
                 };
 
-                if (comboCover) addImage(comboCover);
                 productDetailImages.forEach((p) => addImage(p.url));
                 comboGalleryUrls.forEach((url) => addImage(url));
+                if (combinedImages.length === 0 && comboCover) {
+                    addImage(comboCover);
+                }
 
                 setGallery(combinedImages);
-                setMainImage(combinedImages[0] || comboCover || "/assets/images/placeholder.jpg");
+                setMainImage(
+                    collageUrls.length >= 2
+                        ? COLLAGE_KEY
+                        : combinedImages[0] || comboCover || "/assets/images/placeholder.jpg"
+                );
 
                 setSelections(defaultSelections);
                 setComboItems(enrichedItems);
@@ -216,7 +238,7 @@ export default function ComboDetail() {
             comboId: combo.comboId,
             comboName: combo.comboName,
             price: combo.price,
-            imageUrl: mainImage,
+            imageUrl: mainImage === COLLAGE_KEY ? (collageImages[0] || gallery[0] || combo.imageUrl) : mainImage,
         });
 
         window.dispatchEvent(new CustomEvent("cart-updated"));
@@ -298,9 +320,27 @@ export default function ComboDetail() {
                     <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                         
                         {/* Cột các khung ảnh detail bên tay trái ảnh cover chính */}
-                        {gallery.length > 1 && (
+                        {(gallery.length > 1 || collageImages.length >= 2) && (
                             <div className="hidden md:flex md:col-span-2 flex-col">
                                 <div className="flex flex-col gap-2.5 max-h-[480px] overflow-y-auto custom-scrollbar pr-1">
+                                    {collageImages.length >= 2 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setMainImage(COLLAGE_KEY)}
+                                            className={`aspect-square w-full rounded-xl overflow-hidden bg-secondary border transition-all duration-200 cursor-pointer ${
+                                                mainImage === COLLAGE_KEY
+                                                    ? "border-accentGold shadow-sm ring-2 ring-accentGold/60 scale-[1.02]"
+                                                    : "border-borderColor/60 opacity-70 hover:opacity-100 hover:border-accentGold/40"
+                                            }`}
+                                            title="Ảnh ghép toàn bộ sản phẩm trong Combo"
+                                        >
+                                            <ComboCollageImage
+                                                images={collageImages}
+                                                showTopScrim={false}
+                                                alt="Tổng quan bộ sưu tập"
+                                            />
+                                        </button>
+                                    )}
                                     {gallery.map((img, i) => (
                                         <button
                                             key={i}
@@ -311,7 +351,7 @@ export default function ComboDetail() {
                                                     ? "border-accentGold shadow-sm ring-2 ring-accentGold/60 scale-[1.02]"
                                                     : "border-borderColor/60 opacity-60 hover:opacity-100 hover:border-accentGold/40"
                                             }`}
-                                            title={i === 0 ? "Ảnh bìa toàn cảnh Combo" : `Ảnh chi tiết món #${i}`}
+                                            title={`Ảnh chi tiết món #${i + 1}`}
                                         >
                                             <img src={img} alt={`Detail ${i + 1}`} className="w-full h-full object-cover" />
                                         </button>
@@ -322,47 +362,80 @@ export default function ComboDetail() {
 
                         {/* Khung Ảnh Chính */}
                         <div
-                            onClick={() => setIsZoomOpen(true)}
-                            className={`${gallery.length > 1 ? "md:col-span-10" : "md:col-span-12"} relative h-[380px] sm:h-[440px] md:h-[480px] w-full rounded-2xl bg-secondary overflow-hidden cursor-zoom-in group border border-borderColor shadow-sm`}
-                            title="Click để phóng to ảnh"
+                            onClick={() => {
+                                if (mainImage !== COLLAGE_KEY) {
+                                    setIsZoomOpen(true);
+                                }
+                            }}
+                            className={`${gallery.length > 1 || collageImages.length >= 2 ? "md:col-span-10" : "md:col-span-12"} relative h-[380px] sm:h-[440px] md:h-[480px] w-full rounded-2xl bg-secondary overflow-hidden ${mainImage === COLLAGE_KEY ? "" : "cursor-zoom-in"} group border border-borderColor shadow-sm`}
+                            title={mainImage === COLLAGE_KEY ? "Nhấn vào từng sản phẩm để xem ảnh lớn" : "Click để phóng to ảnh"}
                         >
                             {/* Badges trên ảnh */}
                             <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
                                 {discountPercent > 0 ? (
-                                    <span className="bg-red-600 text-white font-bold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded shadow-md">
+                                    <span className="bg-red-600 text-white font-bold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded shadow-md whitespace-nowrap">
                                         Tiết kiệm {discountPercent}%
                                     </span>
                                 ) : (
-                                    <span className="bg-accentGold text-black font-bold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded shadow-md">
+                                    <span className="bg-accentGold text-black font-bold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded shadow-md whitespace-nowrap">
                                         Ưu đãi
                                     </span>
                                 )}
                             </div>
 
                             <div className="absolute top-3 right-3 z-10">
-                                <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1 border border-white/10 shadow">
+                                <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1 border border-white/10 shadow whitespace-nowrap">
                                     <Layers className="w-3 h-3 text-accentGold" />
                                     <span>Set phối sẵn ({comboItems.length} món)</span>
                                 </span>
                             </div>
 
-                            <img
-                                src={mainImage}
-                                alt={combo.comboName}
-                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
+                            {mainImage === COLLAGE_KEY ? (
+                                <ComboCollageImage
+                                    images={collageImages}
+                                    fallbackImage={gallery[0] || combo.imageUrl}
+                                    alt={combo.comboName}
+                                    onTileClick={(url) => setMainImage(url)}
+                                />
+                            ) : (
+                                <>
+                                    <img
+                                        src={mainImage}
+                                        alt={combo.comboName}
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                    />
 
-                            {/* Hint phóng to ảnh */}
-                            <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-                                <span className="bg-black/80 border border-accentGold/60 text-accentGold text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-xl backdrop-blur-sm">
-                                    🔍 Nhấn để xem ảnh phóng to
-                                </span>
-                            </div>
+                                    {/* Hint phóng to ảnh */}
+                                    <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
+                                        <span className="bg-black/80 border border-accentGold/60 text-accentGold text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-xl backdrop-blur-sm">
+                                            🔍 Nhấn để xem ảnh phóng to
+                                        </span>
+                                    </div>
+                                </>
+                            )}
                         </div>
 
                         {/* Thumbnails ngang trên màn hình mobile */}
-                        {gallery.length > 1 && (
+                        {(gallery.length > 1 || collageImages.length >= 2) && (
                             <div className="flex md:hidden gap-2 mt-1 overflow-x-auto pb-1 w-full col-span-1">
+                                {collageImages.length >= 2 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setMainImage(COLLAGE_KEY)}
+                                        className={`h-14 w-14 shrink-0 rounded-xl overflow-hidden bg-secondary border transition-all cursor-pointer ${
+                                            mainImage === COLLAGE_KEY
+                                                ? "border-accentGold ring-2 ring-accentGold/60"
+                                                : "border-borderColor/60 opacity-70"
+                                        }`}
+                                        title="Ảnh ghép toàn bộ Combo"
+                                    >
+                                        <ComboCollageImage
+                                            images={collageImages}
+                                            showTopScrim={false}
+                                            alt="Tổng quan Combo"
+                                        />
+                                    </button>
+                                )}
                                 {gallery.map((img, i) => (
                                     <button
                                         key={i}
@@ -591,7 +664,7 @@ export default function ComboDetail() {
             <ImageZoomModal
                 isOpen={isZoomOpen}
                 onClose={() => setIsZoomOpen(false)}
-                imageSrc={mainImage}
+                imageSrc={mainImage === COLLAGE_KEY ? (gallery[0] || collageImages[0]) : mainImage}
                 gallery={gallery}
                 title={combo.comboName}
             />

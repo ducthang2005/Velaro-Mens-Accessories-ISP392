@@ -3,13 +3,12 @@ import profileService from '../../services/profileService';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from "react-toastify";
 
-export default function ProfileEditForm({ profile, setProfile, onCancel, onSuccess }) {
+export default function ProfileEditForm({ profile, setProfile, onCancel }) {
   const { updateUser } = useAuth();
 
-  // --- Styles đồng bộ với CheckoutPage ---
-  const inputStyle = "w-full bg-transparent border-0 border-b-2 border-textPrimary/30 focus:ring-0 focus:border-textPrimary px-0 py-3 text-lg text-textPrimary font-semibold placeholder-textMuted transition-colors outline-none";
-  const labelStyle = "text-xs text-textSecondary uppercase tracking-wider mb-1";
-  const errorStyle = "mt-2 text-xs text-red-500 font-medium";
+  const inputStyle = "w-full rounded-xl border border-borderColor bg-secondary/35 px-3.5 py-2.5 text-sm font-medium text-textPrimary placeholder:text-textMuted focus:border-accentGold focus:bg-primary focus:ring-2 focus:ring-accentGold/20 transition outline-none";
+  const labelStyle = "block text-[11px] font-semibold uppercase tracking-wider text-textSecondary mb-1.5";
+  const errorStyle = "mt-1.5 text-xs text-red-500 font-medium";
 
   const [formData, setFormData] = useState({
     fullName: profile.fullName || '',
@@ -77,24 +76,6 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
     }
   };
 
-  const handleAvatarUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const fd = new FormData();
-    fd.append('file', file);
-    try {
-      const result = await profileService.uploadAvatar(fd);
-      const updatedProfile = {
-        ...profile, avatarUrl: result.avatarUrl
-      };
-      setProfile(updatedProfile);
-      updateUser(updatedProfile);
-      toast.success('Tải ảnh đại diện thành công!');
-    } catch (err) {
-      toast.error("Lỗi khi tải ảnh lên");
-    }
-  };
-
   const handleSaveInfo = async (e) => {
     e.preventDefault();
     if (!validateInfo()) {
@@ -117,50 +98,98 @@ export default function ProfileEditForm({ profile, setProfile, onCancel, onSucce
 
   return (
     <div className="h-full flex flex-col">
-      <h3 className="text-xl font-bold border-b border-borderColor pb-4 mb-6 text-textPrimary">Chỉnh sửa thông tin</h3>
+      <div className="border-b border-borderColor/80 pb-5 mb-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accentGold mb-1">
+          Hồ sơ thành&nbsp;viên
+        </p>
+        <h2 className="text-xl sm:text-2xl font-bold text-textPrimary text-balance">
+          Chỉnh sửa thông&nbsp;tin
+        </h2>
+        <p className="text-xs sm:text-sm text-textSecondary mt-1 text-pretty">
+          Cập nhật hồ sơ cá nhân của&nbsp;bạn.
+        </p>
+      </div>
 
-      <form onSubmit={handleSaveInfo} className="flex-1 flex flex-col space-y-5">
+      <form onSubmit={handleSaveInfo} className="flex-1 flex flex-col space-y-4 sm:space-y-5">
         <div>
-          <label className={labelStyle}>Địa chỉ Email</label>
-          <input value={profile?.email || ''} disabled className={`${inputStyle} bg-tertiary cursor-not-allowed text-textSecondary`} />
+          <label className={labelStyle}>Địa chỉ email</label>
+          <input
+            value={profile?.email || ''}
+            disabled
+            className={`${inputStyle} opacity-70 cursor-not-allowed bg-tertiary/60 text-textSecondary`}
+          />
         </div>
 
         <div>
           <label className={labelStyle}>Họ và tên</label>
-          <input name="fullName" value={formData.fullName} onChange={handleInfoChange} className={inputStyle} required />
+          <input
+            name="fullName"
+            value={formData.fullName}
+            onChange={handleInfoChange}
+            placeholder="Nhập họ và tên của bạn"
+            className={inputStyle}
+            required
+          />
           {errors.fullName && <p className={errorStyle}>{errors.fullName}</p>}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={labelStyle}>Số điện thoại</label>
-            <input name="phone" value={formData.phone} onChange={handleInfoChange} className={inputStyle} />
+            <input
+              name="phone"
+              value={formData.phone}
+              onChange={handleInfoChange}
+              placeholder="09xxxxxxxx"
+              className={inputStyle}
+            />
             {errors.phone && <p className={errorStyle}>{errors.phone}</p>}
           </div>
           <div>
             <label className={labelStyle}>Giới tính</label>
-            <select name="gender" value={formData.gender} onChange={handleInfoChange} className={inputStyle}>
-              <option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option>
+            <select
+              name="gender"
+              value={formData.gender}
+              onChange={handleInfoChange}
+              className={inputStyle}
+            >
+              <option value="MALE" className="bg-primary text-textPrimary">Nam</option>
+              <option value="FEMALE" className="bg-primary text-textPrimary">Nữ</option>
+              <option value="OTHER" className="bg-primary text-textPrimary">Khác</option>
             </select>
+            {errors.gender && <p className={errorStyle}>{errors.gender}</p>}
           </div>
         </div>
 
         <div>
           <label className={labelStyle}>Ngày sinh</label>
-          <input type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleInfoChange} className={inputStyle} />
+          <input
+            type="date"
+            name="dateOfBirth"
+            value={formData.dateOfBirth}
+            onChange={handleInfoChange}
+            className={inputStyle}
+          />
           {errors.dateOfBirth && <p className={errorStyle}>{errors.dateOfBirth}</p>}
         </div>
 
-        {/* Nút lưu & hủy */}
-        <div className="flex justify-end gap-3 mt-auto pt-6 border-t border-borderColor">
-          <button type="button" onClick={onCancel} className="px-6 py-2 border border-borderColor rounded hover:bg-tertiary transition text-textPrimary cursor-pointer">
+        <div className="flex items-center justify-end gap-3 mt-auto pt-6 border-t border-borderColor/80">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-xl border border-borderColor bg-primary px-5 py-2.5 text-xs font-semibold text-textPrimary hover:bg-secondary transition cursor-pointer whitespace-nowrap"
+          >
             Hủy
           </button>
-          <button type="submit" disabled={loading} className="px-6 py-2 bg-textPrimary text-primary rounded hover:bg-textSecondary hover:text-white transition cursor-pointer">
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-xl bg-accentGold px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:bg-accentHover hover:text-white disabled:opacity-60 transition cursor-pointer whitespace-nowrap"
+          >
             {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
           </button>
         </div>
-      </form >
-    </div >
+      </form>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import comboService from "../../services/comboService";
 import { Link } from "react-router-dom";
 import { ArrowRight, Layers } from "lucide-react";
 import { ProductGridSkeleton } from "../common/VelaroLoader";
+import ComboCollageImage from "../common/ComboCollageImage";
 
 const FALLBACK_IMAGES = [
     "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&auto=format&fit=crop&q=80",
@@ -80,25 +81,24 @@ export default function ComboSection() {
                                     className="group cursor-pointer flex flex-col border border-borderColor rounded-2xl overflow-hidden hover:border-accentGold/60 hover:shadow-xl transition-all duration-300 bg-secondary"
                                 >
                                     <div className="relative h-[190px] sm:h-[200px] w-full overflow-hidden bg-tertiary">
-                                        <img
-                                            src={comboImage}
+                                        <ComboCollageImage
+                                            images={combo.itemImages}
+                                            fallbackImage={comboImage}
                                             alt={combo.comboName}
-                                            className="w-full h-full object-cover transition-all duration-500 group-hover:scale-105"
-                                            loading="lazy"
                                         />
-                                        <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                                        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
                                             {discountPercent > 0 ? (
-                                                <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider">
+                                                <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider whitespace-nowrap">
                                                     Tiết kiệm {discountPercent}%
                                                 </span>
                                             ) : (
-                                                <span className="bg-accentGold text-black text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider">
+                                                <span className="bg-accentGold text-black text-[10px] font-bold px-2 py-0.5 rounded shadow uppercase tracking-wider whitespace-nowrap">
                                                     Ưu đãi
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="absolute top-3 right-3">
-                                            <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1 border border-white/10 shadow">
+                                        <div className="absolute top-3 right-3 z-10">
+                                            <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded flex items-center gap-1 border border-white/10 shadow whitespace-nowrap">
                                                 <Layers className="w-3 h-3 text-accentGold" />
                                                 <span>Set phối sẵn</span>
                                             </span>
